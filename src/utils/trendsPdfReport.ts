@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import { TrendVelocityPoint } from './trendsEngine';
 import type { SnapshotBarItem } from '../components/trends/TrendsD3VelocityChart';
 
@@ -145,6 +144,7 @@ async function svgToPngDataUrl(
 }
 
 export async function exportTrendsChartPdfReport(input: TrendsPdfReportInput): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = 210;
   const marginX = 14;

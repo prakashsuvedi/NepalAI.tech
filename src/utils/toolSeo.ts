@@ -40,14 +40,14 @@ export interface ToolSeoMetadata {
 }
 
 export const DEFAULT_SITE_SEO = {
-  title: 'nepalai.tech – Sovereign AI Hub, Studio & Enterprise AI Consulting in Nepal',
+  title: 'nepalai.tech – नेपाल एआई मञ्च, दैनिक उपकरण र एकेडेमी',
   description:
-    'Nepal’s Sovereign AI Hub & daily utilities: EV road tax calculator, NEPSE CGT terminal, Section 95Ka IT export engine, bullion calculator, Roman Nepali letters & AI tools.',
-  ogTitle: 'nepalai.tech – Sovereign AI Hub, Daily Utilities & Enterprise Consulting',
+    'नेपाली भाषामा नि:शुल्क AI एकेडेमी, दैनिक हिसाब, देवनागरी OCR, NEPSE कर, EV कर, सरकारी काम गाइड र डलर कार्ड बिनाका AI उपकरणहरू।',
+  ogTitle: 'nepalai.tech – नेपाल एआई मञ्च, दैनिक उपकरण र एकेडेमी',
   ogDescription:
-    'Free Nepal daily tools (EV Tax, NEPSE, IT Export, Bullion, Roman Nepali Letters) and practical AI tools for students, officers, businesses & families.',
+    'नेपाली भाषामा नि:शुल्क AI एकेडेमी, दैनिक हिसाब, देवनागरी OCR, NEPSE कर र व्यावहारिक AI उपकरणहरू।',
   siteName: 'NepalAI.tech',
-  ogImagePath: '/assets/nepal-ai-og-banner.png',
+  ogImagePath: '/assets/nepal-ai-og-banner.jpg',
 };
 
 export const TOOL_SEO_REGISTRY: ToolSeoMetadata[] = [

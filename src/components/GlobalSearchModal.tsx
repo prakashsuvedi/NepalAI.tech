@@ -26,6 +26,7 @@ import { NEPAL_AI_TOOLS } from '../data/nepalTools';
 import { CONSULTING_OFFERINGS } from '../data/consultingOfferings';
 import { FAQ_ITEMS } from '../data/faqData';
 import { TRANSLATIONS } from '../data/translations';
+import { fetchLiveNepalTrendsWithOpenFallback } from '../utils/openTrendsApi';
 
 export type SearchCategory = 'all' | 'trends' | 'tools' | 'consulting' | 'sections' | 'faqs';
 
@@ -86,19 +87,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const isNepali = language === 'ne';
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
 
-  // Lazy load active live Nepal trends when Global Search opens
+  // Load active live Nepal trends when Global Search opens
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    import('../utils/trendsFallback').then(({ safeFetchJson, getCuratedNepalTrendsFallback }) => {
-      safeFetchJson<{ trends?: any[] }>('/api/trends/nepal?limit=10').then((res) => {
-        if (!active) return;
-        if (res.ok && Array.isArray(res.data?.trends) && res.data.trends.length > 0) {
-          setLiveTrends(res.data.trends);
-        } else {
-          setLiveTrends(getCuratedNepalTrendsFallback({ limit: 8 }));
-        }
-      });
+    fetchLiveNepalTrendsWithOpenFallback({ limit: 10 }).then((res) => {
+      if (!active) return;
+      setLiveTrends(res.trends);
     });
     return () => {
       active = false;

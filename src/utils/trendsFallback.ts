@@ -8,46 +8,7 @@ import {
   TrendVelocityPoint,
   TriScriptVariantRow,
 } from './trendsEngine';
-
-const API_BASE = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-
-export function resolveApiUrl(path: string): string {
-  if (!path.startsWith('/')) return path;
-  return API_BASE ? `${API_BASE}${path}` : path;
-}
-
-/**
- * Safely fetches JSON from an API endpoint.
- * Returns `isHtmlFallback: true` instead of throwing `Unexpected token '<', "<!doctype "... is not valid JSON`
- * when static hosting (e.g. cPanel Apache) serves HTML for missing /api/* routes.
- */
-export async function safeFetchJson<T = any>(
-  url: string,
-  init?: RequestInit
-): Promise<{ ok: boolean; status: number; data: T | null; isHtmlFallback: boolean }> {
-  try {
-    const resp = await fetch(resolveApiUrl(url), init);
-    const contentType = resp.headers.get('content-type') || '';
-    const text = await resp.text();
-    const trimmed = text.trim();
-
-    if (
-      trimmed.startsWith('<') ||
-      contentType.toLowerCase().includes('text/html')
-    ) {
-      return { ok: false, status: resp.status, data: null, isHtmlFallback: true };
-    }
-
-    if (!trimmed) {
-      return { ok: resp.ok, status: resp.status, data: null, isHtmlFallback: false };
-    }
-
-    const parsed = JSON.parse(trimmed) as T;
-    return { ok: resp.ok, status: resp.status, data: parsed, isHtmlFallback: false };
-  } catch {
-    return { ok: false, status: 0, data: null, isHtmlFallback: false };
-  }
-}
+export { resolveApiUrl, safeFetchJson } from './apiClient';
 
 export interface CuratedTrendRecord {
   id: string;

@@ -137,8 +137,8 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center space-y-3 mb-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold shadow-xs">
+        <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium">
             <MessageSquare className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
             <span
               className={isDark ? 'text-cyan-400' : 'text-cyan-800'}
@@ -149,7 +149,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
           <h2
             id="contact-heading"
-            className={`text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight font-display ${
+            className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
               isDark ? 'text-white' : 'text-slate-950'
             }`}
           >

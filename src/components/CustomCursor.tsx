@@ -16,72 +16,75 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ theme = 'dark' }) =>
   const mouseY = useMotionValue(-100);
 
   // Smooth spring physics for natural trailing effect
-  const springConfig = { damping: 24, stiffness: 320, mass: 0.4 };
+  const springConfig = { damping: 26, stiffness: 360, mass: 0.35 };
   const smoothX = useSpring(mouseX, springConfig);
   const smoothY = useSpring(mouseY, springConfig);
 
   useEffect(() => {
-    // Check if device supports fine hover (desktop mouse)
     const isPointerFine = window.matchMedia('(pointer: fine)').matches;
     if (!isPointerFine) return;
+
+    let lastTarget: EventTarget | null = null;
+    let visibleFlag = false;
 
     const handleMouseMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
-      if (!isVisible) setIsVisible(true);
-    };
+      if (!visibleFlag) {
+        visibleFlag = true;
+        setIsVisible(true);
+      }
 
-    const handleMouseDown = () => setIsClicked(true);
-    const handleMouseUp = () => setIsClicked(false);
+      if (e.target === lastTarget) return;
+      lastTarget = e.target;
 
-    const handleMouseEnter = () => setIsVisible(true);
-    const handleMouseLeave = () => {
-      setIsVisible(false);
-      setIsHovered(false);
-    };
-
-    // Target elements that trigger interactive cursor expanding
-    const handleElementHover = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      const interactiveEl = target.closest(
-        'button, a, input, select, textarea, [role="button"], [role="tab"], .cursor-interactive, .card-header-interactive, [data-cursor]'
+      const interactiveEl = target?.closest?.(
+        'button, a, input, select, textarea, [role="button"], [role="tab"], .cursor-interactive, [data-cursor]'
       );
 
       if (interactiveEl) {
         setIsHovered(true);
-        const customLabel = interactiveEl.getAttribute('data-cursor');
-        setHoverLabel(customLabel || null);
+        setHoverLabel(interactiveEl.getAttribute('data-cursor') || null);
       } else {
         setIsHovered(false);
         setHoverLabel(null);
       }
     };
 
+    const handleMouseDown = () => setIsClicked(true);
+    const handleMouseUp = () => setIsClicked(false);
+
+    const handleMouseEnter = () => {
+      visibleFlag = true;
+      setIsVisible(true);
+    };
+    const handleMouseLeave = () => {
+      visibleFlag = false;
+      lastTarget = null;
+      setIsVisible(false);
+      setIsHovered(false);
+    };
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mousemove', handleElementHover, { passive: true });
-    window.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mousedown', handleMouseDown, { passive: true });
+    window.addEventListener('mouseup', handleMouseUp, { passive: true });
     document.body.addEventListener('mouseenter', handleMouseEnter);
     document.body.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mousemove', handleElementHover);
       window.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('mouseup', handleMouseUp);
       document.body.removeEventListener('mouseenter', handleMouseEnter);
       document.body.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [isVisible, mouseX, mouseY]);
+  }, [mouseX, mouseY]);
 
-  // If invisible or on mobile/touchscreen devices, do not render DOM
   if (!isVisible) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden hidden md:block">
-      {/* Outer Smooth Trailing Halo Ring */}
       <motion.div
         style={{
           x: smoothX,
@@ -90,13 +93,13 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ theme = 'dark' }) =>
           translateY: '-50%',
         }}
         animate={{
-          scale: isClicked ? 0.85 : isHovered ? 1.6 : 1,
+          scale: isClicked ? 0.85 : isHovered ? 1.55 : 1,
           opacity: isVisible ? 1 : 0,
         }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
         className={`absolute rounded-full pointer-events-none transition-colors duration-200 flex items-center justify-center ${
           isHovered
-            ? 'w-10 h-10 border border-cyan-400/90 bg-cyan-500/20 backdrop-blur-[1px] shadow-[0_0_18px_rgba(6,182,212,0.45)]'
+            ? 'w-10 h-10 border border-cyan-400/90 bg-cyan-500/15 shadow-[0_0_16px_rgba(6,182,212,0.35)]'
             : theme === 'dark'
             ? 'w-7 h-7 border border-cyan-500/30 bg-cyan-500/[0.05]'
             : 'w-7 h-7 border border-slate-700/30 bg-slate-900/[0.04]'

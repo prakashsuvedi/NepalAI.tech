@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import React from 'react';
 import { ThemeMode } from '../types';
 
 interface NepalAILogoProps {
@@ -13,328 +12,90 @@ interface NepalAILogoProps {
 export const NepalAILogo: React.FC<NepalAILogoProps> = ({
   theme = 'dark',
   size = 'md',
-  showDevanagariTag = true,
-  animateOnLoad = false,
+  showDevanagariTag = false,
   className = '',
 }) => {
   const isDark = theme === 'dark';
 
-  // State to track when page finishes loading to trigger the draw-in stroke animation
-  const [hasFinishedLoading, setHasFinishedLoading] = useState<boolean>(!animateOnLoad);
-
-  useEffect(() => {
-    if (!animateOnLoad) {
-      setHasFinishedLoading(true);
-      return;
-    }
-
-    if (typeof window === 'undefined') return;
-
-    // Trigger stroke draw-in animation with smooth architectural timing
-    let timer: NodeJS.Timeout;
-    if (document.readyState === 'complete') {
-      timer = setTimeout(() => setHasFinishedLoading(true), 120);
-    } else {
-      const handleWindowLoad = () => {
-        timer = setTimeout(() => setHasFinishedLoading(true), 120);
-      };
-      window.addEventListener('load', handleWindowLoad);
-      // Safety fallback
-      const fallbackTimer = setTimeout(() => setHasFinishedLoading(true), 350);
-      return () => {
-        window.removeEventListener('load', handleWindowLoad);
-        clearTimeout(timer);
-        clearTimeout(fallbackTimer);
-      };
-    }
-
-    return () => clearTimeout(timer);
-  }, [animateOnLoad]);
-
-  // Dimension scaling
   const iconSizes = {
-    sm: 'h-8 w-8',
-    md: 'h-9 w-9 sm:h-10 sm:w-10',
-    lg: 'h-11 w-11 sm:h-12 sm:w-12',
-    xl: 'h-14 w-14',
+    sm: 'h-7 w-7',
+    md: 'h-8 w-8',
+    lg: 'h-10 w-10',
+    xl: 'h-12 w-12',
   };
 
   const textSizes = {
-    sm: 'text-base sm:text-lg',
-    md: 'text-lg sm:text-xl',
-    lg: 'text-2xl sm:text-3xl',
-    xl: 'text-3xl sm:text-4xl',
+    sm: 'text-[15px]',
+    md: 'text-[17px]',
+    lg: 'text-2xl',
+    xl: 'text-3xl',
   };
-
-  const badgeSizes = {
-    sm: 'text-[9px] px-1.5 py-0.5',
-    md: 'text-[10px] px-2 py-0.5',
-    lg: 'text-xs px-2.5 py-1',
-    xl: 'text-xs px-3 py-1',
-  };
-
-  // SVG Geometry Paths for the Architectural 'N'
-  const leftStemPath =
-    'M8.5 9.5 C8.5 8.1 9.6 7 11 7 H13 C14.4 7 15.5 8.1 15.5 9.5 V34.5 C15.5 35.9 14.4 37 13 37 H11 C9.6 37 8.5 35.9 8.5 34.5 Z';
-  const rightStemPath =
-    'M28.5 9.5 C28.5 8.1 29.6 7 31 7 H33 C34.4 7 35.5 8.1 35.5 9.5 V34.5 C35.5 35.9 34.4 37 33 37 H31 C29.6 37 28.5 35.9 28.5 34.5 Z';
-  const diagonalRibbonPath =
-    'M8.5 7 L35.5 35 C36 35.7 35.6 37 34.5 37 H28.5 L8.5 9.8 C8.5 8.3 9.4 7 10.8 7 H15.5 Z';
-  const specularBevelPath = 'M10.8 7 L30.5 36.5';
 
   return (
     <div
-      className={`inline-flex items-center gap-1 sm:gap-1.5 group select-none ${className}`}
-      title="NepalAI.tech"
+      className={`inline-flex items-center gap-2.5 group select-none whitespace-nowrap shrink-0 ${className}`}
+      title="NepalAI"
     >
-      {/* 
-        Architectural Geometric 'N' Emblem
-        Single 'N' serving as both the hero brand icon and the initial letter of 'Nepal'
-      */}
+      {/* Bespoke Precision Himalayan Architectural Seal */}
       <div
-        className={`relative flex items-center justify-center shrink-0 rounded-xl transition-all duration-500 ease-out ${
+        className={`relative flex items-center justify-center shrink-0 rounded-lg border transition-colors duration-200 ${
           iconSizes[size]
         } ${
           isDark
-            ? 'bg-gradient-to-b from-[#0f172a] via-[#090e1c] to-[#050813] border border-white/10 shadow-[0_4px_20px_rgba(0,0,0,0.6)] group-hover:border-cyan-400/80 group-hover:shadow-[0_0_24px_rgba(6,182,212,0.4),inset_0_0_12px_rgba(56,189,248,0.18)]'
-            : 'bg-white border border-slate-200/90 shadow-sm group-hover:border-cyan-500/80 group-hover:shadow-[0_0_20px_rgba(6,182,212,0.3)]'
+            ? 'bg-white text-slate-950 border-white/90'
+            : 'bg-slate-950 text-white border-slate-950'
         }`}
       >
-        {/* Soft Glowing Cyan Outline Aura on Hover */}
-        <div
-          className="absolute inset-0 rounded-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500 ring-1 ring-cyan-400/60 shadow-[0_0_20px_rgba(6,182,212,0.35)]"
-          aria-hidden="true"
-        />
-
         <svg
-          viewBox="5 4 34 36"
+          viewBox="0 0 28 28"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full p-1 transition-opacity duration-300"
-          aria-label="NepalAI Architectural N Emblem"
+          className="w-[18px] h-[18px]"
+          aria-hidden="true"
         >
-          <defs>
-            {/* Left Column Stem Gradient */}
-            <linearGradient id="nLeftStem" x1="12" y1="7" x2="12" y2="37" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor={isDark ? '#334155' : '#CBD5E1'} />
-              <stop offset="60%" stopColor={isDark ? '#1E293B' : '#94A3B8'} />
-              <stop offset="100%" stopColor={isDark ? '#0F172A' : '#64748B'} />
-            </linearGradient>
-
-            {/* Right Column Stem Gradient */}
-            <linearGradient id="nRightStem" x1="32" y1="7" x2="32" y2="37" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor={isDark ? '#1E293B' : '#94A3B8'} />
-              <stop offset="70%" stopColor={isDark ? '#0F172A' : '#64748B'} />
-              <stop offset="100%" stopColor={isDark ? '#020617' : '#475569'} />
-            </linearGradient>
-
-            {/* Signature Sovereign Cyan & Sky Blue Diagonal Ribbon */}
-            <linearGradient id="nDiagonalRibbon" x1="9" y1="7" x2="35" y2="37" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="45%" stopColor="#06B6D4" />
-              <stop offset="100%" stopColor="#0284C7" />
-            </linearGradient>
-
-            {/* Subtle Specular Highlight Edge */}
-            <linearGradient id="nSpecularEdge" x1="8.5" y1="7" x2="28.5" y2="37" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
-              <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-            </linearGradient>
-
-            {/* Soft Drop Shadow beneath the diagonal ribbon */}
-            <filter id="nRibbonShadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="-0.8" dy="1.2" stdDeviation="1" floodColor="#000000" floodOpacity={isDark ? '0.6' : '0.25'} />
-            </filter>
-
-            {/* Soft Cyan Glow Filter on Hover */}
-            <filter id="nCyanGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="1.5" result="glow" />
-              <feComposite in="SourceGraphic" in2="glow" operator="over" />
-            </filter>
-          </defs>
-
-          {/* 
-            Architectural Geometry: Solid & Gradient Fills 
-            Fades in smoothly as the stroke draw-in completes
-          */}
-          <motion.path
-            d={leftStemPath}
-            fill="url(#nLeftStem)"
-            initial={animateOnLoad ? { opacity: 0 } : false}
-            animate={{ opacity: hasFinishedLoading ? 1 : 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-          />
-
-          <motion.path
-            d={rightStemPath}
-            fill="url(#nRightStem)"
-            initial={animateOnLoad ? { opacity: 0 } : false}
-            animate={{ opacity: hasFinishedLoading ? 1 : 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-          />
-
-          <motion.path
-            d={diagonalRibbonPath}
-            fill="url(#nDiagonalRibbon)"
-            filter="url(#nRibbonShadow)"
-            initial={animateOnLoad ? { opacity: 0 } : false}
-            animate={{ opacity: hasFinishedLoading ? 1 : 0 }}
-            transition={{ duration: 0.6, delay: 0.65 }}
-          />
-
-          <motion.path
-            d={specularBevelPath}
-            stroke="url(#nSpecularEdge)"
-            strokeWidth="0.9"
-            strokeLinecap="round"
-            initial={animateOnLoad ? { opacity: 0 } : false}
-            animate={{ opacity: hasFinishedLoading ? 1 : 0 }}
-            transition={{ duration: 0.5, delay: 0.9 }}
-          />
-
-          {/* 
-            Framer Motion Stroke Draw-In Layer:
-            Draws in line-by-line upon page load, highlighting the architectural geometry of 'N'
-          */}
-          {animateOnLoad && (
-            <>
-              {/* Left Column Stroke Draw-In */}
-              <motion.path
-                d={leftStemPath}
-                fill="none"
-                stroke={isDark ? '#38BDF8' : '#2563EB'}
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={
-                  hasFinishedLoading
-                    ? { pathLength: 1, opacity: [0, 1, 1, 0.35] }
-                    : { pathLength: 0, opacity: 0 }
-                }
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              />
-
-              {/* Diagonal Himalayan Ridge Ribbon Stroke Draw-In */}
-              <motion.path
-                d={diagonalRibbonPath}
-                fill="none"
-                stroke="#06B6D4"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={
-                  hasFinishedLoading
-                    ? { pathLength: 1, opacity: [0, 1, 1, 0.7] }
-                    : { pathLength: 0, opacity: 0 }
-                }
-                transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.35 }}
-              />
-
-              {/* Right Column Stroke Draw-In */}
-              <motion.path
-                d={rightStemPath}
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={
-                  hasFinishedLoading
-                    ? { pathLength: 1, opacity: [0, 1, 1, 0.35] }
-                    : { pathLength: 0, opacity: 0 }
-                }
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.65 }}
-              />
-
-              {/* Specular Bevel Line Draw-In */}
-              <motion.path
-                d={specularBevelPath}
-                stroke="#FFFFFF"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={
-                  hasFinishedLoading
-                    ? { pathLength: 1, opacity: [0, 1, 0.85] }
-                    : { pathLength: 0, opacity: 0 }
-                }
-                transition={{ duration: 0.5, ease: 'easeOut', delay: 0.95 }}
-              />
-            </>
-          )}
-
-          {/* Interactive Glowing Cyan Outline Contour (Glows softly on hover) */}
+          {/* Twin Himalayan architectural summits forming a minimal geometric N */}
           <path
-            d="M8.5 9.5 C8.5 8.1 9.6 7 11 7 H15.5 L35.5 35 C36 35.7 35.6 37 34.5 37 H31 C29.6 37 28.5 35.9 28.5 34.5 V14 L12 7 H11 C9.6 7 8.5 8.1 8.5 9.5 Z"
-            stroke="#06B6D4"
-            strokeWidth="0.8"
-            fill="none"
-            className="opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-            filter="url(#nCyanGlowFilter)"
+            d="M5.5 21.5V6.5L13.2 17.5V6.5"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-
-          {/* Subtle Apex Telemetry Node */}
-          <motion.circle
-            cx="32"
-            cy="10.5"
-            r="1.4"
-            fill="#38BDF8"
-            initial={animateOnLoad ? { scale: 0, opacity: 0 } : false}
-            animate={
-              hasFinishedLoading
-                ? { scale: [0, 1.4, 1], opacity: 1 }
-                : { scale: 0, opacity: 0 }
-            }
-            transition={{ duration: 0.4, delay: 1.15 }}
-            className="transition-opacity duration-300"
+          <path
+            d="M15.2 21.5L19.5 11.2L23.5 21.5"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
+          {/* Refined Crimson Summit Accent */}
+          <circle cx="19.5" cy="6.8" r="1.65" fill="#DC2626" />
         </svg>
       </div>
 
-      {/* 
-        Single 'N' Brand Lockup:
-        The emblem [N] defines the letter 'N' for Nepal and the icon both.
-        Directly followed by 'epal' + 'AI' + '.tech' cleanly without pill clutter.
-      */}
-      <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-        <div className="flex items-baseline tracking-tight font-display -ml-0.5 sm:-ml-1">
-          {/* 'epal' completing 'Nepal' from the 'N' emblem */}
-          <span
-            className={`font-extrabold ${textSizes[size]} transition-colors tracking-tight ${
-              isDark ? 'text-white' : 'text-slate-950'
-            }`}
-          >
-            epal
-          </span>
-
-          {/* 'AI' in signature Sovereign Cyan */}
-          <span className={`font-extrabold ${textSizes[size]} text-cyan-700 dark:text-cyan-400 tracking-tight ml-0.5`}>
-            AI
-          </span>
-
-          {/* Clean editorial .tech suffix */}
-          <span
-            className={`font-mono font-semibold text-xs sm:text-[13px] tracking-tight ml-0.5 transition-colors ${
-              isDark ? 'text-slate-400 group-hover:text-cyan-300' : 'text-slate-500 group-hover:text-cyan-700'
-            }`}
-          >
-            .tech
-          </span>
-        </div>
-
-        {/* Unboxed Heritage Devanagari Separator */}
+      {/* Crisp Editorial Wordmark — Single Clean Text Lockup */}
+      <div className="flex items-baseline tracking-[-0.025em] font-display whitespace-nowrap shrink-0">
+        <span
+          className={`font-bold ${textSizes[size]} ${
+            isDark ? 'text-white' : 'text-slate-950'
+          }`}
+        >
+          Nepal
+        </span>
+        <span
+          className={`font-bold ${textSizes[size]} ${
+            isDark ? 'text-sky-400' : 'text-sky-700'
+          }`}
+        >
+          AI
+        </span>
         {showDevanagariTag && (
           <span
-            className={`hidden xl:inline-flex items-center gap-2 text-[11px] font-medium font-['Noto_Sans_Devanagari'] transition-colors ${
+            className={`hidden xl:inline ml-2 text-[11px] font-medium ${
               isDark ? 'text-slate-400' : 'text-slate-500'
             }`}
           >
-            <span aria-hidden="true" className="text-rose-700/70 dark:text-rose-400/70">·</span>
-            <span>नेपाल एआई</span>
+            · नेपाल एआई
           </span>
         )}
       </div>

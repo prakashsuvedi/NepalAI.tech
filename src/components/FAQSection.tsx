@@ -93,10 +93,8 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
         </div>
 
         {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center space-y-3 mb-12">
-          <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-xs ${
-            isDark ? 'border-cyan-500/35 bg-cyan-500/10' : 'border-cyan-300 bg-cyan-50'
-          }`}>
+        <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium">
             <HelpCircle className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
             <span
               className={`${
@@ -109,7 +107,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
 
           <h2
             id="faq-section-heading"
-            className={`text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight font-display ${
+            className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
               isDark ? 'text-white' : 'text-slate-950'
             }`}
           >

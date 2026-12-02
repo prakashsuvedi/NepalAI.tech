@@ -747,6 +747,9 @@ export function exportOfficialLetterPdf(params: {
 export function exportKhataLedgerPdf(params: {
   shopOrPartyName: string;
   phone?: string;
+  partyPanNumber?: string;
+  isVatBill?: boolean;
+  vatAmountNpr?: number;
   billDateBs: string;
   items: Array<{ name: string; qty: string; amountNpr: number }>;
   totalNpr: number;
@@ -756,6 +759,10 @@ export function exportKhataLedgerPdf(params: {
   esewaId?: string;
 }): void {
   const wordsNe = numberToNepaliWords(Math.round(params.dueNpr > 0 ? params.dueNpr : params.totalNpr));
+  const cleanVat = params.isVatBill
+    ? Math.round(params.vatAmountNpr ?? params.totalNpr - params.totalNpr / 1.13)
+    : 0;
+  const taxable = Math.max(0, Math.round(params.totalNpr) - cleanVat);
   exportBrandedPdfDocument({
     documentTitle: `Khata_Slip_${params.shopOrPartyName.replace(/\s+/g, '_')}`,
     headerTitleEn: 'Digital Bill & Udharo Khata Statement',
@@ -764,6 +771,7 @@ export function exportKhataLedgerPdf(params: {
     metadataRows: [
       { label: 'Customer / Party', value: params.shopOrPartyName },
       { label: 'Contact / Phone', value: params.phone || 'Not specified' },
+      { label: 'Party PAN / VAT No.', value: params.partyPanNumber || 'Not attached' },
       { label: 'Date (B.S.)', value: params.billDateBs },
       { label: 'Prepared By / Shop', value: params.senderShopName || 'NepalAI Khata Snap' },
     ],
@@ -793,6 +801,12 @@ export function exportKhataLedgerPdf(params: {
       </table>
       <table>
         <tbody>
+          ${
+            params.isVatBill
+              ? `<tr><td>करयोग्य रकम (Taxable Amount)</td><td class="num">रू ${taxable.toLocaleString('en-IN')}</td></tr>
+                 <tr><td>१३% मूल्य अभिवृद्धि कर (13% VAT)</td><td class="num">रू ${cleanVat.toLocaleString('en-IN')}</td></tr>`
+              : ''
+          }
           <tr><td>कुल रकम (Grand Total)</td><td class="num"><strong>रू ${Math.round(params.totalNpr).toLocaleString('en-IN')}</strong></td></tr>
           <tr><td>बुझाएको रकम (Paid)</td><td class="num">रू ${Math.round(params.paidNpr).toLocaleString('en-IN')}</td></tr>
           <tr><td><strong>बाँकी उधारो (Balance Due)</strong></td><td class="num"><strong>रू ${Math.round(params.dueNpr).toLocaleString('en-IN')}</strong></td></tr>
@@ -819,6 +833,7 @@ export function exportContractRiskPdf(params: {
   redFlags: Array<{ title: string; clauseFound: string; whyRisky: string; saferRewrite: string; severity: string }>;
   missingProtections: string[];
   questionsToAsk: string[];
+  safeAddendumDraft?: string;
 }): void {
   exportBrandedPdfDocument({
     documentTitle: `Contract_Risk_Report_${params.safetyScore}`,
@@ -874,6 +889,12 @@ export function exportContractRiskPdf(params: {
              <ol style="padding-left:18px; margin:4px 0;">
                ${params.questionsToAsk.map((q) => `<li style="margin-bottom:4px;">${escapeHtml(q)}</li>`).join('')}
              </ol>`
+          : ''
+      }
+      ${
+        params.safeAddendumDraft
+          ? `<h3 style="font-size:13px; margin:14px 0 6px;">Safe Contract Addendum / Rider (सुरक्षित संशोधन अनुसूची)</h3>
+             <div class="letter-body" style="font-size:11.5px; line-height:1.65;">${escapeHtml(params.safeAddendumDraft)}</div>`
           : ''
       }
       <p style="font-size:10px; color:#64748b; margin-top:12px;">Note: Educational risk awareness tool based on general Nepal Civil Code & Labor Act principles; consult a licensed advocate for court filings.</p>

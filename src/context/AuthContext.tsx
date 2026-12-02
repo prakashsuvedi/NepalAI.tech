@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { User, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase';
 import { Business, Profile } from '../db/schema';
+import { apiFetch } from '../utils/apiClient';
 
 export interface AuthContextType {
   user: User | null;
@@ -56,7 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const token = await firebaseUser.getIdToken();
       inMemoryTokenRef.current = token;
 
-      const res = await fetch('/api/auth/me', {
+      const res = await apiFetch('/api/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
@@ -165,7 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: 'Please sign in first.' };
       }
       try {
-        const res = await fetch('/api/auth/businesses', {
+        const res = await apiFetch('/api/auth/businesses', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

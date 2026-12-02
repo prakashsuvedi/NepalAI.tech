@@ -21,6 +21,8 @@ import {
 } from '../../utils/sarkariNavigatorEngine';
 import { exportSarkariChecklistPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { apiFetch } from '../../utils/apiClient';
 
 interface SarkariCounterNavigatorProps {
   isDark: boolean;
@@ -72,7 +74,7 @@ export const SarkariCounterNavigator: React.FC<SarkariCounterNavigatorProps> = (
     if (!q) return;
     setIsAsking(true);
     try {
-      const res = await fetch('/api/sarkari-guide', {
+      const res = await apiFetch('/api/sarkari-guide', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -101,18 +103,18 @@ export const SarkariCounterNavigator: React.FC<SarkariCounterNavigatorProps> = (
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className={`text-base sm:text-lg font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-950'}`}>
             <Building2 className="h-5 w-5 text-indigo-500 shrink-0" />
-            <span>{isNe ? 'सरकारी काम "शून्य-गल्ती" काउन्टर गाइड' : 'Sarkari Kaam "Zero-Mistake" Counter Navigator'}</span>
+            <span>{isNe ? 'सरकारी काम काउन्टर गाइड' : 'Sarkari Counter Navigator'}</span>
           </h3>
           <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {isNe
-              ? 'कुन कागज बोक्ने, कुन काउन्टरमा जाने, सरकारी दस्तुर कति लाग्छ र दोस्रो पटक नधाउन के ध्यान दिने — घरबाटै पक्का गर्नुहोस्।'
-              : 'Know exact documents to carry, room-by-room counter sequence, official fees, and common rejection traps before leaving home.'}
+              ? 'आवश्यक कागजात, काउन्टर क्रम, दस्तुर र मुख्य सावधानी — घरबाटै पक्का गर्नुहोस्।'
+              : 'Exact document checklist, counter sequence, official fees, and rejection traps.'}
           </p>
         </div>
 
@@ -342,12 +344,15 @@ export const SarkariCounterNavigator: React.FC<SarkariCounterNavigatorProps> = (
             </div>
           </div>
 
-          {/* Avoid Second Trip Traps */}
-          <div className={`p-4 rounded-2xl border ${isDark ? 'border-amber-500/30 bg-amber-500/10' : 'border-amber-300 bg-amber-50'}`}>
-            <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isDark ? 'text-amber-200' : 'text-amber-900'}`}>
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{isNe ? 'काम नअड्कियोस् भनेर ध्यान दिने मुख्य कुरा:' : 'Avoid a Second Trip (Common Rejection Traps)'}</span>
-            </span>
+          {/* Collapsible Avoid Second Trip Traps */}
+          <CollapsibleSection
+            isDark={isDark}
+            defaultOpen={false}
+            tone="amber"
+            icon={<AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />}
+            title={isNe ? 'काम नअड्कियोस् भनेर ध्यान दिने मुख्य कुरा' : 'Common Rejection Traps (Avoid Second Trip)'}
+            meta={`${activeWorkflow.commonMistakes.length} ${isNe ? 'बुँदा' : 'tips'}`}
+          >
             <ul className="space-y-1.5 text-xs">
               {activeWorkflow.commonMistakes.map((m, idx) => (
                 <li key={idx} className={isDark ? 'text-amber-100' : 'text-amber-950'}>
@@ -355,19 +360,24 @@ export const SarkariCounterNavigator: React.FC<SarkariCounterNavigatorProps> = (
                 </li>
               ))}
             </ul>
-          </div>
+          </CollapsibleSection>
 
-          {/* Optional Custom Situation Helper */}
-          <div className={`p-4 rounded-2xl border ${isDark ? 'bg-[#080d1a] border-white/15' : 'bg-white border-slate-300 shadow-xs'}`}>
-            <label className={`text-xs font-bold block mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              {isNe ? 'तपाईंको विशेष अवस्था छ? (जस्तै: नागरिकता अर्कै जिल्लाको छ, भाडाको घर, हराएको कागज)' : 'Have a special case? (e.g., applying outside home district, lost copy, minor)'}
-            </label>
+          {/* Collapsible Custom Situation Helper */}
+          <CollapsibleSection
+            isDark={isDark}
+            defaultOpen={false}
+            forceOpen={Boolean(customAnswer)}
+            tone="neutral"
+            icon={<Sparkles className="h-4 w-4 text-indigo-500 shrink-0" />}
+            title={isNe ? 'तपाईंको विशेष अवस्था सोध्नुहोस्' : 'Ask About a Special Situation'}
+            meta={customAnswer ? (isNe ? 'उत्तर तयार' : 'Answered') : (isNe ? 'ऐच्छिक' : 'Optional')}
+          >
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={customSituation}
                 onChange={(e) => setCustomSituation(e.target.value)}
-                placeholder={isNe ? 'यहाँ छोटोमा लेख्नुहोस्...' : 'Ask about your specific case...'}
+                placeholder={isNe ? 'जस्तै: नागरिकता अर्कै जिल्लाको छ, हराएको कागज...' : 'e.g., applying outside home district, lost copy...'}
                 className={`flex-1 min-h-[40px] px-3 py-2 rounded-xl border text-xs ${
                   isDark ? 'bg-[#060913] border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-500'
                 }`}
@@ -393,7 +403,7 @@ export const SarkariCounterNavigator: React.FC<SarkariCounterNavigatorProps> = (
                 {customAnswer}
               </ReactiveResultPanel>
             )}
-          </div>
+          </CollapsibleSection>
         </ReactiveResultPanel>
       </div>
     </div>

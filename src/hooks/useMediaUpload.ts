@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getAuthHeaders } from '../services/studioAdminService';
+import { apiFetch } from '../utils/apiClient';
 
 export interface UploadResult {
   fileKey: string;
@@ -34,7 +35,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
 
       setProgress(25);
       const authHeaders = await getAuthHeaders();
-      const presignedRes = await fetch('/api/storage/presigned-url', {
+      const presignedRes = await apiFetch('/api/storage/presigned-url', {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -53,7 +54,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       const { uploadUrl, fileKey, publicUrl, isSimulated } = await presignedRes.json();
       setProgress(50);
 
-      const uploadRes = await fetch(uploadUrl, {
+      const uploadRes = await apiFetch(uploadUrl, {
         method: 'PUT',
         headers: {
           'Content-Type': file.type || 'image/jpeg',
@@ -96,7 +97,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
 
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/storage/upload-direct', {
+      const res = await apiFetch('/api/storage/upload-direct', {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({

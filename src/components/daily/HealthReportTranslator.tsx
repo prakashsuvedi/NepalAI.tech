@@ -25,6 +25,8 @@ import {
 } from '../../utils/healthTranslatorEngine';
 import { exportHealthGuidePdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { apiFetch } from '../../utils/apiClient';
 
 interface HealthReportTranslatorProps {
   isDark: boolean;
@@ -89,7 +91,7 @@ export const HealthReportTranslator: React.FC<HealthReportTranslatorProps> = ({ 
 
     setIsTranslating(true);
     try {
-      const response = await fetch('/api/health-translate', {
+      const response = await apiFetch('/api/health-translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -175,18 +177,18 @@ export const HealthReportTranslator: React.FC<HealthReportTranslatorProps> = ({ 
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className={`text-base sm:text-lg font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-950'}`}>
             <HeartPulse className="h-5 w-5 text-teal-500 shrink-0" />
-            <span>{isNe ? 'आमा–बुबा स्वास्थ्य रिपोर्ट र औषधि बुझाउने (नेपाली अडियो)' : 'Lab Report & Prescription Translator for Parents (+ Nepali Audio)'}</span>
+            <span>{isNe ? 'रिपोर्ट र औषधि तालिका AI (नेपाली अडियो)' : 'Lab Report & Rx Guide (+ Nepali Audio)'}</span>
           </h3>
           <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {isNe
-              ? 'रगत जाँच वा डाक्टरको पर्चीको फोटो राख्नुहोस् — बिहान/दिउँसो/राति औषधि तालिका र शान्त नेपाली आवाजमा सरल अर्थ पाउनुहोस्।'
-              : 'Snap any lab sheet or doctor prescription to get calm plain-Nepali explanations, a Morning/Day/Night pill chart, and 1-tap audio readback.'}
+              ? 'रगत जाँच वा पर्ची राख्नुहोस् — बिहान/दिउँसो/राति औषधि तालिका र सरल नेपाली आवाज पाउनुहोस्।'
+              : 'Upload a lab sheet or prescription for simple Nepali explanations, a daily pill chart & audio.'}
           </p>
         </div>
 
@@ -299,10 +301,10 @@ export const HealthReportTranslator: React.FC<HealthReportTranslatorProps> = ({ 
             </div>
 
             <textarea
-              rows={7}
+              rows={4}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder={isNe ? 'रिपोर्टको नतिजा वा औषधिको नाम यहाँ टाइप/पेस्ट गर्नुहोस्...' : 'Paste lab report values or medicine lines here...'}
+              placeholder={isNe ? 'रिपोर्टको नतिजा वा औषधिको नाम यहाँ पेस्ट गर्नुहोस्...' : 'Paste lab report values or medicine lines...'}
               className={`w-full rounded-xl border p-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 ${
                 isDark
                   ? 'bg-[#060913] border-white/15 text-slate-100 placeholder:text-slate-500'
@@ -450,17 +452,21 @@ export const HealthReportTranslator: React.FC<HealthReportTranslatorProps> = ({ 
             </div>
           )}
 
-          {/* Lab Markers Cards */}
+          {/* Collapsible Lab Markers Breakdown */}
           {report.labMarkers.length > 0 && (
-            <div className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#060a14] border-white/15' : 'bg-white border-slate-300 shadow-xs'}`}>
-              <span className={`text-xs sm:text-sm font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                {isNe ? 'रगत / जाँच रिपोर्टको सरल अर्थ' : 'Lab Markers Explained Simply'}
-              </span>
+            <CollapsibleSection
+              isDark={isDark}
+              defaultOpen={report.medicineSchedule.length === 0}
+              tone="cyan"
+              icon={<HeartPulse className="h-4 w-4 text-teal-500" />}
+              title={isNe ? 'रगत / जाँच रिपोर्टको सरल अर्थ' : 'Lab Markers Explained Simply'}
+              meta={`${report.labMarkers.length} ${isNe ? 'जाँच' : 'markers'}`}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {report.labMarkers.map((marker, idx) => (
                   <div
                     key={idx}
-                    className={`p-3.5 rounded-xl border ${isDark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}
+                    className={`p-3 rounded-xl border ${isDark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>{marker.name}</span>
@@ -487,48 +493,59 @@ export const HealthReportTranslator: React.FC<HealthReportTranslatorProps> = ({ 
                   </div>
                 ))}
               </div>
-            </div>
+            </CollapsibleSection>
           )}
 
-          {/* Home Care & Questions for Doctor */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {report.homeCareTips.length > 0 && (
-              <div className={`p-4 rounded-2xl border ${isDark ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-emerald-300 bg-emerald-50/70'}`}>
-                <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isDark ? 'text-emerald-300' : 'text-emerald-900'}`}>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{isNe ? 'घरमै अपनाउने सरल हेरचाह' : 'Gentle Home Care Tips'}</span>
-                </span>
-                <ul className="space-y-1.5 text-xs">
-                  {report.homeCareTips.map((tip, i) => (
-                    <li key={i} className={`leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      • {tip}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {/* Collapsible Home Care & Questions for Doctor */}
+          {(report.homeCareTips.length > 0 || report.questionsForDoctor.length > 0) && (
+            <CollapsibleSection
+              isDark={isDark}
+              defaultOpen={false}
+              tone="emerald"
+              icon={<HelpCircle className="h-4 w-4 text-emerald-500" />}
+              title={isNe ? 'घरमै हेरचाह र डाक्टरलाई सोध्ने प्रश्न' : 'Home Care Tips & Doctor Questions'}
+              meta={`${report.homeCareTips.length} ${isNe ? 'सुझाव' : 'tips'} · ${report.questionsForDoctor.length} Qs`}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {report.homeCareTips.length > 0 && (
+                  <div className={`p-3 rounded-xl border ${isDark ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-emerald-300 bg-emerald-50/70'}`}>
+                    <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isDark ? 'text-emerald-300' : 'text-emerald-900'}`}>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>{isNe ? 'घरमै अपनाउने सरल हेरचाह' : 'Gentle Home Care Tips'}</span>
+                    </span>
+                    <ul className="space-y-1.5 text-xs">
+                      {report.homeCareTips.map((tip, i) => (
+                        <li key={i} className={`leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                          • {tip}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-            {report.questionsForDoctor.length > 0 && (
-              <div className={`p-4 rounded-2xl border ${isDark ? 'border-cyan-500/30 bg-cyan-500/5' : 'border-cyan-300 bg-cyan-50/70'}`}>
-                <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isDark ? 'text-cyan-300' : 'text-cyan-900'}`}>
-                  <HelpCircle className="h-4 w-4" />
-                  <span>{isNe ? 'अर्को पटक डाक्टरलाई सोध्ने प्रश्न' : 'Ask Doctor on Next Visit'}</span>
-                </span>
-                <ol className="space-y-1.5 text-xs list-decimal list-inside">
-                  {report.questionsForDoctor.map((q, i) => (
-                    <li key={i} className={`leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      {q}
-                    </li>
-                  ))}
-                </ol>
+                {report.questionsForDoctor.length > 0 && (
+                  <div className={`p-3 rounded-xl border ${isDark ? 'border-cyan-500/30 bg-cyan-500/5' : 'border-cyan-300 bg-cyan-50/70'}`}>
+                    <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isDark ? 'text-cyan-300' : 'text-cyan-900'}`}>
+                      <HelpCircle className="h-4 w-4" />
+                      <span>{isNe ? 'अर्को पटक डाक्टरलाई सोध्ने प्रश्न' : 'Ask Doctor on Next Visit'}</span>
+                    </span>
+                    <ol className="space-y-1.5 text-xs list-decimal list-inside">
+                      {report.questionsForDoctor.map((q, i) => (
+                        <li key={i} className={`leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                          {q}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </CollapsibleSection>
+          )}
 
           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {isNe
-              ? 'मेडिकल जानकारी: यो टुलले रिपोर्ट र औषधिको समय बुझ्न मात्र मद्दत गर्छ; औषधि परिवर्तन वा उपचारका लागि सधैँ आफ्नो डाक्टरको सल्लाह मान्नुहोस्।'
-              : 'Medical Note: Educational explanation tool only; never change prescribed doses without consulting your doctor or pharmacist.'}
+              ? 'नोट: यो जानकारी बुझ्नको लागि मात्र हो; उपचारका लागि सधैँ डाक्टरको सल्लाह मान्नुहोस्।'
+              : 'Note: Educational guide only; follow your doctor’s prescribed treatment.'}
           </p>
         </ReactiveResultPanel>
       </div>

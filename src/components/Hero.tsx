@@ -2,19 +2,15 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Search,
-  FileText,
-  Calculator,
-  ArrowRightLeft,
-  Scan,
-  Check,
-  Copy,
-  LayoutDashboard,
-  TrendingUp,
+  Sparkles,
+  ScanText,
+  Workflow,
+  GraduationCap,
 } from 'lucide-react';
 import { HeroConfig, ThemeMode, Language, AppPage } from '../types';
 import { Button } from './ui/Button';
-import { HimalayanWireframeScene } from './3d/HimalayanWireframeScene';
-import { fetchSharedJson } from '../utils/officialFeedsClient';
+import { fetchLiveNepalTrendsWithOpenFallback } from '../utils/openTrendsApi';
+import heroStudioImg from '../assets/images/hero_himalayan_studio_1796201031703.jpg';
 
 interface HeroProps {
   config: HeroConfig;
@@ -29,23 +25,9 @@ interface HeroProps {
   onOpenTrendDetail?: (slug: string) => void;
 }
 
-interface HeroPulseState {
-  usdBuy: number | null;
-  usdSell: number | null;
-  eurBuy: number | null;
-  eurSell: number | null;
-  gbpBuy: number | null;
-  gbpSell: number | null;
-  goldTola: number | null;
-  goldDelta: number | null;
+interface HeroAiPulseState {
   topTrendKeyword: string | null;
   topTrendSlug: string | null;
-  topTrendTraffic: string | null;
-  loading: boolean;
-}
-
-function formatNprCompact(amount: number): string {
-  return new Intl.NumberFormat('en-IN').format(Math.round(amount));
 }
 
 export const Hero: React.FC<HeroProps> = ({
@@ -57,74 +39,30 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenTrendDetail,
 }) => {
   const isDark = theme === 'dark';
-  const isNepali = language === 'ne';
+  const isNe = language === 'ne';
 
-  const [activePreview, setActivePreview] = useState<'nibedan' | 'tax' | 'forex' | 'ocr'>('nibedan');
-  const [copied, setCopied] = useState(false);
-
-  const [pulse, setPulse] = useState<HeroPulseState>({
-    usdBuy: null,
-    usdSell: null,
-    eurBuy: null,
-    eurSell: null,
-    gbpBuy: null,
-    gbpSell: null,
-    goldTola: null,
-    goldDelta: null,
+  const [activePreview, setActivePreview] = useState<'prompt' | 'ocr' | 'agent'>('prompt');
+  const [pulse, setPulse] = useState<HeroAiPulseState>({
     topTrendKeyword: null,
     topTrendSlug: null,
-    topTrendTraffic: null,
-    loading: true,
   });
 
   useEffect(() => {
     let active = true;
-    const loadHeroPulse = async () => {
-      try {
-        const [nrbRes, bullionRes, trendsRes] = await Promise.all([
-          fetchSharedJson('/api/forex/nrb'),
-          fetchSharedJson('/api/bullion/fenegosida'),
-          fetchSharedJson('/api/trends/nepal?limit=1'),
-        ]);
-
+    fetchLiveNepalTrendsWithOpenFallback({ category: 'technology-ai', limit: 1 })
+      .then((trendsRes) => {
         if (!active) return;
-
-        const firstTrend = Array.isArray(trendsRes?.trends) ? trendsRes.trends[0] : null;
+        const firstTrend = trendsRes.trends[0] || null;
         setPulse({
-          usdBuy: nrbRes?.rates?.USD?.buy ?? null,
-          usdSell: nrbRes?.rates?.USD?.sell ?? null,
-          eurBuy: nrbRes?.rates?.EUR?.buy ?? null,
-          eurSell: nrbRes?.rates?.EUR?.sell ?? null,
-          gbpBuy: nrbRes?.rates?.GBP?.buy ?? null,
-          gbpSell: nrbRes?.rates?.GBP?.sell ?? null,
-          goldTola: bullionRes?.rates?.chhapawalGoldPerTola ?? null,
-          goldDelta:
-            typeof bullionRes?.rates?.deltaChhapawalPerTola === 'number'
-              ? bullionRes.rates.deltaChhapawalPerTola
-              : null,
           topTrendKeyword: firstTrend?.keyword ?? null,
           topTrendSlug: firstTrend?.slug ?? null,
-          topTrendTraffic: firstTrend?.trafficBand ?? null,
-          loading: false,
         });
-      } catch {
-        if (active) {
-          setPulse((prev) => ({ ...prev, loading: false }));
-        }
-      }
-    };
-
-    loadHeroPulse();
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
-
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const openDailyUtility = (tab: string) => {
     if (onOpenDailyTab) {
@@ -134,87 +72,79 @@ export const Hero: React.FC<HeroProps> = ({
     }
   };
 
+  const workflowContent = {
+    prompt: {
+      title: isNe ? 'कम टोकनमा सटीक नेपाली प्रम्प्ट' : 'Low-Token Nepali & English Prompts',
+      desc: isNe
+        ? 'भूमिका, सन्दर्भ र ढाँचा प्रयोग गरी ४०% सम्म टोकन खर्च घटाउनुहोस्।'
+        : 'Use Role + Context + Format patterns to cut token usage by up to 40%.',
+      cta: isNe ? 'प्रम्प्ट पाठ खोल्नुहोस्' : 'Open Lesson',
+      onClick: () => onSelectPage?.('learn'),
+    },
+    ocr: {
+      title: isNe ? 'हस्तलिखित खाता र कागजात OCR' : 'Devanagari Ledger & Document OCR',
+      desc: isNe
+        ? 'उधारो खाता, भ्याट बिल र नागरिकता फोटोबाट तुरुन्त डिजिटल डेटा बनाउनुहोस्।'
+        : 'Convert handwritten Nepali ledgers, VAT receipts, and ID scans into structured text.',
+      cta: isNe ? 'OCR स्क्यानर खोल्नुहोस्' : 'Open Scanner',
+      onClick: () => openDailyUtility('khata'),
+    },
+    agent: {
+      title: isNe ? 'एआई एजेन्ट र अटोमेसन प्रवाह' : 'AI Agents & Workflow Automation',
+      desc: isNe
+        ? 'इमेल, ह्वाट्सएप, Google Sheets र अफलाइन Ollama मोडल जोडेर काम सहज बनाउनुहोस्।'
+        : 'Connect Gemini, OpenRouter, Sheets, and offline Ollama into reliable pipelines.',
+      cta: isNe ? 'निःशुल्क एआई हब हेर्नुहोस्' : 'Explore AI Hub',
+      onClick: () => onSelectPage?.('free'),
+    },
+  }[activePreview];
+
   return (
     <section
-      className={`relative pt-10 pb-14 sm:pt-14 sm:pb-20 transition-colors duration-300 overflow-hidden ${
-        isDark
-          ? 'bg-[#070B14] text-white'
-          : 'bg-[#FAF9F6] text-slate-950'
+      className={`relative py-12 sm:py-16 lg:py-20 transition-colors duration-200 ${
+        isDark ? 'bg-[#080A0F] text-white' : 'bg-[#FAF9F6] text-slate-950'
       }`}
       aria-label="NepalAI Platform Introduction"
     >
-      {/* Subtle Architectural Hairline Grid */}
-      <div
-        className="absolute inset-0 himalayan-hairline-grid pointer-events-none opacity-60 [mask-image:radial-gradient(ellipse_75%_65%_at_65%_35%,#000_20%,transparent_100%)]"
-        aria-hidden="true"
-      />
-
-      {/* Ambient Atmospheric Glows */}
-      <div
-        className="absolute top-1/2 right-[-6%] -translate-y-1/2 w-[540px] h-[540px] rounded-full blur-3xl pointer-events-none opacity-55 dark:opacity-75"
-        style={{
-          background: isDark
-            ? 'radial-gradient(circle, rgba(6, 182, 212, 0.14) 0%, rgba(190, 18, 60, 0.06) 50%, transparent 72%)'
-            : 'radial-gradient(circle, rgba(8, 145, 178, 0.10) 0%, rgba(190, 18, 60, 0.04) 50%, transparent 72%)',
-        }}
-        aria-hidden="true"
-      />
-
-      {/* 3D Himalayan Topographic Contour Horizon */}
-      <HimalayanWireframeScene theme={theme} />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Column: Editorial Headline, Search & Primary Actions */}
-          <div className="lg:col-span-6 text-center lg:text-left">
-            
-            {/* Editorial Section Marker */}
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-mono font-bold tracking-[0.16em] uppercase mb-4">
-              <span className="text-rose-700 dark:text-rose-400">01</span>
-              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">/</span>
-              <span className="text-cyan-700 dark:text-cyan-400">
-                {isNepali ? 'नेपालएआई · काठमाडौं, नेपाल' : 'NEPALAI · KATHMANDU, NEPAL'}
-              </span>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          {/* Left Column: Architectural Editorial Typography & Controls */}
+          <div className="lg:col-span-6 flex flex-col justify-center text-center lg:text-left">
+            <div className="text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400 mb-3">
+              {isNe ? 'नेपालएआई · सिकाइ, एपीआई र देवनागरी उपकरण' : 'NEPALAI · BILINGUAL AI PLATFORM'}
             </div>
 
-            {/* Asymmetric Editorial Display Headline */}
             <h1
-              className={`font-extrabold tracking-tight font-display leading-[1.08] text-balance ${
+              className={`text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] font-display leading-[1.16] max-w-xl mx-auto lg:mx-0 ${
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
-              style={{ fontSize: 'clamp(2.25rem, 4.1vw, 3.65rem)' }}
             >
-              {isNepali ? (
+              {isNe ? (
                 <>
-                  नेपालको सार्वभौम <br className="hidden sm:inline" />
-                  <span className="text-cyan-700 dark:text-cyan-400">एआई</span>{' '}
-                  <span className="text-rose-700 dark:text-rose-400 font-bold">र डेटा</span> प्लेटफर्म।
+                  नेपालका लागि सरल र{' '}
+                  <span className="text-sky-700 dark:text-sky-400">व्यावहारिक एआई</span> मञ्च।
                 </>
               ) : (
                 <>
-                  Nepal’s Sovereign <br className="hidden sm:inline" />
-                  <span className="font-serif-editorial italic font-normal text-rose-700 dark:text-rose-400 pr-1">
-                    Intelligence
-                  </span>{' '}
-                  <span className="text-cyan-700 dark:text-cyan-400">&amp; AI Hub.</span>
+                  Practical{' '}
+                  <span className="text-sky-700 dark:text-sky-400">AI intelligence</span>,
+                  engineered for Nepal.
                 </>
               )}
             </h1>
 
-            {/* Concise Value Proposition */}
             <p
-              className={`mt-4 text-base sm:text-[17px] leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal ${
-                isDark ? 'text-slate-300' : 'text-slate-700'
+              className={`mt-4 text-base sm:text-[17px] leading-relaxed max-w-lg mx-auto lg:mx-0 ${
+                isDark ? 'text-slate-300' : 'text-slate-600'
               }`}
             >
-              {isNepali
-                ? 'आधिकारिक राष्ट्र बैंक दर, आयकर हिसाब, वडा निवेदन, सुनचाँदी र प्रत्यक्ष नेपाली एआई — एउटै सार्वभौम कार्यस्थानमा।'
-                : 'Live NRB forex, IRD 2081/82 tax, FENEGOSIDA bullion, ward letters, and Nepali search trends — unified in one bilingual workspace.'}
+              {isNe
+                ? 'नेपाली भाषामा क्रमिक एआई सिकाइ, डलर कार्ड बिना चल्ने मोडल, देवनागरी कागजात OCR र दैनिक कार्यप्रणाली एउटै सफा मञ्चमा।'
+                : 'Step-by-step AI learning in Nepali, card-free model routing, Devanagari document OCR, and focused daily workflows.'}
             </p>
 
-            {/* Rock-Solid High-Contrast Command Search Trigger */}
-            <div className="mt-6 w-full max-w-lg mx-auto lg:mx-0">
+            {/* Clean Command Search Bar */}
+            <div className="mt-7 w-full max-w-md mx-auto lg:mx-0">
               <div
                 onClick={onOpenSearch}
                 role="button"
@@ -225,446 +155,160 @@ export const Hero: React.FC<HeroProps> = ({
                     onOpenSearch?.();
                   }
                 }}
-                className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors cursor-pointer min-h-[48px] ${
+                className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors cursor-pointer min-h-[46px] ${
                   isDark
-                    ? 'border-slate-800 bg-[#0B1220]/95 hover:bg-[#10192D] text-slate-100 hover:border-cyan-400/70'
-                    : 'border-slate-300/90 bg-white hover:border-cyan-600 text-slate-800 shadow-2xs'
+                    ? 'border-white/12 bg-[#10141D] hover:border-white/25 text-slate-200'
+                    : 'border-stone-300/90 bg-white hover:border-slate-900 text-slate-800 shadow-2xs'
                 }`}
                 aria-label="Open search command palette"
               >
                 <div className="flex items-center gap-3 text-sm min-w-0">
-                  <Search className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate font-medium">
-                    {isNepali ? 'खोज्नुहोस्: आयकर, डलर दर, सुन मूल्य, वडा निवेदन...' : 'Search IRD tax, NRB forex, gold rate, ward letters...'}
+                  <Search className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+                  <span className="truncate text-slate-500 dark:text-slate-400">
+                    {isNe
+                      ? 'एआई पाठ्यक्रम, प्रम्प्ट, OCR वा टुल्स खोज्नुहोस्...'
+                      : 'Search AI courses, prompts, OCR, or models...'}
                   </span>
                 </div>
-                <kbd className="hidden sm:inline-flex text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15 shrink-0">
-                  Ctrl+K
+                <kbd className="hidden sm:inline-flex text-[11px] font-mono px-2 py-0.5 rounded bg-stone-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 shrink-0">
+                  ⌘K
                 </kbd>
               </div>
             </div>
 
-            {/* Single Dominant CTA + Crisp Secondary Link */}
+            {/* Single Dominant Primary CTA + Quiet Secondary CTA */}
             <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
               <Button
                 variant="primary"
                 size="lg"
-                onClick={() => onSelectPage?.('command-center')}
-                leftIcon={<LayoutDashboard className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => onSelectPage?.('learn')}
+                leftIcon={<GraduationCap className="h-4 w-4" aria-hidden="true" />}
               >
-                {isNepali ? 'कमान्ड सेन्टर खोल्नुहोस्' : 'Open Command Center'}
+                {isNe ? 'एआई एकेडेमी सुरु गर्नुहोस्' : 'Enter AI Academy'}
               </Button>
 
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => onSelectPage?.('daily')}
+                onClick={() => onSelectPage?.('free')}
                 rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
               >
-                {isNepali ? 'दैनिक टुल्स (१४)' : 'Daily Utilities'}
+                {isNe ? 'निःशुल्क एआई र समाचार' : 'Free AI & News'}
               </Button>
             </div>
 
-            {/* Unboxed Editorial Trust Line (Zero Pills) */}
+            {/* Quiet Editorial Index Footer */}
             <div
-              className={`mt-7 pt-5 border-t flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 text-xs font-mono ${
-                isDark ? 'border-slate-800/90 text-slate-300' : 'border-slate-200 text-slate-600'
+              className={`mt-8 pt-5 border-t flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 text-xs ${
+                isDark ? 'border-white/[0.08] text-slate-400' : 'border-stone-200 text-slate-500'
               }`}
             >
-              <span>{isNepali ? 'राष्ट्र बैंक दर' : 'NRB Official Feed'}</span>
-              <span aria-hidden="true" className="text-rose-600 dark:text-rose-400">·</span>
-              <span>{isNepali ? 'आ.व. २०८१/८२ कर' : 'IRD FY 2081/82'}</span>
-              <span aria-hidden="true" className="text-rose-600 dark:text-rose-400">·</span>
-              <span>{isNepali ? 'eSewa र Khalti' : 'eSewa & Khalti'}</span>
-              <span aria-hidden="true" className="text-rose-600 dark:text-rose-400">·</span>
-              <span>{isNepali ? 'नेपाली र अंग्रेजी' : 'EN / नेपाली'}</span>
+              <span>{isNe ? '१२ अध्याय पाठ्यक्रम' : '12-Module Curriculum'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isNe ? 'डलर कार्ड बिनाका एपीआई' : 'Card-Free APIs'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isNe ? 'देवनागरी OCR' : 'Devanagari OCR'}</span>
+              {pulse.topTrendKeyword && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      pulse.topTrendSlug
+                        ? onOpenTrendDetail?.(pulse.topTrendSlug)
+                        : onSelectPage?.('trends')
+                    }
+                    className="text-sky-700 dark:text-sky-400 hover:underline cursor-pointer truncate max-w-[180px]"
+                  >
+                    {pulse.topTrendKeyword}
+                  </button>
+                </>
+              )}
             </div>
-
           </div>
 
-          {/* Right Column: Live Nepal Pulse + Interactive Editorial Workspace Card */}
-          <div className="lg:col-span-6 w-full">
+          {/* Right Column: Dominant Authentic Editorial Studio Visual + Interactive Workflow Dock */}
+          <div className="lg:col-span-6 flex">
             <div
-              className={`rounded-2xl border overflow-hidden transition-colors ${
+              className={`relative w-full rounded-2xl border overflow-hidden flex flex-col justify-end min-h-[380px] sm:min-h-[440px] lg:min-h-[490px] ${
                 isDark
-                  ? 'border-slate-800 bg-[#0B1220]/95 shadow-2xl shadow-black/50'
-                  : 'border-slate-200/90 bg-white shadow-xl shadow-slate-900/[0.04]'
+                  ? 'border-white/10 bg-[#10141D] shadow-2xl shadow-black/60'
+                  : 'border-stone-200 bg-stone-200 shadow-xl shadow-stone-900/[0.08]'
               }`}
             >
-              {/* Top Band: Live Nepal Pulse Strip (3 Hairline Cells) */}
-              <div
-                className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x border-b ${
-                  isDark
-                    ? 'divide-slate-800 border-slate-800 bg-[#080E1B]'
-                    : 'divide-slate-200 border-slate-200 bg-[#FAF9F6]/80'
-                }`}
-              >
-                {/* Cell 1: NRB USD Rate */}
-                <button
-                  type="button"
-                  onClick={() => openDailyUtility('fx')}
-                  className="text-left px-4 py-3 hover:bg-cyan-500/[0.05] transition-colors cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <span>{isNepali ? 'राष्ट्र बैंक USD' : 'NRB USD Rate'}</span>
-                    <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 text-cyan-600 dark:text-cyan-400 transition-opacity" />
-                  </div>
-                  <div className="mt-1 flex items-baseline gap-1.5 font-mono tabular-nums">
-                    <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                      {pulse.usdBuy !== null ? `रू ${pulse.usdBuy.toFixed(2)}` : pulse.loading ? '—' : 'रू 148.97'}
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {pulse.usdSell !== null ? `/ ${pulse.usdSell.toFixed(2)}` : ''}
-                    </span>
-                  </div>
-                </button>
+              <img
+                src={heroStudioImg}
+                alt={
+                  isNe
+                    ? 'काठमाडौंस्थित आधुनिक हिमाली एआई स्टुडियो र कार्यस्थल'
+                    : 'Minimalist Kathmandu AI studio overlooking Himalayan mountains'
+                }
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
 
-                {/* Cell 2: FENEGOSIDA 24K Gold */}
-                <button
-                  type="button"
-                  onClick={() => openDailyUtility('bullion')}
-                  className="text-left px-4 py-3 hover:bg-cyan-500/[0.05] transition-colors cursor-pointer group"
+              {/* Measured Editorial Scrim (>= 4.5:1 Contrast) */}
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/45 to-black/10 pointer-events-none"
+                aria-hidden="true"
+              />
+
+              {/* Tactile Interactive Workflow Dock Anchored Over Scrim */}
+              <div className="relative z-10 p-5 sm:p-6 space-y-4">
+                <div
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-black/55 backdrop-blur-md border border-white/15"
+                  role="tablist"
+                  aria-label="NepalAI Workflow Previews"
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <span>{isNepali ? 'छापावाल सुन (तोला)' : '24K Gold / Tola'}</span>
-                    <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 text-cyan-600 dark:text-cyan-400 transition-opacity" />
-                  </div>
-                  <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
-                    <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                      {pulse.goldTola !== null
-                        ? `रू ${formatNprCompact(pulse.goldTola)}`
-                        : pulse.loading
-                        ? '—'
-                        : 'रू 1,62,500'}
-                    </span>
-                    {pulse.goldDelta !== null && pulse.goldDelta !== 0 && (
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          pulse.goldDelta > 0
-                            ? 'text-rose-700 dark:text-rose-400'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                  {[
+                    { id: 'prompt' as const, label: isNe ? 'एआई प्रम्प्ट' : 'Prompts', icon: Sparkles },
+                    { id: 'ocr' as const, label: isNe ? 'कागजात OCR' : 'OCR', icon: ScanText },
+                    { id: 'agent' as const, label: isNe ? 'अटोमेसन' : 'Automation', icon: Workflow },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activePreview === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActivePreview(item.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                          isActive
+                            ? 'bg-white text-slate-950'
+                            : 'text-slate-200 hover:text-white hover:bg-white/10'
                         }`}
                       >
-                        {pulse.goldDelta > 0 ? `+${formatNprCompact(pulse.goldDelta)}` : formatNprCompact(pulse.goldDelta)}
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                {/* Cell 3: #1 Live Nepal Trend */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (pulse.topTrendSlug && onOpenTrendDetail) {
-                      onOpenTrendDetail(pulse.topTrendSlug);
-                    } else {
-                      onSelectPage?.('trends');
-                    }
-                  }}
-                  className="text-left px-4 py-3 hover:bg-cyan-500/[0.05] transition-colors cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-rose-700 dark:text-rose-400 font-semibold">
-                    <span className="inline-flex items-center gap-1">
-                      <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      <span>{isNepali ? 'नेपाल #१ ट्रेन्ड' : 'Nepal #1 Trend'}</span>
-                    </span>
-                    <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 text-cyan-600 dark:text-cyan-400 transition-opacity" />
-                  </div>
-                  <div className="mt-1 flex items-baseline justify-between gap-2 min-w-0">
-                    <span className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                      {pulse.topTrendKeyword || (pulse.loading ? 'Syncing...' : 'Nepal Trends Hub')}
-                    </span>
-                    {pulse.topTrendTraffic && (
-                      <span className="text-[10px] font-mono text-cyan-700 dark:text-cyan-400 shrink-0 tabular-nums">
-                        {pulse.topTrendTraffic}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </div>
-
-              {/* Flush Underline Utility Switcher */}
-              <div
-                className={`grid grid-cols-2 sm:grid-cols-4 border-b ${
-                  isDark ? 'border-slate-800 bg-[#0B1220]' : 'border-slate-200 bg-white'
-                }`}
-                role="tablist"
-                aria-label="Live Utility Previews"
-              >
-                {[
-                  { id: 'nibedan' as const, label: isNepali ? 'वडा निवेदन' : 'Ward Letter', icon: FileText },
-                  { id: 'tax' as const, label: isNepali ? 'आयकर TDS' : 'Tax & TDS', icon: Calculator },
-                  { id: 'forex' as const, label: isNepali ? 'डलर दर' : 'NRB Forex', icon: ArrowRightLeft },
-                  { id: 'ocr' as const, label: isNepali ? 'कागजात OCR' : 'Devanagari OCR', icon: Scan },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activePreview === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActivePreview(item.id)}
-                      className={`relative py-3 px-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                        isActive
-                          ? isDark
-                            ? 'text-cyan-300 bg-cyan-500/[0.06]'
-                            : 'text-cyan-800 bg-cyan-50/70'
-                          : isDark
-                            ? 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'
-                            : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                      {isActive && (
-                        <span
-                          className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-rose-600 to-cyan-600 dark:from-rose-400 dark:to-cyan-400"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Clean Preview Workspace Body */}
-              <div className="p-5 sm:p-6">
-                {/* 1. Ward Nibedan Preview */}
-                {activePreview === 'nibedan' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-bold text-slate-950 dark:text-white">
-                          {isNepali ? 'नेपाली नागरिकता सिफारिस निवेदन' : 'Ward Citizenship Letter'}
-                        </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-400">
-                          {isNepali ? 'स्थानीय तह वडा कार्यालय प्रयोजन' : 'Official Devanagari & Romanized Format'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy('श्रीमान् वडा अध्यक्षज्यू,\nवडा कार्यालय, काठमाडौं।\nविषय: नागरिकता प्रमाणपत्रको सिफारिस पाउँ।')}
-                        className="text-xs text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-1 cursor-pointer font-semibold min-h-[34px] px-2"
-                      >
-                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        <span>{copied ? (isNepali ? 'कपी भयो' : 'Copied') : (isNepali ? 'कपी' : 'Copy')}</span>
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{item.label}</span>
                       </button>
-                    </div>
+                    );
+                  })}
+                </div>
 
-                    <div
-                      className={`p-3.5 rounded-lg border font-devanagari text-xs leading-relaxed space-y-1.5 ${
-                        isDark ? 'bg-[#070B14] border-slate-800 text-slate-200' : 'bg-[#FAF9F6] border-slate-200 text-slate-900'
-                      }`}
-                    >
-                      <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">मिति: २०८१/०८/१५</div>
-                      <div className="font-bold text-slate-950 dark:text-white">श्रीमान् वडा अध्यक्षज्यू,</div>
-                      <div>वडा नं. ४ को कार्यालय, काठमाडौं महानगरपालिका।</div>
-                      <div className="text-cyan-700 dark:text-cyan-300 font-semibold pt-0.5">
-                        विषय: नेपाली नागरिकता प्रमाणपत्रको सिफारिस पाउँ।
-                      </div>
-                      <div className="text-slate-700 dark:text-slate-300 pt-0.5">
-                        म निवेदक यसै वडामा स्थायी बसोबास गर्दै आएको हुँदा नागरिकता प्राप्तिका लागि सिफारिस गरिपाऊँ...
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
-                      <span className="font-mono text-slate-600 dark:text-slate-400">
-                        {isNepali ? '५०+ वडा ढाँचा · A4 PDF' : '50+ Ward Templates · Direct A4 PDF'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openDailyUtility('letter')}
-                        className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[34px]"
-                      >
-                        <span>{isNepali ? 'स्टुडियो खोल्नुहोस्' : 'Open Letter Studio'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="space-y-1 max-w-md">
+                    <h2 className="text-base sm:text-lg font-bold text-white font-display">
+                      {workflowContent.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      {workflowContent.desc}
+                    </p>
                   </div>
-                )}
 
-                {/* 2. Tax & TDS Preview */}
-                {activePreview === 'tax' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-bold text-slate-950 dark:text-white">
-                          {isNepali ? 'आ.व. २०८१/८२ आयकर तथा टीडीएस' : 'Income Tax & TDS (FY 2081/82)'}
-                        </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-400">
-                          {isNepali ? 'आन्तरिक राजस्व विभाग (IRD) नियम' : 'IRD Nepal Progressive Slabs'}
-                        </div>
-                      </div>
-                      <span className="text-xs font-mono text-rose-700 dark:text-rose-400 font-bold">
-                        FY 2081/82
-                      </span>
-                    </div>
-
-                    <div
-                      className={`grid grid-cols-3 divide-x rounded-lg border ${
-                        isDark
-                          ? 'divide-slate-800 border-slate-800 bg-[#070B14]'
-                          : 'divide-slate-200 border-slate-200 bg-[#FAF9F6]'
-                      }`}
-                    >
-                      <div className="p-3 text-center">
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{isNepali ? 'मासिक तलब' : 'Monthly Pay'}</div>
-                        <div className="text-sm font-bold font-mono tabular-nums mt-1 text-slate-950 dark:text-white">रू ६०,०००</div>
-                      </div>
-                      <div className="p-3 text-center bg-cyan-500/[0.06]">
-                        <div className="text-[11px] text-cyan-700 dark:text-cyan-300 font-semibold">{isNepali ? 'मासिक TDS' : 'Monthly TDS'}</div>
-                        <div className="text-sm font-bold font-mono tabular-nums mt-1 text-cyan-800 dark:text-cyan-200">रू १,८३३</div>
-                      </div>
-                      <div className="p-3 text-center">
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{isNepali ? 'हात पर्ने' : 'Take-Home'}</div>
-                        <div className="text-sm font-bold font-mono tabular-nums mt-1 text-slate-950 dark:text-white">रू ५८,१६७</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
-                      <span className="font-mono text-slate-600 dark:text-slate-400">
-                        {isNepali ? 'SSF, EPF, CIT र दफा ९५क सहित' : 'SSF, EPF, CIT & Sec 95Ka Ready'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openDailyUtility('tax')}
-                        className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[34px]"
-                      >
-                        <span>{isNepali ? 'हिसाब गर्नुहोस्' : 'Open Calculator'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. NRB Forex Preview */}
-                {activePreview === 'forex' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-bold text-slate-950 dark:text-white">
-                          {isNepali ? 'नेपाल राष्ट्र बैंक विनिमय दर' : 'NRB Official Exchange Rates'}
-                        </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-400">
-                          {isNepali ? 'प्रत्यक्ष केन्द्रीय बैंक सन्दर्भ दर' : 'Live Central Bank Reference Feed'}
-                        </div>
-                      </div>
-                      <span className="text-xs font-mono text-cyan-700 dark:text-cyan-300 font-semibold">
-                        nrb.org.np
-                      </span>
-                    </div>
-
-                    <div
-                      className={`grid grid-cols-3 divide-x rounded-lg border ${
-                        isDark
-                          ? 'divide-slate-800 border-slate-800 bg-[#070B14]'
-                          : 'divide-slate-200 border-slate-200 bg-[#FAF9F6]'
-                      }`}
-                    >
-                      <div className="p-3">
-                        <div className="text-xs font-bold text-slate-950 dark:text-white">USD (1)</div>
-                        <div className="text-sm font-bold font-mono tabular-nums text-cyan-700 dark:text-cyan-300 mt-0.5">
-                          रू {(pulse.usdBuy ?? 148.97).toFixed(2)}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                          {isNepali ? 'बिक्री' : 'Sell'}: {(pulse.usdSell ?? 149.57).toFixed(2)}
-                        </div>
-                      </div>
-                      <div className="p-3">
-                        <div className="text-xs font-bold text-slate-950 dark:text-white">EUR (1)</div>
-                        <div className="text-sm font-bold font-mono tabular-nums text-cyan-700 dark:text-cyan-300 mt-0.5">
-                          रू {(pulse.eurBuy ?? 171.75).toFixed(2)}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                          {isNepali ? 'बिक्री' : 'Sell'}: {(pulse.eurSell ?? 172.44).toFixed(2)}
-                        </div>
-                      </div>
-                      <div className="p-3">
-                        <div className="text-xs font-bold text-slate-950 dark:text-white">GBP (1)</div>
-                        <div className="text-sm font-bold font-mono tabular-nums text-cyan-700 dark:text-cyan-300 mt-0.5">
-                          रू {(pulse.gbpBuy ?? 199.78).toFixed(2)}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                          {isNepali ? 'बिक्री' : 'Sell'}: {(pulse.gbpSell ?? 200.59).toFixed(2)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
-                      <span className="font-mono text-slate-600 dark:text-slate-400">
-                        {isNepali ? '$५०० कार्ड कोटा + २% DST' : '$500 Card Quota · 2% DST Audit'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openDailyUtility('fx')}
-                        className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[34px]"
-                      >
-                        <span>{isNepali ? 'विनिमय टुल खोल्नुहोस्' : 'Open Forex Tool'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Devanagari OCR Preview */}
-                {activePreview === 'ocr' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-bold text-slate-950 dark:text-white">
-                          {isNepali ? 'नागरिकता तथा लालपुर्जा स्क्यानर' : 'Devanagari Document OCR'}
-                        </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-400">
-                          {isNepali ? 'स्वचालित डेटा एक्सट्र्याक्सन' : 'Instant Structured Field Extraction'}
-                        </div>
-                      </div>
-                      <span className="text-xs font-mono text-cyan-700 dark:text-cyan-300 font-semibold">
-                        JSON Ready
-                      </span>
-                    </div>
-
-                    <div
-                      className={`p-3.5 rounded-lg border text-xs divide-y font-mono ${
-                        isDark
-                          ? 'bg-[#070B14] border-slate-800 divide-slate-800/80 text-slate-100'
-                          : 'bg-[#FAF9F6] border-slate-200 divide-slate-200 text-slate-900'
-                      }`}
-                    >
-                      <div className="flex justify-between pb-2">
-                        <span className="text-slate-500 dark:text-slate-400">{isNepali ? 'नाम' : 'Name'}</span>
-                        <span className="font-bold text-slate-950 dark:text-white">राम बहादुर खत्री</span>
-                      </div>
-                      <div className="flex justify-between py-2">
-                        <span className="text-slate-500 dark:text-slate-400">{isNepali ? 'नागरिकता नं' : 'Citizenship'}</span>
-                        <span className="font-bold text-slate-950 dark:text-white">२७-०१-७८-०४९२१</span>
-                      </div>
-                      <div className="flex justify-between pt-2">
-                        <span className="text-slate-500 dark:text-slate-400">{isNepali ? 'जिल्ला' : 'District'}</span>
-                        <span className="font-bold text-slate-950 dark:text-white">काठमाडौं (Kathmandu)</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
-                      <span className="font-mono text-slate-600 dark:text-slate-400">
-                        {isNepali ? 'हस्तलिखित र छापिएका दुवै' : 'Printed & handwritten docs'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openDailyUtility('ocr')}
-                        className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[34px]"
-                      >
-                        <span>{isNepali ? 'ओसीआर खोल्नुहोस्' : 'Open Scanner'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={workflowContent.onClick}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-slate-950 hover:bg-slate-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>{workflowContent.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </section>

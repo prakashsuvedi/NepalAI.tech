@@ -13,6 +13,10 @@ import {
   Receipt,
   Users,
   X,
+  AlertTriangle,
+  ShieldCheck,
+  Clock,
+  Layers,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { useToast } from '../../context/ToastContext';
@@ -22,11 +26,14 @@ import {
   KHATA_SAMPLE_NOTES,
   parseHandwrittenKhataText,
   reconcileKhataLedger,
+  auditKhataVatCompliance,
   buildKhataWhatsAppReminder,
   exportKhataCsv,
 } from '../../utils/khataEngine';
 import { exportKhataLedgerPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { apiFetch } from '../../utils/apiClient';
 
 interface KhataBillSnapperProps {
   isDark: boolean;
@@ -46,6 +53,13 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
   const [photoFileName, setPhotoFileName] = useState<string>('');
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [khataGen, setKhataGen] = useState<number>(0);
+  const [engineMode, setEngineMode] = useState<string>('sovereign_khata_parser');
+  const [batchProgress, setBatchProgress] = useState<{
+    total: number;
+    current: number;
+    completed: number;
+    failed: number;
+  } | null>(null);
 
   const [senderShopName, setSenderShopName] = useState<string>('');
   const [esewaId, setEsewaId] = useState<string>('');
@@ -78,22 +92,110 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
     }
   }, [savedBook]);
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Failed to read image'));
+      };
+      reader.onerror = () => reject(new Error('File read error'));
+      reader.readAsDataURL(file);
+    });
+
+  const handleBatchPhotoQueue = async (files: File[]) => {
+    const validFiles = files.filter((f) => f.size <= 6 * 1024 * 1024).slice(0, 10);
+    if (validFiles.length === 0) {
+      showToast('error', isNe ? 'फाइल धेरै ठूलो छ' : 'Files Too Large', isNe ? '६ MB भन्दा कम साइजको फोटो छान्नुहोस्।' : 'Please select photos under 6 MB.');
+      return;
+    }
+
+    setIsExtracting(true);
+    setBatchProgress({ total: validFiles.length, current: 0, completed: 0, failed: 0 });
+    let completed = 0;
+    let failed = 0;
+    let latestRecord: KhataLedgerRecord | null = null;
+    let latestMode = 'sovereign_khata_parser';
+
+    for (let i = 0; i < validFiles.length; i++) {
+      const file = validFiles[i];
+      setBatchProgress({ total: validFiles.length, current: i + 1, completed, failed });
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        setPhotoPreview(dataUrl);
+        setPhotoFileName(file.name);
+        setPhotoMimeType(file.type || 'image/jpeg');
+
+        const response = await apiFetch('/api/khata-snap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: dataUrl,
+            mimeType: file.type || 'image/jpeg',
+            rawText: file.name,
+            ledgerMode,
+            language,
+          }),
+        });
+        const data = await response.json();
+        if (response.ok && data?.ledgerRecord) {
+          const rec = reconcileKhataLedger({
+            ...data.ledgerRecord,
+            id: `khata_batch_${Date.now()}_${i}`,
+            engineMode: data.mode || 'gemini_vision_khata',
+          });
+          latestRecord = rec;
+          latestMode = data.mode || 'gemini_vision_khata';
+          setSavedBook((prev) => [rec, ...prev].slice(0, 50));
+          completed += 1;
+        } else {
+          failed += 1;
+        }
+      } catch {
+        failed += 1;
+      }
+      setBatchProgress({ total: validFiles.length, current: i + 1, completed, failed });
+    }
+
+    if (latestRecord) {
+      setActiveRecord(latestRecord);
+      setEngineMode(latestMode);
+      setKhataGen((n) => n + 1);
+    }
+    setIsExtracting(false);
+    showToast(
+      completed > 0 ? 'success' : 'error',
+      isNe ? `ब्याच स्क्यान पूरा: ${completed}/${validFiles.length} बिल` : `Batch Scan Complete: ${completed}/${validFiles.length} Bills`,
+      isNe
+        ? `${completed * 6} मिनेट बचत · खाता पुस्तिकामा सेभ गरियो`
+        : `~${completed * 6} mins saved · Auto-saved to Khata Book`
+    );
+  };
+
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList: File[] = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (fileList.length === 0) return;
+
+    if (fileList.length > 1) {
+      await handleBatchPhotoQueue(fileList);
+      return;
+    }
+
+    const file = fileList[0];
     if (file.size > 6 * 1024 * 1024) {
       showToast('error', isNe ? 'फोटो धेरै ठूलो छ' : 'Photo Too Large', isNe ? '६ MB भन्दा कम साइजको फोटो छान्नुहोस्।' : 'Please choose a photo under 6 MB.');
       return;
     }
+    setBatchProgress(null);
     setPhotoFileName(file.name);
     setPhotoMimeType(file.type || 'image/jpeg');
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setPhotoPreview(dataUrl);
+    } catch {
+      showToast('error', isNe ? 'फोटो पढ्न सकिएन' : 'Failed to load photo');
+    }
   };
 
   const handleExtractLedger = async (overrideText?: string, overrideMode?: KhataLedgerMode) => {
@@ -106,8 +208,9 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
     }
 
     setIsExtracting(true);
+    setBatchProgress(null);
     try {
-      const response = await fetch('/api/khata-snap', {
+      const response = await apiFetch('/api/khata-snap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -120,11 +223,13 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
       });
       const data = await response.json();
       if (response.ok && data?.ledgerRecord) {
-        setActiveRecord(reconcileKhataLedger(data.ledgerRecord));
+        const nextMode = data.mode || 'gemini_vision_khata';
+        setEngineMode(nextMode);
+        setActiveRecord(reconcileKhataLedger({ ...data.ledgerRecord, engineMode: nextMode }));
         setKhataGen((n) => n + 1);
         showToast(
           'success',
-          isNe ? 'हिसाब तयार भयो!' : 'Ledger Extracted cleanly!',
+          isNe ? 'हिसाब तयार भयो!' : 'Ledger Extracted Cleanly!',
           `${data.ledgerRecord.items?.length || 0} ${isNe ? 'वस्तुहरू निकालियो' : 'items reconciled'} · रू ${Number(data.ledgerRecord.totalNpr || 0).toLocaleString('en-IN')}`
         );
         return;
@@ -132,6 +237,7 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
       throw new Error(data?.error || 'Fallback parse');
     } catch {
       const local = parseHandwrittenKhataText(textToParse, { ledgerMode: targetMode, language });
+      setEngineMode('sovereign_khata_parser');
       setActiveRecord(local);
       setKhataGen((n) => n + 1);
       showToast(
@@ -239,20 +345,23 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
   const totalPendingDue = savedBook.reduce((sum, rec) => sum + (rec.dueNpr || 0), 0);
   const splitPeople = Math.max(1, Number(activeRecord.splitCount || 1));
   const perPersonShare = Math.ceil((activeRecord.dueNpr > 0 ? activeRecord.dueNpr : activeRecord.totalNpr) / splitPeople);
+  const vatAudit = auditKhataVatCompliance(activeRecord, language);
+  const isLiveAiMode = (activeRecord.engineMode || engineMode).startsWith('gemini_');
+  const estimatedMinsSaved = Math.max(6, Math.max(1, savedBook.length) * 6);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="pb-4 border-b border-slate-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className={`text-base sm:text-lg font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-950'}`}>
             <Receipt className="h-5 w-5 text-emerald-500 shrink-0" />
-            <span>{isNe ? 'हस्तलिखित बिल र उधारो खाता स्क्यानर (Photo → Ledger)' : 'Handwritten Bill & Udharo Khata Snapper'}</span>
+            <span>{isNe ? 'हस्तलिखित बिल र उधारो खाता AI' : 'Handwritten Khata & Bill Scanner'}</span>
           </h3>
           <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {isNe
-              ? 'कागजको बिल वा उधारो कापीको फोटो खिच्नुहोस् — साफ हिसाब, WhatsApp रिमाइन्डर, Excel (CSV) र PDF तुरुन्तै बनाउनुहोस्।'
-              : 'Snap a photo of any handwritten paper bill or shop udharo notebook to get a clean digital ledger, WhatsApp reminder & PDF.'}
+              ? 'बिल फोटो अपलोड वा पाठ राख्नुहोस् — डिजिटल खाता, PAN/VAT जाँच, WhatsApp र PDF पाउनुहोस्।'
+              : 'Upload 1–10 bill photos or paste text for IRD ledgers, VAT/PAN checks & WhatsApp reminders.'}
           </p>
         </div>
 
@@ -331,16 +440,40 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
                   ? 'border-white/15 bg-white/5 hover:bg-white/10 text-slate-100'
                   : 'border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900'
               }`}>
-                <Upload className="h-4 w-4 shrink-0" />
-                <span>{isNe ? 'ग्यालरीबाट छान्नुहोस्' : 'Upload File'}</span>
+                <Layers className="h-4 w-4 shrink-0" />
+                <span>{isNe ? '१ वा ब्याच फोटो अपलोड' : 'Upload (1 or Batch)'}</span>
                 <input
                   type="file"
                   accept="image/*"
+                  multiple
                   onChange={handlePhotoSelect}
                   className="hidden"
                 />
               </label>
             </div>
+
+            {batchProgress && (
+              <div className={`mt-3 p-3 rounded-xl border text-xs ${
+                isDark ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200' : 'border-cyan-300 bg-cyan-50 text-cyan-900'
+              }`}>
+                <div className="flex items-center justify-between font-bold mb-1">
+                  <span>
+                    {isNe
+                      ? `ब्याच बिल स्क्यान: ${batchProgress.current}/${batchProgress.total}`
+                      : `Batch Queue: ${batchProgress.current}/${batchProgress.total} Bills`}
+                  </span>
+                  <span className="font-mono">
+                    {batchProgress.completed} {isNe ? 'सफल' : 'Saved'}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-black/20 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${Math.round((batchProgress.current / Math.max(1, batchProgress.total)) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            )}
 
             {photoPreview && (
               <div className={`mt-3 p-2.5 rounded-xl border flex items-center gap-3 ${isDark ? 'border-white/15 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
@@ -388,13 +521,13 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
             </div>
 
             <label className={`text-xs font-semibold block mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {isNe ? 'वा हस्तलिखित सूची / WhatsApp नोट पेस्ट गर्नुहोस्:' : 'Or type/paste rough Nepali or English bill list:'}
+              {isNe ? 'वा सूची टाइप / पेस्ट गर्नुहोस्:' : 'Or paste bill / khata lines:'}
             </label>
             <textarea
-              rows={6}
+              rows={4}
               value={rawNoteInput}
               onChange={(e) => setRawNoteInput(e.target.value)}
-              placeholder={isNe ? 'उदाहरण:\nचामल १ बोरा - २७५०\nचिनी २ केजी - २२०\nतिरेको: १०००' : 'e.g.\nChamal 25kg - 2750\nTel 2 ltr - 680\nPaid: 1000'}
+              placeholder={isNe ? 'उदाहरण:\nचामल १ बोरा - २७५०\nतिरेको: १०००' : 'e.g.\nChamal 25kg - 2750\nPaid: 1000'}
               className={`w-full rounded-xl border p-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                 isDark
                   ? 'bg-[#060913] border-white/15 text-slate-100 placeholder:text-slate-500'
@@ -425,7 +558,7 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
         >
           <div className={`p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-[#060a14] border-white/15' : 'bg-white border-slate-300 shadow-xs'}`}>
             {/* Party & Payment Settings */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-4 border-b border-slate-500/20">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-3">
               <div>
                 <label className={`text-xs font-semibold block mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {isNe ? 'ग्राहक / पसलको नाम' : 'Customer / Shop Name'}
@@ -467,6 +600,76 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
                 />
               </div>
             </div>
+
+            {/* Collapsible IRD PAN & 13% VAT Compliance Audit */}
+            <CollapsibleSection
+              isDark={isDark}
+              defaultOpen={vatAudit.auditStatus === 'warning' || activeRecord.isVatBill}
+              forceOpen={vatAudit.auditStatus === 'warning'}
+              tone={vatAudit.auditStatus === 'warning' ? 'amber' : 'emerald'}
+              icon={
+                vatAudit.auditStatus === 'warning' ? (
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                )
+              }
+              title={isNe ? 'IRD PAN र १३% भ्याट (VAT) जाँच' : 'IRD PAN & 13% VAT Audit'}
+              meta={
+                vatAudit.auditStatus === 'warning'
+                  ? (isNe ? 'ध्यान दिनुहोस्' : 'Action Needed')
+                  : activeRecord.isVatBill
+                  ? `VAT रू ${vatAudit.vatAmountNpr.toLocaleString('en-IN')}`
+                  : activeRecord.partyPanNumber
+                  ? `PAN ${activeRecord.partyPanNumber}`
+                  : isNe ? 'ऐच्छिक' : 'Optional'
+              }
+              className="mb-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-5">
+                  <label className={`text-xs font-semibold block mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    {isNe ? 'पार्टी PAN / VAT नं. (९ अंक)' : 'Party PAN / VAT (9 digits)'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={9}
+                    value={activeRecord.partyPanNumber || ''}
+                    placeholder="301234567"
+                    onChange={(e) => updateField('partyPanNumber', e.target.value.replace(/\D/g, '').slice(0, 9))}
+                    className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-mono ${
+                      isDark ? 'bg-white/5 border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-400'
+                    }`}
+                  />
+                </div>
+                <div className="sm:col-span-7">
+                  <button
+                    type="button"
+                    onClick={() => updateField('isVatBill', !activeRecord.isVatBill)}
+                    className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      activeRecord.isVatBill
+                        ? isDark ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200' : 'border-cyan-600 bg-cyan-50 text-cyan-900'
+                        : isDark ? 'border-white/15 bg-white/[0.03] text-slate-300 hover:bg-white/10' : 'border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{isNe ? '१३% भ्याट (VAT) बिल हो' : '13% VAT Tax Invoice'}</span>
+                    <span className="font-mono">
+                      {activeRecord.isVatBill
+                        ? `VAT रू ${vatAudit.vatAmountNpr.toLocaleString('en-IN')}`
+                        : isNe ? 'बन्द (Off)' : 'Off'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className={`sm:col-span-12 px-3 py-2 rounded-xl border text-xs flex items-center gap-2 ${
+                  vatAudit.auditStatus === 'warning'
+                    ? isDark ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-amber-400 bg-amber-50 text-amber-900'
+                    : isDark ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                }`}>
+                  <span className="font-medium leading-snug">{vatAudit.vatAuditNote}</span>
+                </div>
+              </div>
+            </CollapsibleSection>
 
             {/* Editable Line Items Table */}
             <div className="mt-4">
@@ -612,27 +815,36 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
               </div>
             )}
 
-            {/* Optional Shop Name & eSewa/FonePay ID for WhatsApp Reminder */}
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input
-                type="text"
-                value={senderShopName}
-                onChange={(e) => setSenderShopName(e.target.value)}
-                placeholder={isNe ? 'तपाईंको पसल / नाम (ऐच्छिक)' : 'Your Shop / Name (optional)'}
-                className={`px-3 py-2 rounded-xl border text-xs ${
-                  isDark ? 'bg-white/5 border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-500'
-                }`}
-              />
-              <input
-                type="text"
-                value={esewaId}
-                onChange={(e) => setEsewaId(e.target.value)}
-                placeholder={isNe ? 'eSewa / FonePay नं. (ऐच्छिक)' : 'eSewa / Khalti / FonePay ID (optional)'}
-                className={`px-3 py-2 rounded-xl border text-xs font-mono ${
-                  isDark ? 'bg-white/5 border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-500'
-                }`}
-              />
-            </div>
+            {/* Collapsible Shop Name & eSewa/FonePay ID for WhatsApp Reminder */}
+            <CollapsibleSection
+              isDark={isDark}
+              defaultOpen={false}
+              icon={<MessageCircle className="h-4 w-4 text-emerald-500" />}
+              title={isNe ? 'पसल र eSewa विवरण (WhatsApp को लागि)' : 'Shop & eSewa Details (for WhatsApp)'}
+              meta={esewaId || senderShopName || (isNe ? 'ऐच्छिक' : 'Optional')}
+              className="mt-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  value={senderShopName}
+                  onChange={(e) => setSenderShopName(e.target.value)}
+                  placeholder={isNe ? 'तपाईंको पसल / नाम' : 'Your Shop / Name'}
+                  className={`px-3 py-2 rounded-xl border text-xs ${
+                    isDark ? 'bg-white/5 border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-500'
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={esewaId}
+                  onChange={(e) => setEsewaId(e.target.value)}
+                  placeholder={isNe ? 'eSewa / FonePay नं.' : 'eSewa / Khalti / FonePay ID'}
+                  className={`px-3 py-2 rounded-xl border text-xs font-mono ${
+                    isDark ? 'bg-white/5 border-white/15 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-950 placeholder:text-slate-500'
+                  }`}
+                />
+              </div>
+            </CollapsibleSection>
 
             {/* Action Buttons Row */}
             <div className="mt-4 pt-3 border-t border-slate-500/20 flex flex-wrap gap-2">
@@ -674,6 +886,9 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
                   exportKhataLedgerPdf({
                     shopOrPartyName: activeRecord.shopOrPartyName,
                     phone: activeRecord.phone,
+                    partyPanNumber: activeRecord.partyPanNumber,
+                    isVatBill: activeRecord.isVatBill,
+                    vatAmountNpr: vatAudit.vatAmountNpr,
                     billDateBs: activeRecord.billDateBs,
                     items: activeRecord.items,
                     totalNpr: activeRecord.totalNpr,
@@ -702,33 +917,27 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
             </div>
           </div>
 
-          {/* Saved Khata Book Summary */}
+          {/* Saved Khata Book Summary (Collapsible) */}
           {savedBook.length > 0 && (
-            <div className={`p-4 rounded-2xl border ${isDark ? 'bg-[#080d1a] border-white/15' : 'bg-white border-slate-300 shadow-xs'}`}>
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-500/20">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-emerald-500" />
-                  <span className={`text-xs sm:text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                    {isNe ? `मेरो सेभ गरिएको खाता (${savedBook.length})` : `My Saved Khata Book (${savedBook.length})`}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`text-xs font-bold font-mono ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
-                    {isNe ? 'कुल बाँकी:' : 'Total Pending:'} रू {totalPendingDue.toLocaleString('en-IN')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadCsv(savedBook)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
-                      isDark ? 'border-white/15 text-slate-200 hover:bg-white/10' : 'border-slate-300 text-slate-800 hover:bg-slate-100'
-                    }`}
-                  >
-                    {isNe ? 'सबै CSV' : 'Export All CSV'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-3 space-y-2 max-h-[180px] overflow-y-auto">
+            <CollapsibleSection
+              isDark={isDark}
+              defaultOpen={false}
+              icon={<BookOpen className="h-4 w-4 text-emerald-500" />}
+              title={isNe ? `मेरो सेभ गरिएको खाता (${savedBook.length})` : `Saved Khata Book (${savedBook.length})`}
+              meta={`${isNe ? 'बाँकी' : 'Due'} रू ${totalPendingDue.toLocaleString('en-IN')}`}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => handleDownloadCsv(savedBook)}
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                    isDark ? 'border-white/15 text-slate-200 hover:bg-white/10' : 'border-slate-300 text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  {isNe ? 'सबै CSV' : 'All CSV'}
+                </button>
+              }
+            >
+              <div className="space-y-2 max-h-[200px] overflow-y-auto">
                 {savedBook.map((rec) => (
                   <div
                     key={rec.id}
@@ -749,7 +958,7 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
                         {rec.shopOrPartyName}
                       </span>
                       <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                        {rec.billDateBs} · {rec.items.length} items · Total रू {rec.totalNpr.toLocaleString('en-IN')}
+                        {rec.billDateBs} · {rec.items.length} items · रू {rec.totalNpr.toLocaleString('en-IN')}
                       </span>
                     </button>
 
@@ -783,7 +992,7 @@ export const KhataBillSnapper: React.FC<KhataBillSnapperProps> = ({ isDark, lang
                   </div>
                 ))}
               </div>
-            </div>
+            </CollapsibleSection>
           )}
         </ReactiveResultPanel>
       </div>

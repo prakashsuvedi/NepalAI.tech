@@ -3,6 +3,7 @@ import { ArrowUpRight, Megaphone, X, CheckCircle2 } from 'lucide-react';
 import { Language, ThemeMode } from '../../types';
 import { DIASPORA_COUNTRIES } from '../../utils/trendsEngine';
 import { useToast } from '../../context/ToastContext';
+import { apiFetch } from '../../utils/apiClient';
 
 export interface DiasporaPartnerSlotDto {
   id: string;
@@ -52,7 +53,7 @@ export const DiasporaPartnersSection: React.FC<DiasporaPartnersSectionProps> = (
     for (const p of partners) {
       if (!trackedImpressions.current.has(p.id)) {
         trackedImpressions.current.add(p.id);
-        fetch('/api/diaspora/partners/track', {
+        apiFetch('/api/diaspora/partners/track', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: p.id, eventType: 'impression' }),
@@ -62,7 +63,7 @@ export const DiasporaPartnersSection: React.FC<DiasporaPartnersSectionProps> = (
   }, [partners]);
 
   const handlePartnerCta = (partner: DiasporaPartnerSlotDto) => {
-    fetch('/api/diaspora/partners/track', {
+    apiFetch('/api/diaspora/partners/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: partner.id, eventType: 'click' }),
@@ -90,7 +91,7 @@ export const DiasporaPartnersSection: React.FC<DiasporaPartnersSectionProps> = (
     setSubmitting(true);
     setSubmittedNotice(null);
     try {
-      const resp = await fetch('/api/diaspora/partners/apply', {
+      const resp = await apiFetch('/api/diaspora/partners/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

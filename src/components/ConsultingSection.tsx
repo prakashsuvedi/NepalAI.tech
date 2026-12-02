@@ -5,6 +5,7 @@ import { TRANSLATIONS } from '../data/translations';
 import { motion, AnimatePresence } from 'motion/react';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { Breadcrumbs } from './ui/Breadcrumbs';
+import { CollapsibleSection } from './ui/CollapsibleSection';
 
 interface ConsultingSectionProps {
   theme?: ThemeMode;
@@ -18,7 +19,7 @@ interface ConsultingSectionProps {
 
 export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
   theme = 'dark',
-  language = 'en',
+  language = 'ne',
   offerings,
   onOpenConsultation,
   onOpenAdminPricing,
@@ -116,7 +117,7 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
             
             <h2
               id="consulting-heading"
-              className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-display ${
+              className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
@@ -269,83 +270,73 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Interactive Scope Scenarios Builder */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className={`mt-10 rounded-2xl border p-6 sm:p-7 transition-colors shadow-xs ${
-            isDark ? 'border-slate-700 bg-[#0c1324]' : 'border-slate-200 bg-slate-50'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 mb-4">
-            <Sparkles className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
-            <h3 className={`text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-              {isNepali ? 'उद्योग अनुसार सिफारिस गरिएको सेवा र लागत' : 'Recommended Solutions by Industry'}
-            </h3>
-          </div>
-
-          <div
-            className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none"
-            role="tablist"
-            aria-label="Filter recommended architectures by industry"
+        {/* Interactive Scope Scenarios Builder (Collapsible) */}
+        <div className="mt-8">
+          <CollapsibleSection
+            title={isNepali ? 'उद्योग अनुसार सिफारिस गरिएको सेवा र लागत' : 'Recommended Solutions by Industry'}
+            meta={selectedIndustry}
+            icon={<Sparkles className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />}
+            defaultOpen={false}
+            isDark={isDark}
           >
-            {industries.map((ind) => (
-              <button
-                key={ind}
-                role="tab"
-                type="button"
-                aria-selected={selectedIndustry === ind}
-                aria-label={`Select industry: ${ind}`}
-                onClick={() => handleIndustryChange(ind)}
-                data-cursor="Industry"
-                className={`min-h-[44px] min-w-[44px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center justify-center cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                  selectedIndustry === ind
-                    ? isDark 
-                      ? 'bg-cyan-500 text-slate-950 font-bold shadow-xs' 
-                      : 'bg-cyan-600 text-white font-bold shadow-xs'
-                    : isDark
-                    ? 'bg-white/[0.06] text-slate-200 hover:text-white border border-slate-700'
-                    : 'bg-white border border-slate-300 text-slate-800 hover:border-cyan-600'
-                }`}
-              >
-                {ind}
-              </button>
-            ))}
-          </div>
+            <div
+              className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none"
+              role="tablist"
+              aria-label="Filter recommended architectures by industry"
+            >
+              {industries.map((ind) => (
+                <button
+                  key={ind}
+                  role="tab"
+                  type="button"
+                  aria-selected={selectedIndustry === ind}
+                  aria-label={`Select industry: ${ind}`}
+                  onClick={() => handleIndustryChange(ind)}
+                  data-cursor="Industry"
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center justify-center cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                    selectedIndustry === ind
+                      ? isDark 
+                        ? 'bg-cyan-500 text-slate-950 font-bold shadow-xs' 
+                        : 'bg-cyan-600 text-white font-bold shadow-xs'
+                      : isDark
+                      ? 'bg-white/[0.06] text-slate-200 hover:text-white border border-slate-700'
+                      : 'bg-white border border-slate-300 text-slate-800 hover:border-cyan-600'
+                  }`}
+                >
+                  {ind}
+                </button>
+              ))}
+            </div>
 
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {objectivesByIndustry[selectedIndustry]?.map((item, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setSelectedObjective(item.en);
-                  onOpenConsultation(`${selectedIndustry}: ${item.en} (${item.price})`);
-                }}
-                data-cursor="Inquire"
-                aria-label={`Consult about: ${item.en}`}
-                className={`min-h-[80px] p-4 rounded-2xl border text-left text-xs transition-colors flex flex-col justify-between group cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                  selectedObjective === item.en
-                    ? isDark ? 'border-cyan-400 bg-cyan-950/40 text-white' : 'border-cyan-600 bg-cyan-50 text-slate-950'
-                    : isDark ? 'border-slate-700 bg-white/[0.03] text-slate-100 hover:border-cyan-400/70' : 'border-slate-200 bg-white text-slate-800 hover:border-cyan-600 shadow-2xs'
-                }`}
-              >
-                <div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {objectivesByIndustry[selectedIndustry]?.map((item, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    setSelectedObjective(item.en);
+                    onOpenConsultation(`${selectedIndustry}: ${item.en} (${item.price})`);
+                  }}
+                  data-cursor="Inquire"
+                  aria-label={`Consult about: ${item.en}`}
+                  className={`p-3.5 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between group cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                    selectedObjective === item.en
+                      ? isDark ? 'border-cyan-400 bg-cyan-950/40 text-white' : 'border-cyan-600 bg-cyan-50 text-slate-950'
+                      : isDark ? 'border-slate-700 bg-white/[0.03] text-slate-100 hover:border-cyan-400/70' : 'border-slate-200 bg-white text-slate-800 hover:border-cyan-600 shadow-2xs'
+                  }`}
+                >
                   <div className="font-bold text-sm line-clamp-1">{isNepali ? item.ne : item.en}</div>
-                  <div className={`text-xs font-mono mt-1 line-clamp-1 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{isNepali ? item.en : item.ne}</div>
-                </div>
-                <div className={`mt-3 pt-2 border-t flex items-center justify-between ${
-                  isDark ? 'border-slate-700' : 'border-slate-200'
-                }`}>
-                  <span className="font-mono text-cyan-700 dark:text-cyan-300 font-bold text-xs">{item.price}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0 ml-2" aria-hidden="true" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </motion.div>
+                  <div className={`mt-2.5 pt-2 border-t flex items-center justify-between ${
+                    isDark ? 'border-slate-700' : 'border-slate-200'
+                  }`}>
+                    <span className="font-mono text-cyan-700 dark:text-cyan-300 font-bold text-xs">{item.price}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0 ml-2" aria-hidden="true" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </CollapsibleSection>
+        </div>
 
       </div>
     </section>

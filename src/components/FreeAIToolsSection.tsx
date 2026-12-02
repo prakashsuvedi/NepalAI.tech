@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ThemeMode, Language, NepalAINewsItem } from '../types';
+import { ThemeMode, Language } from '../types';
 import { 
   Sparkles, 
   Terminal, 
@@ -25,16 +25,22 @@ import {
   Newspaper,
   Calendar,
   Tag,
-  TrendingUp
+  TrendingUp,
+  Lightbulb
 } from 'lucide-react';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { Breadcrumbs } from './ui/Breadcrumbs';
+import { CollapsibleSection } from './ui/CollapsibleSection';
+import { apiFetch } from '../utils/apiClient';
+import { AiNewsCategory, fetchLiveAiNewsFeed, LiveAiNewsItem } from '../utils/openAiNewsApi';
+import { BLOWN_AI_IDEAS } from '../data/blownAiIdeas';
 
 interface FreeAIToolsSectionProps {
   theme: ThemeMode;
   language: Language;
   onOpenConsultation?: (serviceTitle?: string) => void;
   onNavigateHome?: () => void;
+  onRunInHamroAI?: (prompt: string) => void;
 }
 
 interface FreeServiceProvider {
@@ -234,6 +240,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
   language,
   onOpenConsultation,
   onNavigateHome,
+  onRunInHamroAI,
 }) => {
   const isDark = theme === 'dark';
   const isNepali = language === 'ne';
@@ -250,94 +257,37 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
   const [copiedResult, setCopiedResult] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'visual' | 'json'>('visual');
 
-  // State for Nepal AI News & Developments
-  const [newsList, setNewsList] = useState<NepalAINewsItem[]>([]);
+  // State for Live Global & Nepal AI News
+  const [newsList, setNewsList] = useState<LiveAiNewsItem[]>([]);
   const [isLoadingNews, setIsLoadingNews] = useState<boolean>(false);
-  const [selectedNewsCategory, setSelectedNewsCategory] = useState<string>('all');
+  const [selectedNewsCategory, setSelectedNewsCategory] = useState<AiNewsCategory>('all');
   const [newsSearchQuery, setNewsSearchQuery] = useState<string>('');
   const [lastNewsUpdated, setLastNewsUpdated] = useState<string>('');
+  const [newsSourcesLabel, setNewsSourcesLabel] = useState<string>('');
 
-  // Fetch Nepal AI News from /api/nepal-ai-news
-  const fetchNewsData = async (cat: string = selectedNewsCategory, query: string = newsSearchQuery) => {
+  const fetchNewsData = async (
+    cat: AiNewsCategory = selectedNewsCategory,
+    query: string = newsSearchQuery,
+    forceRefresh = false
+  ) => {
     setIsLoadingNews(true);
     try {
-      const params = new URLSearchParams();
-      if (cat && cat !== 'all') params.append('category', cat);
-      if (query.trim()) params.append('q', query.trim());
-
-      const res = await fetch(`/api/nepal-ai-news?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setNewsList(data.news || []);
-        if (data.lastUpdated) {
-          setLastNewsUpdated(new Date(data.lastUpdated).toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit'
-          }));
-        }
-      } else {
-        throw new Error('Failed to fetch AI news');
-      }
-    } catch (e) {
-      console.warn('Error fetching live Nepal AI news, using embedded cache:', e);
-      // Fallback news list if backend network is transient
-      setNewsList([
-        {
-          id: 'nr-1',
-          headline: 'Nepal Rastra Bank Issues 2026 Foreign Exchange Directive for AI & Cloud Infrastructure',
-          summary: 'The central bank of Nepal has published updated guidelines authorizing local commercial banks to increase international card limits for accredited IT exporters and AI development hubs.',
-          category: 'Banking & Forex',
-          date: '2026-09-15',
-          source: 'Nepal Rastra Bank Official Gazette',
-          sourceUrl: 'https://nrb.org.np',
-          impact: 'Enables tech startups in Kathmandu and Pokhara to access higher compute quotas and enterprise LLM billing with reduced friction.',
-          badge: 'Official Directive',
-          isVerified: true
-        },
-        {
-          id: 'nr-2',
-          headline: 'Ministry of Communication and Information Technology Finalizes National Sovereign AI Roadmap',
-          summary: 'Nepal MoCIT completed the draft policy framework establishing sovereign data centers, Devanagari open-source benchmarking, and privacy rules for governmental digital services.',
-          category: 'GovTech & Policy',
-          date: '2026-09-10',
-          source: 'Ministry of Communication & IT (MoCIT)',
-          sourceUrl: 'https://mocit.gov.np',
-          impact: 'Accelerates public sector adoption of Devanagari OCR, automated Ward administrative routing, and citizen service chatbots.',
-          badge: 'National Framework',
-          isVerified: true
-        },
-        {
-          id: 'nr-3',
-          headline: 'Tribhuvan University IOE Unveils High-Accuracy 45,000-Hour Nepali Acoustic Speech Model',
-          summary: 'Researchers at Pulchowk Campus deployed a localized transformer model supporting authentic regional accents from Biratnagar to Dhangadhi.',
-          category: 'Research & Models',
-          date: '2026-09-04',
-          source: 'TU IOE Department of Electronics & Computer Engineering',
-          sourceUrl: 'https://ioe.edu.np',
-          impact: 'Provides open-source speech-to-text accuracy exceeding 96% for automated call centers, tele-health, and court transcription.',
-          badge: 'Open Source',
-          isVerified: true
-        },
-        {
-          id: 'nr-4',
-          headline: 'Nepal Clearing House & FonePay Deploy Real-Time AI Fraud Shield on Instant QR Rails',
-          summary: 'Inter-bank QR payment networks have rolled out neural network anomaly detection capable of flagging phishing and unauthorized merchant sweeps within 18 milliseconds.',
-          category: 'Fintech & Payments',
-          date: '2026-08-28',
-          source: 'Fintech Association of Nepal',
-          sourceUrl: 'https://nchl.com.np',
-          impact: 'Secures over 3.8 million daily retail QR micro-transactions across eSewa, Khalti, and connected mobile banking apps.',
-          badge: 'Production Launch',
-          isVerified: true
-        }
-      ]);
+      const result = await fetchLiveAiNewsFeed({
+        category: cat,
+        search: query,
+        limit: 14,
+        forceRefresh,
+      });
+      setNewsList(result.items);
+      setLastNewsUpdated(result.lastUpdated);
+      setNewsSourcesLabel(result.sources.join(' · '));
     } finally {
       setIsLoadingNews(false);
     }
   };
 
   useEffect(() => {
-    fetchNewsData();
+    fetchNewsData(selectedNewsCategory, newsSearchQuery);
   }, [selectedNewsCategory]);
 
   // Handle Preset selection
@@ -357,7 +307,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
     setExtractedResult(null);
 
     try {
-      const res = await fetch('/api/extract', {
+      const res = await apiFetch('/api/extract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -487,29 +437,29 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         </div>
 
         {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center space-y-3 mb-14">
-          <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-xs">
-            <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+        <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium">
+            <Zap className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
             <span className={`${isDark ? 'text-amber-400' : 'text-amber-700'} ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}>
-              {isNepali ? 'निःशुल्क एआई टुल्स, एपीआई तथा डेटा निष्कर्षण' : 'Free AI Tools, APIs & Sovereign Data Extraction'}
+              {isNepali ? 'निःशुल्क एआई टुल्स, एपीआई तथा डेटा निष्कर्षण' : 'Free AI Tools, APIs & Data Extraction'}
             </span>
           </div>
 
           <h2
             id="free-ai-tools-heading"
-            className={`text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight font-display ${
+            className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
               isDark ? 'text-white' : 'text-slate-900'
             }`}
           >
-            {isNepali ? 'निःशुल्क एआई सेवाहरू कसरी प्रयोग गर्ने र डेटा निकाल्ने?' : 'How to Use Free AI Tools & Extract Structured Data'}
+            {isNepali ? 'निःशुल्क एआई सेवाहरू र डेटा निष्कर्षण' : 'Free AI Tools & Structured Data Extraction'}
           </h2>
 
-          <p className={`text-sm sm:text-base leading-relaxed ${
-            isDark ? 'text-slate-200' : 'text-slate-700'
+          <p className={`text-sm leading-relaxed ${
+            isDark ? 'text-slate-300' : 'text-slate-700'
           }`}>
             {isNepali
-              ? 'डलर कार्ड वा क्रेडिट कार्ड नचाहिने उत्कृष्ट निःशुल्क एआई एपीआईहरू। तल दिइएको लाइभ इन्जिनमार्फत देवनागरी कागजात, नागरिकता र भ्याट बिलबाट तुरुन्तै जेसन डेटा निकाल्नुहोस्।'
-              : 'Complete guide to enterprise-grade $0/month AI APIs with zero dollar card needed. Test our live multimodal extractor to convert Devanagari IDs, invoices, and minutes into verified JSON.'}
+              ? 'डलर कार्ड नचाहिने $०/महिना एआई एपीआईहरू र लाइभ देवनागरी डेटा निष्कर्षण इन्जिन।'
+              : 'Enterprise $0/month AI APIs with zero dollar card needed, plus live Devanagari document extraction.'}
           </p>
         </div>
 
@@ -825,28 +775,27 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Step-by-step How to Use */}
-                  <div className="space-y-1.5">
-                    <span className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                      <Terminal className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                      <span>How to Use:</span>
+                  {/* Best For summary */}
+                  <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      {isNepali ? 'उत्कृष्ट प्रयोग: ' : 'Best for: '}
                     </span>
-                    <p className={`text-xs leading-relaxed whitespace-pre-line ${
-                      isDark ? 'text-slate-200' : 'text-slate-700'
-                    } ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}>
-                      {isNepali ? provider.howToUse.ne : provider.howToUse.en}
-                    </p>
-                  </div>
+                    {isNepali ? provider.bestFor.ne : provider.bestFor.en}
+                  </p>
 
-                  {/* Code Snippet Box */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className={`font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Quick Implementation:</span>
+                  {/* Collapsible Setup Steps & Code Snippet */}
+                  <CollapsibleSection
+                    title={isNepali ? 'प्रयोग र कोड गाइड' : 'Setup Guide & Code Snippet'}
+                    meta="REST / SDK"
+                    icon={<Terminal className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />}
+                    defaultOpen={false}
+                    isDark={isDark}
+                    actions={
                       <button
                         type="button"
                         onClick={() => copySnippet(provider.id, provider.codeSnippet)}
-                        className={`flex items-center gap-1 transition-colors cursor-pointer font-semibold ${
-                          isDark ? 'text-cyan-400 hover:text-cyan-300' : 'text-cyan-700 hover:text-cyan-900'
+                        className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                          isDark ? 'text-cyan-300 hover:bg-white/10' : 'text-cyan-700 hover:bg-slate-100'
                         }`}
                         aria-label={`Copy code snippet for ${provider.name}`}
                       >
@@ -858,18 +807,25 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         ) : (
                           <>
                             <Copy className="h-3 w-3" />
-                            <span>Copy Code</span>
+                            <span>Copy</span>
                           </>
                         )}
                       </button>
+                    }
+                  >
+                    <div className="space-y-3">
+                      <p className={`text-xs leading-relaxed whitespace-pre-line ${
+                        isDark ? 'text-slate-200' : 'text-slate-700'
+                      } ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}>
+                        {isNepali ? provider.howToUse.ne : provider.howToUse.en}
+                      </p>
+                      <pre className={`p-3 rounded-lg border text-[11px] font-mono overflow-x-auto leading-relaxed ${
+                        isDark ? 'border-white/10 bg-[#070b14] text-cyan-300' : 'border-slate-300 bg-slate-900 text-cyan-400'
+                      }`}>
+                        {provider.codeSnippet}
+                      </pre>
                     </div>
-
-                    <pre className={`p-3 rounded-xl border text-[11px] font-mono overflow-x-auto leading-relaxed ${
-                      isDark ? 'border-white/10 bg-[#070b14] text-cyan-300' : 'border-slate-300 bg-slate-900 text-cyan-400'
-                    }`}>
-                      {provider.codeSnippet}
-                    </pre>
-                  </div>
+                  </CollapsibleSection>
 
                 </div>
 
@@ -907,35 +863,27 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         </div>
 
         {/* ---------------------------------------------------- */}
-        {/* PART 3: NEPAL AI ECOSYSTEM HEADLINES & LIVE DEVELOPMENTS */}
+        {/* PART 3: LIVE GLOBAL & NEPAL AI NEWS WIRE             */}
         {/* ---------------------------------------------------- */}
-        <div className="space-y-6 pt-6 border-t border-slate-500/20">
+        <div className="space-y-6 pt-8 mt-8 border-t border-slate-500/20">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex rounded-full h-2.5 w-2.5 bg-cyan-500"></span>
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
-                  {language === 'ne' ? 'प्रत्यक्ष नेपाल एआई समाचार तथा विकास' : 'Live Nepal AI Industry Intelligence'}
-                </span>
-                {lastNewsUpdated && (
-                  <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    • Synced at {lastNewsUpdated}
-                  </span>
-                )}
+              <div className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 mb-1">
+                {language === 'ne' ? 'प्रत्यक्ष एआई समाचार तथा विकास' : 'LIVE AI INTELLIGENCE WIRE'}
+                {lastNewsUpdated ? ` · Synced ${lastNewsUpdated}` : ''}
               </div>
               <h3 className={`text-xl sm:text-2xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                {language === 'ne' ? 'नेपालको एआई तथा प्रविधि विकास सम्बन्धी ताजा समाचार र विश्लेषण' : 'Nepal AI Developments & Headlines'}
+                {language === 'ne' ? 'विश्व र नेपालको ताजा एआई समाचार र विश्लेषण' : 'Global AI Breakthroughs & Nepal Ecosystem News'}
               </h3>
-              <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-                Tracking NRB regulatory updates, Devanagari models, GovTech rollouts, and local tech milestones.
+              <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                {newsSourcesLabel || 'Aggregating Open AI feeds (Hacker News AI, Hugging Face, MIT Tech Review) & Nepal AI updates.'}
               </p>
             </div>
 
-            {/* Actions: Refresh & Search */}
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={() => fetchNewsData(selectedNewsCategory, newsSearchQuery)}
+                onClick={() => fetchNewsData(selectedNewsCategory, newsSearchQuery, true)}
                 disabled={isLoadingNews}
                 className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
                   isDark
@@ -944,20 +892,19 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 }`}
               >
                 <RefreshCw className={`h-3.5 w-3.5 text-cyan-400 ${isLoadingNews ? 'animate-spin' : ''}`} />
-                <span>{isLoadingNews ? 'Fetching News...' : 'Refresh Feed'}</span>
+                <span>{isLoadingNews ? 'Syncing News...' : 'Refresh Live Feed'}</span>
               </button>
             </div>
           </div>
 
-          {/* Search Bar & Category Filter Chips */}
+          {/* Search Bar & Category Filter Tabs */}
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Search query input */}
               <div className="relative flex-1">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search headlines (e.g. NRB, MoCIT, FonePay, Pulchowk, OCR, speech)..."
+                  placeholder="Search AI headlines (e.g. LLM, agent, OCR, NRB, Gemini, Llama, Whisper)..."
                   value={newsSearchQuery}
                   onChange={(e) => setNewsSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -990,24 +937,23 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               <button
                 type="button"
                 onClick={() => fetchNewsData(selectedNewsCategory, newsSearchQuery)}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold transition-all shrink-0 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Search className="h-3.5 w-3.5" />
                 <span>Search</span>
               </button>
             </div>
 
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 no-scrollbar">
-              {[
-                { id: 'all', label: 'All Updates' },
-                { id: 'Banking & Forex', label: '🏦 NRB & Forex' },
-                { id: 'GovTech & Policy', label: '🏛️ GovTech & Policy' },
-                { id: 'Research & Models', label: '🔬 LLMs & Research' },
-                { id: 'Fintech & Payments', label: '💳 Fintech & QR' },
-                { id: 'AgriTech & Logistics', label: '🌾 AgriTech & Logistics' },
-                { id: 'Startups & Community', label: '🚀 Startups' }
-              ].map((cat) => {
+            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: 'all', label: 'All AI News' },
+                  { id: 'Models & LLMs', label: 'Models & LLMs' },
+                  { id: 'AI Tools & Agents', label: 'AI Tools & Agents' },
+                  { id: 'Nepal AI Ecosystem', label: 'Nepal AI Ecosystem' },
+                  { id: 'Research & Open Source', label: 'Research & Open Source' },
+                ] as const
+              ).map((cat) => {
                 const isActive = selectedNewsCategory === cat.id;
                 return (
                   <button
@@ -1015,24 +961,30 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     type="button"
                     onClick={() => {
                       setSelectedNewsCategory(cat.id);
-                      fetchNewsData(cat.id, newsSearchQuery);
                     }}
-                    className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`relative px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 text-white font-bold shadow-sm shadow-cyan-500/25 border-transparent'
+                        ? isDark
+                          ? 'text-cyan-300'
+                          : 'text-cyan-800'
                         : isDark
-                        ? 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white border border-white/[0.06]'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                          ? 'text-slate-400 hover:text-slate-200'
+                          : 'text-slate-600 hover:text-slate-950'
                     }`}
                   >
                     <span>{cat.label}</span>
+                    {isActive && (
+                      <span
+                        className="absolute inset-x-1 bottom-0 h-[2px] bg-cyan-600 dark:bg-cyan-400"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Content-Aware Bento Skeleton Loading State during Fetch */}
           {isLoadingNews && (
             <div className="mt-4">
               <BentoGridSkeleton
@@ -1044,7 +996,6 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
             </div>
           )}
 
-          {/* News Cards Grid */}
           {!isLoadingNews && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {newsList
@@ -1054,7 +1005,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                   return (
                     item.headline.toLowerCase().includes(q) ||
                     item.summary.toLowerCase().includes(q) ||
-                    item.impact.toLowerCase().includes(q) ||
+                    item.impactForNepal.toLowerCase().includes(q) ||
                     item.category.toLowerCase().includes(q)
                   );
                 })
@@ -1063,68 +1014,43 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     key={item.id}
                     className={`rounded-2xl border p-5 flex flex-col justify-between transition-colors duration-200 ${
                       isDark
-                        ? 'border-slate-700/80 bg-[#0c1324] text-slate-100 hover:border-cyan-400'
-                        : 'border-slate-200 bg-white text-slate-800 shadow-xs hover:border-cyan-600 hover:shadow-md'
+                        ? 'border-slate-800 bg-[#0c1324] text-slate-100 hover:border-cyan-500/60'
+                        : 'border-slate-200 bg-white text-slate-800 shadow-xs hover:border-cyan-600'
                     }`}
                   >
-                    <div className="space-y-3">
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`px-2 py-0.5 rounded-md border text-[11px] font-mono font-bold ${
-                            isDark ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : 'bg-cyan-50 text-cyan-900 border-cyan-300'
-                          }`}>
-                            {item.badge}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold ${
-                            isDark ? 'bg-white/10 text-slate-200' : 'bg-slate-100 text-slate-800'
-                          }`}>
-                            {item.category}
-                          </span>
-                        </div>
-
-                        <div className={`flex items-center gap-1 text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                          <Calendar className="h-3 w-3" />
-                          <span>{item.date}</span>
-                        </div>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <span className="font-semibold text-cyan-700 dark:text-cyan-400 truncate">
+                          {item.category}
+                          {item.scoreLabel ? ` · ${item.scoreLabel}` : ''}
+                        </span>
+                        <span className="shrink-0">{item.dateLabel}</span>
                       </div>
 
-                      {/* Headline */}
                       <h4 className={`text-base font-bold leading-snug font-display ${
                         isDark ? 'text-white' : 'text-slate-950'
                       }`}>
                         {item.headline}
                       </h4>
 
-                      {/* Summary */}
                       <p className={`text-sm leading-relaxed ${
-                        isDark ? 'text-slate-200' : 'text-slate-700'
+                        isDark ? 'text-slate-300' : 'text-slate-700'
                       }`}>
                         {item.summary}
                       </p>
 
-                      {/* Practical Impact for Nepal */}
-                      <div className={`p-3 rounded-xl border text-xs space-y-1 ${
-                        isDark ? 'bg-black/40 border-cyan-500/30 text-slate-100' : 'bg-cyan-50/80 border-cyan-200 text-slate-900'
-                      }`}>
-                        <div className="flex items-center gap-1.5 font-bold text-cyan-700 dark:text-cyan-300 text-xs">
-                          <TrendingUp className="h-3.5 w-3.5" />
-                          <span>Nepal Impact:</span>
-                        </div>
-                        <p className="text-xs leading-relaxed">
-                          {item.impact}
+                      {item.impactForNepal && (
+                        <p className={`text-xs pt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                          <span className="font-bold text-cyan-700 dark:text-cyan-300">Takeaway: </span>
+                          <span>{item.impactForNepal}</span>
                         </p>
-                      </div>
+                      )}
                     </div>
 
-                    {/* Source & Verified Link */}
                     <div className="pt-3.5 mt-3.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
-                      <div className={`flex items-center gap-1.5 text-xs ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
-                        <span className="truncate max-w-[180px] sm:max-w-[240px]">
-                          {item.source}
-                        </span>
-                      </div>
+                      <span className={`truncate max-w-[220px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {item.source}
+                      </span>
 
                       <a
                         href={item.sourceUrl}
@@ -1132,7 +1058,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         rel="noopener noreferrer"
                         className="text-cyan-700 dark:text-cyan-300 text-xs font-bold flex items-center gap-1 shrink-0 hover:underline"
                       >
-                        <span>Official Bulletin</span>
+                        <span>Read Source</span>
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
@@ -1141,14 +1067,13 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
             </div>
           )}
 
-          {/* Empty state if search returned zero results */}
           {!isLoadingNews && newsList.length === 0 && (
             <div className={`p-8 rounded-2xl border text-center ${
               isDark ? 'border-white/10 bg-black/20' : 'border-slate-200 bg-slate-50'
             }`}>
               <Newspaper className="h-8 w-8 text-slate-500 mx-auto mb-2" />
               <p className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                No intelligence updates found matching "{newsSearchQuery}".
+                No AI news updates found matching "{newsSearchQuery}".
               </p>
               <button
                 type="button"
@@ -1165,6 +1090,62 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               </button>
             </div>
           )}
+        </div>
+
+        {/* ---------------------------------------------------- */}
+        {/* PART 4: MIND-BLOWN AI IDEAS & READY PROMPTS          */}
+        {/* ---------------------------------------------------- */}
+        <div className="pt-8 mt-8 border-t border-slate-500/20">
+          <CollapsibleSection
+            isDark={isDark}
+            defaultOpen={true}
+            icon={<Lightbulb className="h-4 w-4 text-amber-500" />}
+            title={isNepali ? 'रचनात्मक एआई आइडिया र तयारी प्रम्प्ट (Mind-Blown Prompts)' : 'Mind-Blown AI Ideas & Ready-to-Run Prompts'}
+            meta={`${BLOWN_AI_IDEAS.length} blueprints`}
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {BLOWN_AI_IDEAS.slice(0, 6).map((idea) => (
+                <div
+                  key={idea.id}
+                  className={`rounded-xl border p-4 flex flex-col justify-between ${
+                    isDark ? 'border-slate-800 bg-[#070b14]' : 'border-slate-200 bg-[#FAF9F6]'
+                  }`}
+                >
+                  <div>
+                    <div className="text-[11px] font-mono text-rose-700 dark:text-rose-400 font-bold uppercase mb-1">
+                      {isNepali ? idea.goalLabelNe : idea.goalLabelEn} · {idea.timeSaved}
+                    </div>
+                    <h4 className={`text-sm font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      {isNepali ? idea.titleNe : idea.titleEn}
+                    </h4>
+                    <p className={`mt-1 text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {isNepali ? idea.hookNe : idea.hookEn}
+                    </p>
+                  </div>
+                  <div className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    {onRunInHamroAI && (
+                      <button
+                        type="button"
+                        onClick={() => onRunInHamroAI(idea.prompt)}
+                        className="inline-flex items-center gap-1 font-bold text-cyan-700 dark:text-cyan-300 hover:underline cursor-pointer"
+                      >
+                        <Bot className="h-3.5 w-3.5" />
+                        <span>{isNepali ? 'HamroAI मा चलाउनुहोस्' : 'Run in HamroAI'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => copySnippet(`idea-${idea.id}`, idea.prompt)}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white cursor-pointer"
+                    >
+                      {copiedCode === `idea-${idea.id}` ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedCode === `idea-${idea.id}` ? 'Copied' : 'Copy Prompt'}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CollapsibleSection>
         </div>
 
       </div>

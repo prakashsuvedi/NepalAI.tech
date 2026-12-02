@@ -3,6 +3,7 @@ import { Mail, Eye, Send, CheckCircle2, Globe, MessageSquare } from 'lucide-reac
 import { Language, ThemeMode } from '../../types';
 import { TREND_CATEGORIES, isValidWhatsappNumber } from '../../utils/trendsEngine';
 import { useToast } from '../../context/ToastContext';
+import { apiFetch } from '../../utils/apiClient';
 
 interface DailyInsightsSubscriptionProps {
   theme: ThemeMode;
@@ -55,7 +56,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
     const checkStatus = async () => {
       try {
         const qs = email.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
-        const resp = await fetch(`/api/alerts/status${qs}`);
+        const resp = await apiFetch(`/api/alerts/status${qs}`);
         const data = await resp.json();
         if (resp.ok && data.success) {
           setSmtpConfigured(Boolean(data.smtpConfigured));
@@ -124,7 +125,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
     }
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/alerts/subscribe', {
+      const resp = await apiFetch('/api/alerts/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -188,7 +189,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
       setInsightsEnabled(false);
       if (isValidEmail(email)) {
         try {
-          await fetch('/api/alerts/unsubscribe', {
+          await apiFetch('/api/alerts/unsubscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: email.trim() }),
@@ -217,7 +218,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
   const handlePreviewDigest = async () => {
     setPreviewLoading(true);
     try {
-      const resp = await fetch('/api/alerts/digest-preview', {
+      const resp = await apiFetch('/api/alerts/digest-preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ categories, cadence, preferredLanguage }),
@@ -247,7 +248,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
     }
     setSendingNow(true);
     try {
-      const resp = await fetch('/api/alerts/send-test', {
+      const resp = await apiFetch('/api/alerts/send-test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -306,7 +307,7 @@ export const DailyInsightsSubscription: React.FC<DailyInsightsSubscriptionProps>
     }
     setTestingWa(true);
     try {
-      const resp = await fetch('/api/alerts/whatsapp/test', {
+      const resp = await apiFetch('/api/alerts/whatsapp/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

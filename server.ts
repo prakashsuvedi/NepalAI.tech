@@ -75,10 +75,16 @@ import {
   resolveToolFromUrl,
   buildWebApplicationJsonLd,
   ToolSeoMetadata,
+  TOOL_SEO_REGISTRY,
 } from "./src/utils/toolSeo.ts";
+import {
+  PAGE_SEO_REGISTRY,
+  resolvePageFromPath,
+  resolveLocalizedPageMeta,
+} from "./src/utils/pageSeo.ts";
 import { buildSovereignLetterDraft } from "./src/utils/letterDrafter.ts";
 import { parseHandwrittenKhataText, reconcileKhataLedger } from "./src/utils/khataEngine.ts";
-import { analyzeContractRiskFallback } from "./src/utils/contractRiskEngine.ts";
+import { analyzeContractRiskFallback, buildSafeContractAddendum } from "./src/utils/contractRiskEngine.ts";
 import { translateHealthReportFallback } from "./src/utils/healthTranslatorEngine.ts";
 import { findSarkariWorkflow } from "./src/utils/sarkariNavigatorEngine.ts";
 import {
@@ -151,6 +157,11 @@ import {
   getWhatsappRelayCapabilities,
   verifyWhatsappWebhookSignature,
 } from "./src/services/whatsappRelay.ts";
+import {
+  getAcademyProgressForUser,
+  saveAcademyProgressForUser,
+  getPublicCohortDirectory,
+} from "./src/services/academyStore.ts";
 
 dotenv.config();
 
@@ -227,8 +238,36 @@ function extractLocally(text: string, type?: string) {
 async function startServer() {
   const app = express();
   const PORT = 3000;
+  app.set("trust proxy", 1);
 
   app.use(express.json({ limit: "15mb" }));
+
+  // Cross-origin API support for static cPanel frontend (nepalai.tech) <-> Cloud Run Node backend
+  const allowedOriginSet = new Set(
+    (process.env.CORS_ORIGINS ||
+      "https://nepalai.tech,https://www.nepalai.tech,https://studio.nepalai.tech,http://localhost:3000,http://127.0.0.1:3000")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    if (
+      origin &&
+      (allowedOriginSet.has(origin) ||
+        /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin) ||
+        /^https?:\/\/localhost(:\d+)?$/i.test(origin))
+    ) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api-key");
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    return next();
+  });
 
   // Shared Gemini client lazy helper
   const getGeminiClient = () => {
@@ -327,48 +366,90 @@ async function startServer() {
     res.status(404).send("robots.txt not found");
   });
 
+  const resolveAppOrigin = (req: express.Request): string =>
+    (process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`).replace(/\/+$/, "");
+
   app.get("/sitemap.xml", async (req, res) => {
-    const filePath = path.join(process.cwd(), "public", "sitemap.xml");
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).send("sitemap.xml not found");
-    }
-
     try {
-      const staticXml = fs.readFileSync(filePath, "utf-8");
-      const origin = (process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`).replace(/\/+$/, "");
-      const nowNpt = new Date().toISOString();
+      const origin = resolveAppOrigin(req);
+      const nowIso = new Date().toISOString();
 
-      const dynamicUrls: string[] = [
-        `<url><loc>${origin}/trending/nepal</loc><lastmod>${nowNpt}</lastmod><changefreq>hourly</changefreq><priority>0.98</priority></url>`,
-        `<url><loc>${origin}/trending/diaspora</loc><lastmod>${nowNpt}</lastmod><changefreq>hourly</changefreq><priority>0.94</priority></url>`,
-        `<url><loc>${origin}/keywords/nepal</loc><lastmod>${nowNpt}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>`,
-        `<url><loc>${origin}/keywords/nepal/business</loc><lastmod>${nowNpt}</lastmod><changefreq>weekly</changefreq><priority>0.92</priority></url>`,
-        ...TREND_CATEGORIES.map(
-          (cat) =>
-            `<url><loc>${origin}/trending/nepal/${cat.slug}</loc><lastmod>${nowNpt}</lastmod><changefreq>hourly</changefreq><priority>0.90</priority></url>`
-        ),
+      const entries: string[] = [];
+
+      // 1. Primary Crawl-Optimized Pages (/ , /learn , /daily-tools , /directory , /consulting ...)
+      for (const page of PAGE_SEO_REGISTRY) {
+        const loc = page.path === "/" ? `${origin}/` : `${origin}${page.path}`;
+        const langLinks =
+          page.path === "/" || page.path === "/learn"
+            ? `\n    <xhtml:link rel="alternate" hreflang="ne" href="${loc}?lang=ne"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${loc}?lang=en"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc}"/>`
+            : "";
+        const imageBlock =
+          page.path === "/"
+            ? `\n    <image:image>\n      <image:loc>${origin}/assets/nepal-ai-og-banner.jpg</image:loc>\n      <image:title>NepalAI.tech – Sovereign AI Hub &amp; Academy</image:title>\n    </image:image>`
+            : "";
+        entries.push(
+          `<url>\n    <loc>${loc}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>${langLinks}${imageBlock}\n  </url>`
+        );
+      }
+
+      // 2. All 14 Individual Utility Tool Pages
+      for (const tool of TOOL_SEO_REGISTRY) {
+        entries.push(
+          `<url>\n    <loc>${origin}/tools/${tool.slug}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.94</priority>\n  </url>`
+        );
+      }
+
+      // 3. Nepal Trends, Seasonal & Keyword Explorer Routes
+      const trendStaticRoutes = [
+        { path: "/trending/nepal", changefreq: "hourly", priority: "0.98" },
+        { path: "/trending/diaspora", changefreq: "hourly", priority: "0.94" },
+        { path: "/trending/seasonal", changefreq: "daily", priority: "0.93" },
+        { path: "/trending/api", changefreq: "weekly", priority: "0.88" },
+        { path: "/keywords/nepal", changefreq: "daily", priority: "0.95" },
+        { path: "/keywords/nepal/business", changefreq: "weekly", priority: "0.92" },
       ];
+      for (const tr of trendStaticRoutes) {
+        entries.push(
+          `<url>\n    <loc>${origin}${tr.path}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${tr.changefreq}</changefreq>\n    <priority>${tr.priority}</priority>\n  </url>`
+        );
+      }
+      for (const cat of TREND_CATEGORIES) {
+        entries.push(
+          `<url>\n    <loc>${origin}/trending/nepal/${cat.slug}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>hourly</changefreq>\n    <priority>0.90</priority>\n  </url>`
+        );
+      }
 
+      // 4. Live Dynamic Trend Detail Pages from DB
       try {
-        const recentTrends = await getRecentTrendsForSitemap(60);
+        const recentTrends = await getRecentTrendsForSitemap(100);
         for (const t of recentTrends) {
-          const lastMod = t.lastSeenAt ? new Date(t.lastSeenAt).toISOString() : nowNpt;
+          const lastMod = t.lastSeenAt ? new Date(t.lastSeenAt).toISOString() : nowIso;
           const safeSlug = encodeURIComponent(t.slug);
-          dynamicUrls.push(
-            `<url><loc>${origin}/trending/nepal/${safeSlug}</loc><lastmod>${lastMod}</lastmod><changefreq>${t.isActive ? 'hourly' : 'daily'}</changefreq><priority>${t.isActive ? '0.92' : '0.80'}</priority></url>`
+          entries.push(
+            `<url>\n    <loc>${origin}/trending/nepal/${safeSlug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>${t.isActive ? "hourly" : "daily"}</changefreq>\n    <priority>${t.isActive ? "0.92" : "0.80"}</priority>\n  </url>`
           );
         }
       } catch (dbErr) {
         console.warn("[Sitemap] Trend query skipped:", dbErr);
       }
 
-      const mergedXml = staticXml.replace("</urlset>", `  ${dynamicUrls.join("\n  ")}\n</urlset>`);
+      // 5. Machine-Readable LLM Context
+      entries.push(
+        `<url>\n    <loc>${origin}/llms.txt</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.90</priority>\n  </url>`,
+        `<url>\n    <loc>${origin}/llms-full.txt</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.90</priority>\n  </url>`
+      );
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  ${entries.join("\n  ")}\n</urlset>\n`;
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=1800");
-      return res.send(mergedXml);
+      return res.send(xml);
     } catch {
-      res.setHeader("Content-Type", "application/xml; charset=utf-8");
-      return res.sendFile(filePath);
+      const filePath = path.join(process.cwd(), "public", "sitemap.xml");
+      if (fs.existsSync(filePath)) {
+        res.setHeader("Content-Type", "application/xml; charset=utf-8");
+        return res.sendFile(filePath);
+      }
+      return res.status(404).send("sitemap.xml not found");
     }
   });
 
@@ -918,7 +999,7 @@ Rules:
 - Include the sender's details and signature block cleanly. No markdown fences or extra commentary.`;
 
             let rawJson: string | undefined;
-            const timeoutPromise = <T>(p: Promise<T>, ms = 8000): Promise<T> =>
+            const timeoutPromise = <T>(p: Promise<T>, ms = 18000): Promise<T> =>
               Promise.race([
                 p,
                 new Promise<T>((_, reject) => setTimeout(() => reject(new Error("AI request timeout")), ms)),
@@ -963,7 +1044,7 @@ Rules:
                     responseMimeType: "application/json",
                   },
                 }),
-                6000
+                16000
               );
             }
 
@@ -1230,7 +1311,7 @@ Rules:
                   },
                 },
               }),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Voice draft timeout")), 5500)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Voice draft timeout")), 18000)),
             ]);
             rawVoiceJson = g4Voice?.text;
           } catch {
@@ -1242,7 +1323,7 @@ Rules:
                   responseMimeType: "application/json",
                 },
               }),
-              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Voice fallback timeout")), 4500)),
+              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Voice fallback timeout")), 16000)),
             ]);
           }
 
@@ -1311,10 +1392,10 @@ Rules:
       const ai = getGeminiClient();
       if (ai) {
         try {
-          const khataInstruction = `You extract Nepali & English handwritten shop bills, kirana udharo khata (credit notebooks), grocery hisab, and split receipts into clean, accurate structured JSON.
+          const khataInstruction = `You extract Nepali & English handwritten shop bills, kirana udharo khata (credit notebooks), grocery hisab, and VAT invoices into clean, accurate structured JSON.
 Rules:
 - Read Devanagari script, mixed English-Nepali, and Nepali digits (०-९) carefully, converting all numbers cleanly to standard numeric NPR values.
-- Extract party/customer/shop name, phone number if shown, Bikram Sambat date if shown (default 2081/08/15 if absent), itemized products (name, qty, rateNpr, amountNpr), totalNpr, paidNpr (advance/cash paid), and dueNpr (remaining balance).
+- Extract party/customer/shop name, phone number if shown, 9-digit PAN/VAT number (partyPanNumber) if visible, whether it is a 13% VAT bill (isVatBill), Bikram Sambat date if shown (default 2081/08/15 if absent), itemized products (name, qty, rateNpr, amountNpr), totalNpr, paidNpr (advance/cash paid), and dueNpr (remaining balance).
 - Ensure math is consistent: dueNpr = max(0, totalNpr - paidNpr). Return ONLY valid JSON.`;
 
           const contentParts: any[] = [];
@@ -1335,7 +1416,7 @@ Rules:
             text:
               cleanText
                 ? `Mode: ${ledgerMode}\nHandwritten / Text Note:\n${cleanText}`
-                : `Mode: ${ledgerMode}\nRead every handwritten line item, quantity, price, total, paid amount, customer/shop name, and mobile number from this photo accurately.`,
+                : `Mode: ${ledgerMode}\nRead every handwritten line item, quantity, price, total, paid amount, customer/shop name, mobile number, and 9-digit PAN/VAT status from this photo accurately.`,
           });
 
           const responseSchema = {
@@ -1343,6 +1424,8 @@ Rules:
             properties: {
               shopOrPartyName: { type: Type.STRING },
               phone: { type: Type.STRING },
+              partyPanNumber: { type: Type.STRING },
+              isVatBill: { type: Type.BOOLEAN },
               billDateBs: { type: Type.STRING },
               items: {
                 type: Type.ARRAY,
@@ -1378,7 +1461,7 @@ Rules:
                   responseSchema,
                 },
               }),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Khata vision timeout")), 6500)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Khata vision timeout")), 22000)),
             ]);
             rawJson = g4Res?.text;
           } catch {
@@ -1390,17 +1473,20 @@ Rules:
                   responseMimeType: "application/json",
                 },
               }),
-              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Khata fallback timeout")), 5000)),
+              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Khata fallback timeout")), 18000)),
             ]);
           }
 
           if (rawJson) {
             const parsed = JSON.parse(rawJson);
             if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+              const modeStr = hasImage ? "gemini_vision_khata" : "gemini_text_khata";
               const reconciled = reconcileKhataLedger({
                 id: `khata_${Date.now()}`,
                 shopOrPartyName: String(parsed.shopOrPartyName || fallbackRecord.shopOrPartyName),
                 phone: String(parsed.phone || fallbackRecord.phone || ""),
+                partyPanNumber: String(parsed.partyPanNumber || fallbackRecord.partyPanNumber || ""),
+                isVatBill: typeof parsed.isVatBill === "boolean" ? parsed.isVatBill : Boolean(fallbackRecord.isVatBill),
                 billDateBs: String(parsed.billDateBs || fallbackRecord.billDateBs),
                 entryType: "udharo_due",
                 ledgerMode,
@@ -1414,6 +1500,7 @@ Rules:
                 totalNpr: Number(parsed.totalNpr) || 0,
                 paidNpr: Number(parsed.paidNpr) || 0,
                 dueNpr: Number(parsed.dueNpr) || 0,
+                engineMode: modeStr,
                 confidenceNote: String(
                   parsed.confidenceNote ||
                     (hasImage
@@ -1426,7 +1513,7 @@ Rules:
 
               return res.json({
                 success: true,
-                mode: hasImage ? "gemini_vision_khata" : "gemini_text_khata",
+                mode: modeStr,
                 ledgerRecord: reconciled,
               });
             }
@@ -1521,6 +1608,7 @@ Rules:
               missingProtections: { type: Type.ARRAY, items: { type: Type.STRING } },
               goodClauses: { type: Type.ARRAY, items: { type: Type.STRING } },
               questionsToAsk: { type: Type.ARRAY, items: { type: Type.STRING } },
+              safeAddendumDraft: { type: Type.STRING },
             },
             required: ["docTitle", "safetyScore", "riskLevel", "plainSummary", "redFlags", "missingProtections", "questionsToAsk"],
           };
@@ -1538,7 +1626,7 @@ Rules:
                   responseSchema,
                 },
               }),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Contract scan timeout")), 6500)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Contract scan timeout")), 22000)),
             ]);
             rawJson = g4Res?.text;
           } catch {
@@ -1550,7 +1638,7 @@ Rules:
                   responseMimeType: "application/json",
                 },
               }),
-              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Contract fallback timeout")), 5000)),
+              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Contract fallback timeout")), 18000)),
             ]);
           }
 
@@ -1567,32 +1655,45 @@ Rules:
                   ? "medium"
                   : "low";
 
+              const mappedRedFlags = parsed.redFlags.map((f: any, idx: number) => ({
+                id: `ai_flag_${idx + 1}`,
+                severity: (f.severity === "high" ? "high" : "medium") as "high" | "medium",
+                title: String(f.title || "Risk Clause"),
+                clauseFound: String(f.clauseFound || ""),
+                whyRisky: String(f.whyRisky || ""),
+                saferRewrite: String(f.saferRewrite || ""),
+              }));
+              const mappedMissing = Array.isArray(parsed.missingProtections)
+                ? parsed.missingProtections.map(String)
+                : fallbackReport.missingProtections;
+              const resolvedTitle = String(parsed.docTitle || fallbackReport.docTitle);
+              const modeStr = hasImage ? "gemini_vision_contract_risk" : "gemini_contract_risk";
+
               return res.json({
                 success: true,
-                mode: hasImage ? "gemini_vision_contract_risk" : "gemini_contract_risk",
+                mode: modeStr,
                 report: {
-                  docTitle: String(parsed.docTitle || fallbackReport.docTitle),
+                  docTitle: resolvedTitle,
                   docType,
                   safetyScore: scoreNum,
                   riskLevel: normLevel,
                   plainSummary: String(parsed.plainSummary),
-                  redFlags: parsed.redFlags.map((f: any, idx: number) => ({
-                    id: `ai_flag_${idx + 1}`,
-                    severity: f.severity === "high" ? "high" : "medium",
-                    title: String(f.title || "Risk Clause"),
-                    clauseFound: String(f.clauseFound || ""),
-                    whyRisky: String(f.whyRisky || ""),
-                    saferRewrite: String(f.saferRewrite || ""),
-                  })),
-                  missingProtections: Array.isArray(parsed.missingProtections)
-                    ? parsed.missingProtections.map(String)
-                    : fallbackReport.missingProtections,
+                  redFlags: mappedRedFlags,
+                  missingProtections: mappedMissing,
                   goodClauses: Array.isArray(parsed.goodClauses)
                     ? parsed.goodClauses.map(String)
                     : fallbackReport.goodClauses,
                   questionsToAsk: Array.isArray(parsed.questionsToAsk)
                     ? parsed.questionsToAsk.map(String)
                     : fallbackReport.questionsToAsk,
+                  safeAddendumDraft:
+                    typeof parsed.safeAddendumDraft === "string" && parsed.safeAddendumDraft.trim().length > 20
+                      ? parsed.safeAddendumDraft.trim()
+                      : buildSafeContractAddendum(
+                          { docTitle: resolvedTitle, docType, redFlags: mappedRedFlags, missingProtections: mappedMissing },
+                          language
+                        ),
+                  engineMode: modeStr,
                   analyzedAt: new Date().toISOString(),
                 },
               });
@@ -1721,7 +1822,7 @@ Rules:
                   responseSchema,
                 },
               }),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Health translate timeout")), 6500)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Health translate timeout")), 22000)),
             ]);
             rawJson = g4Res?.text;
           } catch {
@@ -1733,7 +1834,7 @@ Rules:
                   responseMimeType: "application/json",
                 },
               }),
-              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Health fallback timeout")), 5000)),
+              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Health fallback timeout")), 18000)),
             ]);
           }
 
@@ -1838,7 +1939,7 @@ Answer the citizen's exact edge-case question clearly in ${isNe ? "polite everyd
                   thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
                 },
               }),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Sarkari guide timeout")), 5500)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Sarkari guide timeout")), 16000)),
             ]);
             answerText = g4Res?.text;
           } catch {
@@ -1847,7 +1948,7 @@ Answer the citizen's exact edge-case question clearly in ${isNe ? "polite everyd
                 contents: `Workflow: ${wf.titleEn}\nQuestion: ${cleanQuestion}`,
                 config: { systemInstruction: guideInstruction },
               }),
-              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Sarkari fallback timeout")), 4500)),
+              new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Sarkari fallback timeout")), 14000)),
             ]);
           }
 
@@ -4546,6 +4647,48 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     }
   });
 
+  // ---------------------------------------------------------------------------
+  // AI LEARNING ACADEMY API (Strictly User-Isolated Progress + Public Cohort)
+  // ---------------------------------------------------------------------------
+  app.get("/api/academy/my-progress", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const uid = req.user!.uid;
+      const progress = getAcademyProgressForUser(uid, req.user?.name || req.user?.email || "NepalAI Learner");
+      return res.json({ success: true, progress });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load academy progress" });
+    }
+  });
+
+  app.put("/api/academy/my-progress", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const uid = req.user!.uid;
+      const body = req.body || {};
+      const updated = saveAcademyProgressForUser(uid, {
+        displayName: typeof body.displayName === "string" ? body.displayName : req.user?.name,
+        roleTrack: typeof body.roleTrack === "string" ? body.roleTrack : undefined,
+        showInCohortList: typeof body.showInCohortList === "boolean" ? body.showInCohortList : undefined,
+        completedChapters: Array.isArray(body.completedChapters) ? body.completedChapters : undefined,
+        quizScores: body.quizScores && typeof body.quizScores === "object" ? body.quizScores : undefined,
+        projectNotes: body.projectNotes && typeof body.projectNotes === "object" ? body.projectNotes : undefined,
+        examPassed: typeof body.examPassed === "boolean" ? body.examPassed : undefined,
+        examScore: typeof body.examScore === "number" ? body.examScore : undefined,
+      });
+      return res.json({ success: true, progress: updated });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to save academy progress" });
+    }
+  });
+
+  app.get("/api/academy/cohort", (_req, res) => {
+    try {
+      const cohort = getPublicCohortDirectory();
+      return res.json({ success: true, ...cohort });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to fetch cohort directory" });
+    }
+  });
+
   // Schedule non-blocking 20-minute RSS ingestion cycle + Velocity Threshold Evaluator
   setTimeout(() => {
     syncNepalAndDiasporaTrends({ includeDiaspora: true, maxEnrichPerCycle: 6 })
@@ -4591,6 +4734,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
   ): string => {
     const cleanOrigin = originUrl.replace(/\/+$/, "");
     const toolUrl = `${cleanOrigin}/tools/${tool.slug}`;
+    const ogImageUrl = `${cleanOrigin}/assets/nepal-ai-og-banner.jpg`;
     const toolJsonLd = buildWebApplicationJsonLd(tool, cleanOrigin);
 
     let html = rawHtml
@@ -4620,12 +4764,20 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         `<meta property="og:description" content="${escapeAttr(tool.ogDescription)}" />`
       )
       .replace(
+        /<meta property="og:image" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${escapeAttr(ogImageUrl)}" />`
+      )
+      .replace(
         /<meta name="twitter:title" content="[^"]*"\s*\/?>/i,
         `<meta name="twitter:title" content="${escapeAttr(tool.ogTitle)}" />`
       )
       .replace(
         /<meta name="twitter:description" content="[^"]*"\s*\/?>/i,
         `<meta name="twitter:description" content="${escapeAttr(tool.ogDescription)}" />`
+      )
+      .replace(
+        /<meta name="twitter:image" content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:image" content="${escapeAttr(ogImageUrl)}" />`
       );
 
     const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(toolJsonLd, null, 2)}\n    </script>\n  </head>`;
@@ -4640,6 +4792,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
   ): string => {
     const cleanOrigin = originUrl.replace(/\/+$/, "");
     const fullUrl = `${cleanOrigin}${meta.canonicalPath}`;
+    const ogImageUrl = `${cleanOrigin}/assets/nepal-ai-og-banner.jpg`;
 
     let html = rawHtml
       .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(meta.title)}</title>`)
@@ -4672,12 +4825,20 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`
       )
       .replace(
+        /<meta property="og:image" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${escapeAttr(ogImageUrl)}" />`
+      )
+      .replace(
         /<meta name="twitter:title" content="[^"]*"\s*\/?>/i,
         `<meta name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />`
       )
       .replace(
         /<meta name="twitter:description" content="[^"]*"\s*\/?>/i,
         `<meta name="twitter:description" content="${escapeAttr(meta.ogDescription)}" />`
+      )
+      .replace(
+        /<meta name="twitter:image" content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:image" content="${escapeAttr(ogImageUrl)}" />`
       );
 
     const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>\n  </head>`;
@@ -4685,16 +4846,131 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     return html;
   };
 
+  const injectPageSeoIntoHtml = (
+    rawHtml: string,
+    pagePath: string,
+    originUrl: string,
+    lang: "ne" | "en" = "ne"
+  ): string => {
+    const matchedPage = resolvePageFromPath(pagePath);
+    if (!matchedPage) return rawHtml;
+    const meta = resolveLocalizedPageMeta(matchedPage, originUrl, lang);
+    const sep = meta.canonicalUrl.includes("?") ? "&" : "?";
+
+    let html = rawHtml
+      .replace(/<html lang="(?:ne|en)"/i, `<html lang="${lang}"`)
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(meta.title)}</title>`)
+      .replace(
+        /<link rel="canonical" href="[^"]*"\s*\/?>/i,
+        `<link rel="canonical" href="${escapeAttr(meta.canonicalUrl)}" />`
+      )
+      .replace(
+        /<link rel="alternate" hreflang="en" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="en" href="${escapeAttr(`${meta.canonicalUrl}${sep}lang=en`)}" />`
+      )
+      .replace(
+        /<link rel="alternate" hreflang="ne" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="ne" href="${escapeAttr(`${meta.canonicalUrl}${sep}lang=ne`)}" />`
+      )
+      .replace(
+        /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(meta.canonicalUrl)}" />`
+      )
+      .replace(
+        /<meta name="description" content="[^"]*"\s*\/?>/i,
+        `<meta name="description" content="${escapeAttr(meta.description)}" />`
+      )
+      .replace(
+        /<meta name="keywords" content="[^"]*"\s*\/?>/i,
+        `<meta name="keywords" content="${escapeAttr(meta.cfg.keywords)}" />`
+      )
+      .replace(
+        /<meta property="og:url" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:url" content="${escapeAttr(meta.canonicalUrl)}" />`
+      )
+      .replace(
+        /<meta property="og:title" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:title" content="${escapeAttr(meta.title)}" />`
+      )
+      .replace(
+        /<meta property="og:description" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:description" content="${escapeAttr(meta.description)}" />`
+      )
+      .replace(
+        /<meta property="og:image" content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${escapeAttr(meta.ogImageUrl)}" />`
+      )
+      .replace(
+        /<meta name="twitter:title" content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:title" content="${escapeAttr(meta.title)}" />`
+      )
+      .replace(
+        /<meta name="twitter:description" content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:description" content="${escapeAttr(meta.description)}" />`
+      )
+      .replace(
+        /<meta name="twitter:image" content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:image" content="${escapeAttr(meta.ogImageUrl)}" />`
+      );
+
+    if (matchedPage !== "home") {
+      const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>\n  </head>`;
+      html = html.replace(/<\/head>/i, jsonLdTag);
+    }
+    return html;
+  };
+
+  const SSR_PAGE_PATHS = PAGE_SEO_REGISTRY.flatMap((p) => [p.path, ...p.aliases]);
+
   // Vite middleware for development vs Production static serving
   if (process.env.NODE_ENV !== "production") {
     const isHmrDisabled = process.env.DISABLE_HMR === "true";
+    let hmrIsOff = isHmrDisabled;
     const vite = await createViteServer({
-      server: { 
+      plugins: [
+        {
+          name: "nepalai-skip-hmr-ws-when-disabled",
+          enforce: "post",
+          configResolved(resolvedConfig) {
+            hmrIsOff = isHmrDisabled || resolvedConfig.server.hmr === false;
+          },
+          transform(code, id) {
+            if (hmrIsOff && id.replace(/\\/g, "/").endsWith("/vite/dist/client/client.mjs")) {
+              return code.replace(
+                "transport.connect(createHMRHandler(handleMessage));",
+                "/* HMR disabled: WebSocket connection skipped */"
+              );
+            }
+          },
+        },
+      ],
+      server: {
         middlewareMode: true,
         hmr: isHmrDisabled ? false : undefined,
         watch: isHmrDisabled ? null : undefined,
       },
       appType: "spa",
+    });
+
+    // Serve clean portal routes (/, /learn, /daily-tools, /directory, /command-center, /consulting, /free-ai, /commerce, /compliance)
+    app.get(SSR_PAGE_PATHS, async (req, res, next) => {
+      try {
+        const indexPath = path.resolve(process.cwd(), "index.html");
+        const rawTemplate = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const queryLang = req.query.lang === "en" ? "en" : "ne";
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const toolFromQuery = resolveToolFromUrl(
+          req.path,
+          req.originalUrl.includes("?") ? `?${req.originalUrl.split("?")[1]}` : ""
+        );
+        const enriched = toolFromQuery
+          ? injectToolSeoIntoHtml(transformed, toolFromQuery, originUrl)
+          : injectPageSeoIntoHtml(transformed, req.path, originUrl, queryLang);
+        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+      } catch (e) {
+        next(e);
+      }
     });
 
     // Serve individual /tools/:slug (or ?tool=:slug) with server-injected OG & WebApplication Schema.org JSON-LD
@@ -4705,8 +4981,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
 
         const indexPath = path.resolve(process.cwd(), "index.html");
         const rawTemplate = fs.readFileSync(indexPath, "utf-8");
-        const originUrl =
-          process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`;
+        const originUrl = resolveAppOrigin(req);
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
         const enriched = injectToolSeoIntoHtml(transformed, tool, originUrl);
         return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
@@ -4723,8 +4998,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
 
         const indexPath = path.resolve(process.cwd(), "index.html");
         const rawTemplate = fs.readFileSync(indexPath, "utf-8");
-        const originUrl =
-          process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`;
+        const originUrl = resolveAppOrigin(req);
 
         let seoMeta: TrendsSeoMeta;
         if (matched.view === "detail" && matched.slug) {
@@ -4748,6 +5022,27 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
   } else {
     const distPath = path.join(process.cwd(), 'dist');
 
+    app.get(SSR_PAGE_PATHS, (req, res, next) => {
+      try {
+        const indexPath = path.join(distPath, "index.html");
+        if (!fs.existsSync(indexPath)) return next();
+
+        const rawHtml = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const queryLang = req.query.lang === "en" ? "en" : "ne";
+        const toolFromQuery = resolveToolFromUrl(
+          req.path,
+          req.originalUrl.includes("?") ? `?${req.originalUrl.split("?")[1]}` : ""
+        );
+        const enriched = toolFromQuery
+          ? injectToolSeoIntoHtml(rawHtml, toolFromQuery, originUrl)
+          : injectPageSeoIntoHtml(rawHtml, req.path, originUrl, queryLang);
+        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+      } catch (e) {
+        next(e);
+      }
+    });
+
     app.get("/tools/:slug", (req, res, next) => {
       try {
         const tool = getToolSeoBySlug(req.params.slug);
@@ -4755,8 +5050,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         if (!tool || !fs.existsSync(indexPath)) return next();
 
         const rawHtml = fs.readFileSync(indexPath, "utf-8");
-        const originUrl =
-          process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`;
+        const originUrl = resolveAppOrigin(req);
         const enriched = injectToolSeoIntoHtml(rawHtml, tool, originUrl);
         return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
       } catch (e) {
@@ -4771,8 +5065,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         if (!matched || !fs.existsSync(indexPath)) return next();
 
         const rawHtml = fs.readFileSync(indexPath, "utf-8");
-        const originUrl =
-          process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`;
+        const originUrl = resolveAppOrigin(req);
 
         let seoMeta: TrendsSeoMeta;
         if (matched.view === "detail" && matched.slug) {
@@ -4797,8 +5090,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       const indexPath = path.join(distPath, "index.html");
       if (toolFromQuery && fs.existsSync(indexPath)) {
         const rawHtml = fs.readFileSync(indexPath, "utf-8");
-        const originUrl =
-          process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`;
+        const originUrl = resolveAppOrigin(req);
         const enriched = injectToolSeoIntoHtml(rawHtml, toolFromQuery, originUrl);
         return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
       }

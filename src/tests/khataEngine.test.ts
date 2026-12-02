@@ -4,6 +4,7 @@ import {
   normalizeNepaliDigits,
   parseHandwrittenKhataText,
   reconcileKhataLedger,
+  auditKhataVatCompliance,
   buildKhataWhatsAppReminder,
   exportKhataCsv,
 } from '../utils/khataEngine';
@@ -58,9 +59,34 @@ assert.ok(reminder.message.includes('9800001122'));
 
 const csv = exportKhataCsv([edited]);
 assert.ok(csv.includes('Party / Shop'));
+assert.ok(csv.includes('Party PAN'));
+assert.ok(csv.includes('VAT 13% (NPR)'));
 assert.ok(csv.includes('9841556677'));
 
-// 6. Individual SEO route for /tools/khata-snap
+// 6. IRD PAN & 13% VAT audit compliance checks
+const missingPanAudit = auditKhataVatCompliance({
+  totalNpr: 11300,
+  partyPanNumber: '',
+  isVatBill: true,
+}, 'en');
+assert.equal(missingPanAudit.requiresPanFlag, true);
+assert.equal(missingPanAudit.auditStatus, 'warning');
+assert.equal(missingPanAudit.vatAmountNpr, 1300);
+assert.equal(missingPanAudit.taxableAmountNpr, 10000);
+
+const vatBillParsed = parseHandwrittenKhataText(
+  `Shop: Kathmandu Stationers
+PAN: 301234567
+TAX INVOICE (13% VAT)
+A4 Paper 10 reams - 5650`,
+  { ledgerMode: 'udharo_khata', language: 'en' }
+);
+assert.equal(vatBillParsed.partyPanNumber, '301234567');
+assert.equal(vatBillParsed.isVatBill, true);
+assert.equal(vatBillParsed.vatAmountNpr, 650);
+assert.ok(exportKhataCsv([vatBillParsed]).includes('301234567'));
+
+// 7. Individual SEO route for /tools/khata-snap
 const khataSeo = resolveToolFromUrl('/tools/khata-snap', '');
 assert.ok(khataSeo, 'Expected /tools/khata-snap SEO metadata');
 assert.equal(khataSeo.tab, 'khata');

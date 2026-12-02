@@ -24,6 +24,12 @@ import {
   buildWhatsappThresholdMessage,
 } from '../utils/trendsEngine';
 import { resolveTrendsRouteFromPath, buildTrendDetailSeo, buildTrendsListingSeo } from '../utils/trendsSeo';
+import {
+  parseRss2JsonTrendsResponse,
+  parseWikimediaTopArticles,
+  parseHackerNewsItems,
+} from '../utils/openTrendsApi';
+import { parseNrbOpenApiToFeed } from '../utils/officialFeedsClient';
 
 function assert(condition: boolean, message: string) {
   if (!condition) throw new Error(`Assertion failed: ${message}`);
@@ -354,5 +360,72 @@ assert(seasonalRoute?.view === 'seasonal', 'Route /trending/seasonal resolves cl
 assert(resolveTrendsRouteFromPath('/keywords/nepal/seasonal')?.view === 'seasonal', 'Route /keywords/nepal/seasonal resolves cleanly');
 const seasonalSeo = buildTrendsListingSeo({ view: 'seasonal' }, 'https://nepalai.tech');
 assert(seasonalSeo.canonicalPath === '/trending/seasonal' && seasonalSeo.title.includes('Seasonal'), 'Seasonal SEO metadata valid');
+
+// 11. Browser Open API Parsers (Static Deployment Live Trending & NRB Forex)
+const rssJsonItems = parseRss2JsonTrendsResponse({
+  status: 'ok',
+  items: [
+    {
+      title: 'Nepal Premier League Final',
+      pubDate: '2026-11-27 10:00:00',
+      link: 'https://trends.google.com/trending?geo=NP',
+      description: '<p>Live cricket coverage in Kathmandu.</p>',
+    },
+    {
+      title: 'Nepal Premier League Final', // duplicate must deduplicate
+      pubDate: '2026-11-27 09:00:00',
+    },
+    {
+      title: 'NEPSE Index Today',
+      pubDate: '2026-11-27 08:00:00',
+    },
+  ],
+}, 'NP');
+assert(rssJsonItems.length === 2, `Expected deduplicated 2 rss2json items, got ${rssJsonItems.length}`);
+assert(rssJsonItems[0].category === 'sports-npl' && rssJsonItems[0].aiWhyTrending.includes('Kathmandu'), 'rss2json sports item classified cleanly');
+assert(rssJsonItems[1].category === 'business-finance', 'NEPSE item classified under business-finance');
+
+const wikiItems = parseWikimediaTopArticles({
+  items: [
+    {
+      project: 'ne.wikipedia.org',
+      year: '2026',
+      month: '11',
+      day: '25',
+      articles: [
+        { article: 'मुख्य_पृष्ठ', views: 50000, rank: 1 },
+        { article: 'विशेष:Search', views: 12000, rank: 2 },
+        { article: 'सगरमाथा', views: 8400, rank: 3 },
+        { article: 'पशुपतिनाथ_मन्दिर', views: 4100, rank: 4 },
+      ],
+    },
+  ],
+});
+assert(wikiItems.length === 2, `Expected 2 filtered Wikimedia articles (skipping system namespaces), got ${wikiItems.length}`);
+assert(wikiItems[0].keyword === 'सगरमाथा' && wikiItems[0].trafficBand.includes('8,400+'), 'Wikimedia Nepali article parsed with view count');
+
+const hnItems = parseHackerNewsItems([
+  { id: 101, title: 'Open Source Nepali OCR Engine', score: 240, time: 1764000000, url: 'https://example.com/ocr' },
+  null,
+]);
+assert(hnItems.length === 1 && hnItems[0].category === 'technology-ai' && hnItems[0].trafficBand.includes('240 pts'), 'Hacker News item parsed cleanly');
+
+const nrbFeed = parseNrbOpenApiToFeed({
+  data: {
+    payload: [
+      {
+        date: '2026-11-27',
+        rates: [
+          { currency: { iso3: 'USD', name: 'U.S. Dollar', unit: 1 }, buy: '148.67', sell: '149.27' },
+          { currency: { iso3: 'INR', name: 'Indian Rupee', unit: 100 }, buy: '160.00', sell: '160.15' },
+        ],
+      },
+    ],
+  },
+});
+assert(
+  Boolean(nrbFeed && nrbFeed.live && nrbFeed.rates.USD.buy === 148.67 && nrbFeed.rates.INR.buy === 1.6),
+  'NRB Open API forex parser computes per-unit buy/sell rates accurately'
+);
 
 console.log('✅ ALL NEPAL AI + TRENDS TESTS PASSED SUCCESSFULLY');

@@ -3,6 +3,7 @@ import { BellRing, Trash2, Play, Plus } from 'lucide-react';
 import { Language, ThemeMode } from '../../types';
 import { TREND_CATEGORIES, isValidWhatsappNumber } from '../../utils/trendsEngine';
 import { useToast } from '../../context/ToastContext';
+import { apiFetch } from '../../utils/apiClient';
 
 interface VelocityAlertDto {
   id: string;
@@ -90,7 +91,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
   const loadAlerts = async () => {
     setLoading(true);
     try {
-      const resp = await fetch(`/api/alerts/thresholds?ownerKey=${encodeURIComponent(ownerKey)}`);
+      const resp = await apiFetch(`/api/alerts/thresholds?ownerKey=${encodeURIComponent(ownerKey)}`);
       const data = await resp.json();
       if (resp.ok && data.success) {
         setAlerts(Array.isArray(data.alerts) ? data.alerts : []);
@@ -107,7 +108,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
 
   const loadWhatsappLogs = async () => {
     try {
-      const resp = await fetch('/api/alerts/whatsapp/logs');
+      const resp = await apiFetch('/api/alerts/whatsapp/logs');
       const data = await resp.json();
       if (resp.ok && data.success && Array.isArray(data.logs)) {
         setWaLogs(data.logs.slice(0, 6));
@@ -139,7 +140,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
     }
     setTestingWa(true);
     try {
-      const resp = await fetch('/api/alerts/whatsapp/test', {
+      const resp = await apiFetch('/api/alerts/whatsapp/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -176,7 +177,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
     }
     setSaving(true);
     try {
-      const resp = await fetch('/api/alerts/thresholds', {
+      const resp = await apiFetch('/api/alerts/thresholds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -229,7 +230,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
 
   const handleToggleRule = async (rule: VelocityAlertDto) => {
     try {
-      const resp = await fetch(`/api/alerts/thresholds/${encodeURIComponent(rule.id)}`, {
+      const resp = await apiFetch(`/api/alerts/thresholds/${encodeURIComponent(rule.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ownerKey, isActive: !rule.isActive }),
@@ -245,7 +246,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
 
   const handleDeleteRule = async (id: string) => {
     try {
-      const resp = await fetch(
+      const resp = await apiFetch(
         `/api/alerts/thresholds/${encodeURIComponent(id)}?ownerKey=${encodeURIComponent(ownerKey)}`,
         { method: 'DELETE' }
       );
@@ -260,7 +261,7 @@ export const VelocityThresholdAlerts: React.FC<VelocityThresholdAlertsProps> = (
   const handleEvaluateNow = async () => {
     setEvaluating(true);
     try {
-      const resp = await fetch('/api/alerts/thresholds/evaluate', { method: 'POST' });
+      const resp = await apiFetch('/api/alerts/thresholds/evaluate', { method: 'POST' });
       const data = await resp.json();
       if (!resp.ok || !data.success) throw new Error(data.error || 'Evaluation failed');
       setSmtpConfigured(Boolean(data.smtpConfigured));

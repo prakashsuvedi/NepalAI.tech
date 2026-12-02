@@ -37,9 +37,15 @@ Allow: /
 User-agent: Cohere-ai
 Allow: /
 
-User-agent: Omgilibot
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+
+User-agent: Google-InspectionTool
 Allow: /
 
 # Canonical Sitemaps & Machine-Readable LLM Context
 Sitemap: https://nepalai.tech/sitemap.xml
 LLMs-Txt: https://nepalai.tech/llms.txt
+LLMs-Full-Txt: https://nepalai.tech/llms-full.txt

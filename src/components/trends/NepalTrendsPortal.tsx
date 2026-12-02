@@ -38,12 +38,15 @@ import {
   applyClientTrendsSeo,
 } from '../../utils/trendsSeo';
 import {
-  getCuratedDiasporaTrendsFallback,
   getCuratedKeywordExploreFallback,
-  getCuratedNepalTrendsFallback,
-  getCuratedTrendDetailFallback,
   safeFetchJson,
 } from '../../utils/trendsFallback';
+import {
+  fetchLiveDiasporaTrendsWithOpenFallback,
+  fetchLiveNepalTrendsWithOpenFallback,
+  fetchLiveTrendDetailWithOpenFallback,
+} from '../../utils/openTrendsApi';
+import { apiFetch } from '../../utils/apiClient';
 import { useToast } from '../../context/ToastContext';
 import { TrendsD3VelocityChart } from './TrendsD3VelocityChart';
 import { DailyInsightsSubscription } from './DailyInsightsSubscription';
@@ -257,43 +260,22 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
       applyClientTrendsSeo(buildTrendsListingSeo(route, window.location.origin));
       setLoadingList(true);
       setListError(null);
-      safeFetchJson<{ success?: boolean; trends?: TrendItemDto[] }>(
-        `/api/trends/nepal?category=${encodeURIComponent(cat)}&search=${encodeURIComponent(
-          searchText
-        )}&limit=50`
-      )
+      fetchLiveNepalTrendsWithOpenFallback({ category: cat, search: searchText, limit: 50 })
         .then((res) => {
-          if (res.ok && res.data?.success && Array.isArray(res.data.trends)) {
-            setTrends(res.data.trends);
-          } else {
-            setTrends(getCuratedNepalTrendsFallback({ category: cat, search: searchText, limit: 50 }) as TrendItemDto[]);
-          }
+          setTrends(res.trends as TrendItemDto[]);
         })
-        .catch(() => {
-          setTrends(getCuratedNepalTrendsFallback({ category: cat, search: searchText, limit: 50 }) as TrendItemDto[]);
-        })
+        .catch(() => setTrends([]))
         .finally(() => setLoadingList(false));
     } else if (route.view === 'diaspora') {
       applyClientTrendsSeo(buildTrendsListingSeo(route, window.location.origin));
       setLoadingList(true);
       setListError(null);
-      safeFetchJson<{ success?: boolean; trends?: TrendItemDto[]; partners?: DiasporaPartnerSlotDto[] }>(
-        `/api/trends/diaspora?country=${encodeURIComponent(diasporaCountry)}&search=${encodeURIComponent(
-          searchText
-        )}`
-      )
+      fetchLiveDiasporaTrendsWithOpenFallback({ country: diasporaCountry, search: searchText })
         .then((res) => {
-          if (res.ok && res.data?.success && Array.isArray(res.data.trends)) {
-            setTrends(res.data.trends);
-            setDiasporaPartners(Array.isArray(res.data.partners) ? res.data.partners : []);
-          } else {
-            setTrends(getCuratedDiasporaTrendsFallback(diasporaCountry, searchText) as TrendItemDto[]);
-            setDiasporaPartners([]);
-          }
+          setTrends(res.trends as TrendItemDto[]);
+          setDiasporaPartners(res.partners as DiasporaPartnerSlotDto[]);
         })
-        .catch(() => {
-          setTrends(getCuratedDiasporaTrendsFallback(diasporaCountry, searchText) as TrendItemDto[]);
-        })
+        .catch(() => setTrends([]))
         .finally(() => setLoadingList(false));
     }
   }, [route.view, route.category, searchText, diasporaCountry]);
@@ -304,26 +286,14 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
       setLoadingDetail(true);
       setDetailError(null);
       setActiveBrief(null);
-      safeFetchJson<{ trend?: TrendItemDto }>(
-        `/api/trends/detail/${encodeURIComponent(route.slug)}`
-      )
-        .then((res) => {
-          const tr: TrendItemDto =
-            res.ok && res.data?.trend
-              ? res.data.trend
-              : (getCuratedTrendDetailFallback(route.slug!) as TrendItemDto);
+      fetchLiveTrendDetailWithOpenFallback(route.slug)
+        .then((trData) => {
+          const tr = trData as TrendItemDto;
           setDetail(tr);
           if (tr.briefs && tr.briefs.length > 0) {
             setActiveBrief(tr.briefs[0].outlineJson);
           }
           applyClientTrendsSeo(buildTrendDetailSeo(tr, window.location.origin));
-        })
-        .catch(() => {
-          const tr = getCuratedTrendDetailFallback(route.slug!) as TrendItemDto;
-          setDetail(tr);
-          if (tr.briefs && tr.briefs.length > 0) {
-            setActiveBrief(tr.briefs[0].outlineJson);
-          }
         })
         .finally(() => setLoadingDetail(false));
     }
@@ -374,7 +344,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
 
   const handleTrackInWatchlist = async (payload: { keyword: string; slug?: string | null; category?: string; country?: string }) => {
     try {
-      const resp = await fetch('/api/trends/watchlist', {
+      const resp = await apiFetch('/api/trends/watchlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -400,7 +370,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
 
   const handleRemoveWatchlist = async (id: string) => {
     try {
-      const resp = await fetch(`/api/trends/watchlist/${encodeURIComponent(id)}?ownerKey=${encodeURIComponent(getSessionOwnerKey())}`, {
+      const resp = await apiFetch(`/api/trends/watchlist/${encodeURIComponent(id)}?ownerKey=${encodeURIComponent(getSessionOwnerKey())}`, {
         method: 'DELETE',
       });
       if (resp.ok) {
@@ -427,7 +397,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
     e.preventDefault();
     if (!newKeyLabel.trim()) return;
     try {
-      const resp = await fetch('/api/trends/keys', {
+      const resp = await apiFetch('/api/trends/keys', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label: newKeyLabel.trim(), planTier: newKeyTier }),
@@ -445,7 +415,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
   const handleTestApiV1 = async () => {
     if (!provisionedSecret) return;
     try {
-      const resp = await fetch('/api/v1/trends/nepal?limit=3', {
+      const resp = await apiFetch('/api/v1/trends/nepal?limit=3', {
         headers: { 'x-api-key': provisionedSecret },
       });
       const data = await resp.json();
@@ -498,35 +468,38 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
   const handleSyncLiveRss = async () => {
     setSyncingRss(true);
     try {
-      const res = await safeFetchJson<any>('/api/trends/ingest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ includeDiaspora: true }),
-      });
-      if (res.ok && res.data?.success) {
+      const cat = route.view === 'category' && route.category ? route.category : 'all';
+      if (route.view === 'diaspora') {
+        const res = await fetchLiveDiasporaTrendsWithOpenFallback({
+          country: diasporaCountry,
+          search: searchText,
+          forceRefresh: true,
+        });
+        setTrends(res.trends as TrendItemDto[]);
+        setDiasporaPartners(res.partners as DiasporaPartnerSlotDto[]);
         showToast(
-          isNe
-            ? 'Google Trends RSS फिड सफलतापूर्वक अपडेट भयो।'
-            : 'Live Google Trends RSS synchronized.',
+          isNe ? 'प्रवास ट्रेन्ड्स अपडेट भयो।' : 'Live Diaspora trends synchronized.',
           'success'
         );
-        const cat = route.view === 'category' && route.category ? route.category : 'all';
-        const listUrl =
-          route.view === 'diaspora'
-            ? `/api/trends/diaspora?country=${encodeURIComponent(diasporaCountry)}`
-            : `/api/trends/nepal?category=${encodeURIComponent(cat)}`;
-        const refreshed = await safeFetchJson<any>(listUrl);
-        if (refreshed.data?.trends) setTrends(refreshed.data.trends);
       } else {
+        const res = await fetchLiveNepalTrendsWithOpenFallback({
+          category: cat,
+          search: searchText,
+          limit: 50,
+          forceRefresh: true,
+        });
+        setTrends(res.trends as TrendItemDto[]);
         showToast(
           isNe
-            ? 'स्थानीय क्युरेटेड ट्रेन्ड स्न्यापसट लोड गरिएको छ।'
-            : 'Loaded curated Nepal Trends snapshot.',
-          'info'
+            ? 'लाइभ ट्रेन्ड्स सफलतापूर्वक अपडेट भयो।'
+            : res.origin === 'open_api'
+              ? `Live Open APIs synced (${res.sources.join(', ')}).`
+              : 'Live Nepal trends synchronized.',
+          'success'
         );
       }
     } catch {
-      showToast('Loaded curated Nepal Trends snapshot.', 'info');
+      showToast('Loaded Nepal Trends snapshot.', 'info');
     } finally {
       setSyncingRss(false);
     }
@@ -536,7 +509,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
     if (!detail) return;
     setBriefLoading(true);
     try {
-      const resp = await fetch(
+      const resp = await apiFetch(
         `/api/trends/${encodeURIComponent(detail.slug)}/content-brief`,
         {
           method: 'POST',
@@ -645,7 +618,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
             <div className={`rounded-2xl border p-6 ${surfaceCard}`}>
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                 <div className="max-w-2xl">
-                  <h1 className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                  <h1 className={`text-xl sm:text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
                     {route.view === 'diaspora'
                       ? isNe
                         ? 'विश्वभरका नेपाली प्रवास ट्रेन्ड्स'
@@ -656,14 +629,14 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
                           ? 'नेपालमा अहिले के ट्रेन्डिङ छ?'
                           : 'Trending Searches in Nepal'}
                   </h1>
-                  <p className={`mt-2 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <p className={`mt-1.5 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                     {route.view === 'diaspora'
                       ? isNe
-                        ? 'अमेरिका, अष्ट्रेलिया, बेलायत, यूएई, जापान र क्यानाडाबाट नेपालसम्बन्धी खोजिएका विषयहरू।'
-                        : 'Nepal-related search surges across the US, Australia, UK, UAE, Japan, and Canada — remittance, flights, gifting, and property.'
+                        ? 'US, Australia, UK, UAE, Japan र Canada बाट नेपाल-सम्बन्धी खोजहरू।'
+                        : 'Live Nepal search interest across the US, Australia, UK, UAE, Japan, and Canada.'
                       : isNe
-                        ? 'प्रत्येक २० मिनेटमा Google Trends Nepal RSS बाट संकलित, ११ वर्गमा वर्गीकृत र समाचार स्रोतसहित व्याख्या गरिएको।'
-                        : 'Refreshed every 20 minutes from Google Trends Nepal RSS, classified across 11 Nepal verticals, and paired with source-cited AI explainers.'}
+                        ? 'Google Trends र नेपाली विकिपिडिया ओपन API बाट सिधै संकलित।'
+                        : 'Live Nepal search & reading velocity via open RSS, Nepali Wikipedia, and AI explainers.'}
                   </p>
                 </div>
 
@@ -1059,7 +1032,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
                       </span>
                     </div>
 
-                    <h1 className={`text-2xl sm:text-4xl font-extrabold font-display tracking-tight leading-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <h1 className={`text-xl sm:text-2xl font-bold font-display tracking-tight leading-snug ${isDark ? 'text-white' : 'text-slate-950'}`}>
                       {detail.keyword}
                     </h1>
 
@@ -1410,13 +1383,15 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
           <div className="space-y-6">
             <div className={`rounded-2xl border p-6 space-y-5 ${surfaceCard}`}>
               <div>
-                <h1 className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                <h1 className={`text-xl sm:text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
                   {isNe
                     ? 'नेपाल किबोर्ड एक्सप्लोरर (English · Romanized · नेपाली)'
                     : 'Nepal Tri-Script Keyword Explorer'}
                 </h1>
                 <p className={`mt-1.5 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  Search in English, Romanized Nepali, or Devanagari to uncover variant phrasings, direction, local commercial intent, and diaspora relevance.
+                  {isNe
+                    ? 'अंग्रेजी, रोमनाइज्ड नेपाली वा देवनागरीमा खोजी शब्द, स्थानीय व्यावसायिक आशय र प्रवास सान्दर्भिकता हेर्नुहोस्।'
+                    : 'Search in English, Romanized Nepali, or Devanagari to uncover variant phrasings, direction, local commercial intent, and diaspora relevance.'}
                 </p>
               </div>
 
@@ -1750,13 +1725,15 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
         {route.view === 'business-keywords' && (
           <div className="space-y-6">
             <div className={`rounded-2xl border p-6 ${surfaceCard}`}>
-              <h1 className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <h1 className={`text-xl sm:text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 {isNe
                   ? 'नेपाली व्यवसायका लागि व्यावसायिक किबोर्ड आइडिया'
                   : 'Nepal Business & Local-Service Keyword Packs'}
               </h1>
               <p className={`mt-2 text-sm max-w-2xl ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                Pre-structured commercial search clusters spanning English, Romanized Nepali, and Devanagari — ready for clinics, trekking operators, fintech wallets, and diaspora gift/property services.
+                {isNe
+                  ? 'अंग्रेजी, रोमनाइज्ड र देवनागरी भाषामा क्लिनिक, ट्रेकिङ, फिनटेक र स्थानीय व्यवसायका लागि खोज समूहहरू।'
+                  : 'Pre-structured commercial search clusters spanning English, Romanized Nepali, and Devanagari — ready for clinics, trekking operators, fintech wallets, and diaspora gift/property services.'}
               </p>
             </div>
 
@@ -1827,13 +1804,15 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
         {route.view === 'api-vault' && (
           <div className="space-y-6">
             <div className={`rounded-2xl border p-6 ${surfaceCard}`}>
-              <h1 className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <h1 className={`text-xl sm:text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 {isNe
                   ? 'क्रिएटर ब्रिफ भल्ट, वाचलिस्ट र REST API v1'
                   : 'Creator Briefs Vault, Watchlist & REST API v1'}
               </h1>
               <p className={`mt-2 text-sm max-w-2xl ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                Manage tracked Nepal keywords, revisit saved bilingual SEO content briefs, and provision metered REST API v1 keys for Nepali newsrooms, agencies, and e-commerce stores.
+                {isNe
+                  ? 'नेपाली किबोर्ड वाचलिस्ट, सुरक्षित द्विभाषी सामग्री ब्रिफ र REST API v1 की व्यवस्थापन गर्नुहोस्।'
+                  : 'Manage tracked Nepal keywords, revisit saved bilingual SEO content briefs, and provision metered REST API v1 keys for Nepali newsrooms, agencies, and e-commerce stores.'}
               </p>
             </div>
 

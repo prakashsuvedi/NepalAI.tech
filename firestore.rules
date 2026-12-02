@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helper Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function hasAcademyParent(userId) {
+      return exists(/databases/$(database)/documents/academyUsers/$(userId))
+        && get(/databases/$(database)/documents/academyUsers/$(userId)).data.userId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidLearnerProfile(data, pathUid) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'roleTrack',
+          'activeCourseId',
+          'totalXp',
+          'showInCohort',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'roleTrack',
+          'activeCourseId',
+          'totalXp',
+          'showInCohort',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.userId == pathUid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.roleTrack is string && data.roleTrack.size() >= 1 && data.roleTrack.size() <= 100
+        && isValidId(data.activeCourseId) && data.activeCourseId.size() <= 64
+        && data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 100000
+        && data.showInCohort is bool
+        && data.enrolledAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnrollment(data, pathUid, pathCourseId) {
+      return data.keys().hasAll([
+          'courseId',
+          'userId',
+          'levelId',
+          'courseTitle',
+          'status',
+          'completedLessons',
+          'quizScores',
+          'projectNotes',
+          'progressPercent',
+          'xpPoints',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'courseId',
+          'userId',
+          'levelId',
+          'courseTitle',
+          'status',
+          'completedLessons',
+          'quizScores',
+          'projectNotes',
+          'progressPercent',
+          'xpPoints',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.userId == pathUid
+        && data.courseId == pathCourseId
+        && isValidId(data.courseId) && data.courseId.size() <= 64
+        && data.levelId is string && data.levelId in ['beginner', 'intermediate', 'advanced', 'all']
+        && data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140
+        && data.status is string && data.status in ['enrolled', 'completed']
+        && data.completedLessons is list
+        && data.completedLessons.size() <= 24
+        && (data.completedLessons.size() == 0 ? true : (data.completedLessons[0] is string && data.completedLessons[0].size() <= 80))
+        && data.quizScores is map && data.quizScores.size() <= 24
+        && data.projectNotes is map && data.projectNotes.size() <= 24
+        && data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 50000
+        && data.enrolledAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data, pathUid, pathCertId) {
+      return data.keys().hasAll([
+          'certificateId',
+          'userId',
+          'courseId',
+          'courseTitle',
+          'recipientName',
+          'examScore',
+          'totalModules',
+          'issuedAt'
+        ])
+        && data.keys().hasOnly([
+          'certificateId',
+          'userId',
+          'courseId',
+          'courseTitle',
+          'recipientName',
+          'examScore',
+          'totalModules',
+          'issuedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.userId == pathUid
+        && data.certificateId == pathCertId
+        && isValidId(data.certificateId) && data.certificateId.size() >= 4 && data.certificateId.size() <= 64
+        && isValidId(data.courseId) && data.courseId.size() <= 64
+        && data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && data.examScore is int && data.examScore >= 80 && data.examScore <= 100
+        && data.totalModules is int && data.totalModules >= 1 && data.totalModules <= 24
+        && data.issuedAt is timestamp;
+    }
+
+    function isValidCohortEntry(data, pathMemberId) {
+      return data.keys().hasAll([
+          'memberId',
+          'displayName',
+          'roleTrack',
+          'completedCount',
+          'totalChapters',
+          'xpPoints',
+          'certified',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'memberId',
+          'displayName',
+          'roleTrack',
+          'completedCount',
+          'totalChapters',
+          'xpPoints',
+          'certified',
+          'enrolledAt',
+          'updatedAt'
+        ])
+        && data.memberId == request.auth.uid
+        && data.memberId == pathMemberId
+        && isValidId(data.memberId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.roleTrack is string && data.roleTrack.size() >= 1 && data.roleTrack.size() <= 100
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 24
+        && data.totalChapters is int && data.totalChapters >= 1 && data.totalChapters <= 24
+        && data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 100000
+        && data.certified is bool
+        && data.enrolledAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Rules
+    // -------------------------------------------------------------------------
+
+    // Connection validation probe (signed-in get only)
+    match /test/{docId} {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // Strictly private LMS root learner profile
+    match /academyUsers/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLearnerProfile(incoming(), userId)
+        && incoming().enrolledAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLearnerProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().enrolledAt == existing().enrolledAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'roleTrack',
+          'activeCourseId',
+          'totalXp',
+          'showInCohort',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Subcollection: Private Course Enrollments & Lesson Progress
+      match /enrollments/{courseId} {
+        allow get: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidEnrollment(incoming(), userId, courseId)
+          && incoming().enrolledAt == request.time
+          && incoming().updatedAt == request.time
+          && hasAcademyParent(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidEnrollment(incoming(), userId, courseId)
+          && existing().status != 'completed'
+          && incoming().userId == existing().userId
+          && incoming().courseId == existing().courseId
+          && incoming().enrolledAt == existing().enrolledAt
+          && incoming().updatedAt == request.time
+          && hasAcademyParent(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseTitle',
+            'levelId',
+            'status',
+            'completedLessons',
+            'quizScores',
+            'projectNotes',
+            'progressPercent',
+            'xpPoints',
+            'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      // Subcollection: Immutable Private Earned Certificates
+      match /certificates/{certificateId} {
+        allow get: if isValidId(userId) && isValidId(certificateId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(certificateId)
+          && isOwner(userId)
+          && isValidCertificate(incoming(), userId, certificateId)
+          && incoming().issuedAt == request.time
+          && hasAcademyParent(userId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Opt-in privacy-sanitized cohort ledger (authenticated Academy users only, zero PII)
+    match /academyCohort/{memberId} {
+      allow get: if isValidId(memberId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.xpPoints >= 0;
+
+      allow create: if isValidId(memberId)
+        && isVerifiedUser()
+        && memberId == request.auth.uid
+        && isValidCohortEntry(incoming(), memberId)
+        && incoming().enrolledAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(memberId)
+        && isVerifiedUser()
+        && memberId == request.auth.uid
+        && isValidCohortEntry(incoming(), memberId)
+        && incoming().memberId == existing().memberId
+        && incoming().enrolledAt == existing().enrolledAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'roleTrack',
+          'completedCount',
+          'totalChapters',
+          'xpPoints',
+          'certified',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(memberId)
+        && isVerifiedUser()
+        && memberId == request.auth.uid;
+    }
+  }
+}

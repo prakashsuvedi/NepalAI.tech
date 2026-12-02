@@ -1,13 +1,15 @@
 import React from 'react';
 import {
   Cpu,
-  CreditCard,
+  GraduationCap,
   Lock,
   Server,
   ArrowUpRight,
   CalendarCheck,
+  ShieldCheck,
 } from 'lucide-react';
 import { ThemeMode, Language } from '../types';
+import { CollapsibleSection } from './ui/CollapsibleSection';
 
 interface AboutSectionProps {
   theme: ThemeMode;
@@ -26,90 +28,72 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   const pillars = [
     {
       num: '01',
-      icon: Lock,
-      title: isNepali ? 'आ.व. २०८१/८२ कर र IRD इन्जिन' : 'IRD FY 2081/82 Tax Engine',
+      icon: GraduationCap,
+      title: isNepali ? 'नेपाली भाषामा क्रमिक एआई सिकाइ' : 'Structured Nepali AI Academy',
       desc: isNepali
-        ? 'एकल/दम्पती स्ल्याब, १% SSF छुट, र सफ्टवेयर निर्यात दफा ९५क (५% / १% अन्तिम TDS) गणना।'
-        : 'Single/married slabs, 1% SSF exemptions, NEPSE CGT, and Section 95Ka (5% / 1% IT export TDS) slips.',
-      metric: 'Finance Act 81/82',
+        ? 'आधारभूत प्रम्प्टदेखि एजेन्ट, अटोमेसन र आफ्नै कम्प्युटरमा AI चलाउने १२ अध्याय।'
+        : '12 progressive modules covering prompts, tokens, agents, automation, and local LLMs.',
     },
     {
       num: '02',
       icon: Server,
-      title: isNepali ? 'राष्ट्र बैंक विनिमय र $५०० अडिट' : 'NRB Forex & $500 Card Audit',
+      title: isNepali ? 'डलर कार्ड बिनाको एपीआई र मोडल' : 'Card-Free & Open AI Models',
       desc: isNepali
-        ? 'आधिकारिक राष्ट्र बैंक विनिमय दर, ३% बैंक स्प्रेड, २% DST र वार्षिक $५०० डलर कार्ड कोटा हिसाब।'
-        : 'Live NRB exchange feeds paired with 3% bank spread, 2% DST, and $500 prepaid dollar card tracking.',
-      metric: 'NRB Dir. 12/2080',
+        ? 'Gemini Free, OpenRouter :free, Groq र अफलाइन Ollama चलाउने व्यावहारिक गाइड।'
+        : 'Practical guides for Gemini free tier, OpenRouter :free, Groq, and local Ollama.',
     },
     {
       num: '03',
-      icon: CreditCard,
-      title: isNepali ? 'ईसेवा, खल्ती र ह्वाट्सएप ब्रिज' : 'eSewa, Khalti & WhatsApp Bridge',
+      icon: Cpu,
+      title: isNepali ? 'देवनागरी OCR र आवाज प्रविधि' : 'Devanagari OCR & Voice AI',
       desc: isNepali
-        ? 'नेपाली रुपैयाँमा सिधै बिलिङ, अनलाइन पसल अर्डर र ह्वाट्सएप बिजनेस वेबहुक अलर्ट रिले।'
-        : 'Direct NPR settlement via eSewa, Khalti & FonePay QR plus real-time WhatsApp Business webhook alerts.',
-      metric: 'EMVCo QR · NPR',
+        ? 'नेपाली कागजात, खाता, बिल र बोलीलाई सफा डिजिटल रूप दिने स्थानीय उपकरण।'
+        : 'Purpose-built Devanagari document extraction, transcription, and bilingual workflows.',
     },
     {
       num: '04',
-      icon: Cpu,
-      title: isNepali ? 'देवनागरी र रोमन नेपाली एआई' : 'Devanagari & Romanized AI',
+      icon: Lock,
+      title: isNepali ? 'निजी डेटा सुरक्षा र नियन्त्रण' : 'Isolated User Privacy',
       desc: isNepali
-        ? 'नागरिकता, लालपुर्जा, हस्तलिखित बिल स्क्यान (OCR), प्रीति कन्भर्टर र ४ क्षेत्रीय नेपाली स्वर।'
-        : 'Nagarikta, Lalpurja & handwritten Khata OCR, Preeti converter, and 4 regional Nepali voice cadences.',
-      metric: 'NLP · OCR · TTS',
+        ? 'प्रत्येक प्रयोगकर्ताको सिकाइ प्रगति, नोट र प्रमाणपत्र निजी खातामा मात्र सीमित।'
+        : 'Per-user Firebase data isolation for private notes, progress, and certificates.',
     },
   ];
 
   return (
     <section
       id="about"
-      className={`py-12 sm:py-16 md:py-20 border-t transition-colors duration-300 ${
-        isDark ? 'border-slate-800/80 bg-[#060911]' : 'border-slate-200/90 bg-[#FAF9F6]'
+      className={`py-14 sm:py-20 border-t transition-colors duration-200 ${
+        isDark ? 'border-white/[0.08] bg-[#0B0E14]' : 'border-stone-200/90 bg-[#FAF9F6]'
       }`}
       aria-labelledby="about-heading"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Left-Aligned Editorial Header + Single Enterprise Action */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 mb-8 border-b border-slate-200 dark:border-slate-800">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-bold tracking-[0.16em] uppercase mb-2">
-              <span className="text-rose-700 dark:text-rose-400">04</span>
-              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">/</span>
-              <span className="text-cyan-700 dark:text-cyan-400">
-                {isNepali ? 'सार्वभौम इन्जिनियरिङ प्रमाण' : 'SOVEREIGN ARCHITECTURE'}
-              </span>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 mb-6 border-b border-stone-200 dark:border-white/[0.08]">
+          <div className="max-w-xl">
+            <div className="text-xs font-medium text-sky-700 dark:text-sky-400 mb-1.5">
+              {isNepali ? 'नेपालएआई निर्माण र नेतृत्व' : 'ARCHITECTURE & LEADERSHIP'}
             </div>
 
             <h2
               id="about-heading"
-              className={`text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight font-display ${
+              className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              {isNepali ? (
-                <>नेपालको नियम र भाषाका लागि निर्मित</>
-              ) : (
-                <>
-                  Built for Nepal’s{' '}
-                  <span className="font-serif-editorial italic font-normal text-rose-700 dark:text-rose-400">
-                    Regulatory
-                  </span>{' '}
-                  &amp; Linguistic Reality
-                </>
-              )}
+              {isNepali
+                ? 'नेपालको भाषा र आवश्यकताका लागि निर्मित'
+                : 'Built for Nepal’s Language & Practical Needs'}
             </h2>
 
             <p
-              className={`mt-2.5 text-sm sm:text-base leading-relaxed max-w-xl ${
-                isDark ? 'text-slate-300' : 'text-slate-600'
+              className={`mt-2 text-sm leading-relaxed ${
+                isDark ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
               {isNepali
-                ? 'सामान्य टेम्प्लेट होइन — आन्तरिक राजस्व विभाग, नेपाल राष्ट्र बैंक र स्थानीय भुक्तानी मापदण्ड अनुसार प्रमाणित प्रविधि।'
-                : 'Zero generic wrappers — grounded in Nepal statutory tax slabs, official central bank telemetry, and local payment infrastructure.'}
+                ? 'सरल नेपाली सिकाइ, देवनागरी प्रविधि र संस्थागत एआई इन्जिनियरिङ एउटै मञ्चमा।'
+                : 'Combining accessible Nepali AI education, Devanagari tools, and enterprise engineering.'}
             </p>
           </div>
 
@@ -119,79 +103,59 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               onClick={() =>
                 onOpenConsultation(
                   isNepali
-                    ? 'सार्वभौम संस्थागत एआई परामर्श'
-                    : 'Sovereign Enterprise AI Architecture Sprint'
+                    ? 'संस्थागत एआई परामर्श'
+                    : 'Enterprise AI Architecture Advisory'
                 )
               }
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 px-5 py-3 text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[44px] whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
             >
               <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isNepali ? 'संस्थागत परामर्श बुक गर्नुहोस्' : 'Schedule Discovery Sprint'}</span>
+              <span>{isNepali ? 'परामर्श बुक गर्नुहोस्' : 'Book Consultation'}</span>
             </button>
           </div>
         </div>
 
-        {/* 4 Concrete Sovereign Proof Columns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
-          {pillars.map((pillar) => {
-            const Icon = pillar.icon;
-            return (
-              <div
-                key={pillar.num}
-                className={`p-5 sm:p-6 rounded-2xl border flex flex-col justify-between transition-colors ${
-                  isDark
-                    ? 'border-slate-800 bg-[#0B1220] hover:border-cyan-500/50'
-                    : 'border-slate-200/90 bg-white hover:border-cyan-600/60'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div
-                      className={`p-2 rounded-xl border ${
-                        isDark
-                          ? 'border-slate-700 bg-white/[0.04] text-cyan-300'
-                          : 'border-slate-200 bg-[#FAF9F6] text-cyan-800'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400 tabular-nums">
-                      {pillar.num}
-                    </span>
+        <CollapsibleSection
+          isDark={isDark}
+          defaultOpen={false}
+          icon={<ShieldCheck className="h-4 w-4 text-sky-700 dark:text-sky-400" />}
+          title={isNepali ? 'मुख्य प्रविधि र सिकाइ आधारहरू' : 'Core Architecture & Learning Pillars'}
+          meta={isNepali ? '४ आधार · हेर्न क्लिक गर्नुहोस्' : '4 Pillars'}
+          className="mb-6"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {pillars.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div
+                  key={pillar.num}
+                  className={`p-4 rounded-xl border flex flex-col justify-between transition-colors ${
+                    isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200/90 bg-white'
+                  }`}
+                >
+                  <div>
+                    <Icon className="h-4 w-4 text-sky-700 dark:text-sky-400 mb-3" aria-hidden="true" />
+                    <h3 className={`text-sm font-bold font-display mb-1.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      {pillar.title}
+                    </h3>
+                    <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {pillar.desc}
+                    </p>
                   </div>
-
-                  <h3
-                    className={`text-base font-bold font-display mb-2 ${
-                      isDark ? 'text-white' : 'text-slate-950'
-                    }`}
-                  >
-                    {pillar.title}
-                  </h3>
-
-                  <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                    {pillar.desc}
-                  </p>
                 </div>
+              );
+            })}
+          </div>
+        </CollapsibleSection>
 
-                <div className="mt-5 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-[11px] font-mono font-semibold text-cyan-700 dark:text-cyan-400">
-                  {pillar.metric}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Crisp Editorial Provenance Band */}
         <div
-          className={`rounded-2xl border p-5 sm:p-6 transition-colors ${
-            isDark
-              ? 'border-slate-800 bg-[#0B1220]'
-              : 'border-slate-200/90 bg-white'
+          className={`rounded-2xl border p-6 transition-colors ${
+            isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200/90 bg-white'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-400">
+              <div className="text-xs font-medium text-sky-700 dark:text-sky-400">
                 {isNepali ? 'इन्जिनियरिङ र नेतृत्व' : 'Engineering & Leadership'}
               </div>
               <div className={`text-sm sm:text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -201,8 +165,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               </div>
               <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 {isNepali
-                  ? 'काठमाडौं, नेपाल · साइबर सुरक्षा र स्थानीय एआई इन्जिनियरिङ'
-                  : 'Kathmandu, Nepal · Cybersecurity & Sovereign AI Engineering'}
+                  ? 'काठमाडौं, नेपाल · साइबर सुरक्षा र एआई इन्जिनियरिङ'
+                  : 'Kathmandu, Nepal · Cybersecurity & AI Engineering'}
               </div>
             </div>
 
@@ -211,33 +175,32 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 href="https://prakashsuvedi.com.np"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
                   isDark
-                    ? 'border-slate-700 bg-white/[0.04] text-slate-100 hover:text-white hover:border-cyan-400'
-                    : 'border-slate-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-cyan-600'
+                    ? 'border-white/12 bg-white/[0.04] text-slate-100 hover:border-white/30'
+                    : 'border-stone-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-stone-400'
                 }`}
               >
                 <span>prakashsuvedi.com.np</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
               </a>
 
               <a
                 href="https://scamspike.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
                   isDark
-                    ? 'border-slate-700 bg-white/[0.04] text-slate-100 hover:text-white hover:border-cyan-400'
-                    : 'border-slate-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-cyan-600'
+                    ? 'border-white/12 bg-white/[0.04] text-slate-100 hover:border-white/30'
+                    : 'border-stone-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-stone-400'
                 }`}
               >
                 <span>scamspike.com</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );

@@ -22,6 +22,11 @@ export interface KhataLedgerRecord {
   paidNpr: number;
   dueNpr: number;
   splitCount?: number;
+  partyPanNumber?: string;
+  isVatBill?: boolean;
+  vatAmountNpr?: number;
+  vatAuditNote?: string;
+  engineMode?: string;
   confidenceNote: string;
   rawSummaryText?: string;
   updatedAt: string;
@@ -94,6 +99,67 @@ export function normalizeNepaliDigits(input: string): string {
   return String(input || '').replace(/[०-९]/g, (ch) => DEVANAGARI_DIGITS[ch] ?? ch);
 }
 
+export interface KhataVatAuditResult {
+  panDigits: string;
+  panProvided: boolean;
+  panValid: boolean;
+  vatAmountNpr: number;
+  taxableAmountNpr: number;
+  requiresPanFlag: boolean;
+  auditStatus: 'ok' | 'warning';
+  vatAuditNote: string;
+}
+
+export function auditKhataVatCompliance(
+  record: Pick<KhataLedgerRecord, 'totalNpr' | 'partyPanNumber' | 'isVatBill'>,
+  language: 'en' | 'ne' | string = 'en'
+): KhataVatAuditResult {
+  const isNe = language === 'ne';
+  const total = Math.max(0, Math.round(Number(record.totalNpr) || 0));
+  const panDigits = normalizeNepaliDigits(record.partyPanNumber || '').replace(/\D/g, '').slice(0, 9);
+  const panProvided = panDigits.length > 0;
+  const panValid = /^\d{9}$/.test(panDigits);
+  const isVat = Boolean(record.isVatBill);
+
+  const vatAmountNpr = isVat && total > 0 ? Math.round(total - total / 1.13) : 0;
+  const taxableAmountNpr = Math.max(0, total - vatAmountNpr);
+  const requiresPanFlag = (total >= 5000 || isVat) && !panValid;
+
+  let vatAuditNote = '';
+  if (isVat && !panValid) {
+    vatAuditNote = isNe
+      ? '१३% भ्याट बिलको लागि विक्रेताको ९-अंकको PAN/VAT नम्बर अनिवार्य राख्नुहोस् (IRD नियम)।'
+      : 'IRD Rule: A valid 9-digit Seller PAN/VAT number is mandatory to claim input tax credit on 13% VAT bills.';
+  } else if (total >= 5000 && !panValid) {
+    vatAuditNote = isNe
+      ? 'रु. ५,००० वा सोभन्दा बढीको व्यवसायिक खर्चमा प्यान (PAN) बिल नराखे IRD लेखापरीक्षणमा अमान्य हुन सक्छ।'
+      : 'IRD Audit Alert: Business expenses >= NPR 5,000 without a 9-digit Party PAN risk disallowance during tax filing.';
+  } else if (isVat && panValid) {
+    vatAuditNote = isNe
+      ? `PAN ${panDigits} प्रमाणित · करयोग्य रू ${taxableAmountNpr.toLocaleString('en-IN')} + १३% भ्याट रू ${vatAmountNpr.toLocaleString('en-IN')}`
+      : `PAN ${panDigits} attached · Taxable NPR ${taxableAmountNpr.toLocaleString('en-IN')} + 13% VAT NPR ${vatAmountNpr.toLocaleString('en-IN')}`;
+  } else if (panValid) {
+    vatAuditNote = isNe
+      ? `पार्टी PAN ${panDigits} संलग्न छ (IRD खरिद खाता तैयार)`
+      : `Party PAN ${panDigits} verified (IRD Purchase Ledger ready)`;
+  } else {
+    vatAuditNote = isNe
+      ? 'रु. ५,००० मुनिको खुद्रा हिसाब — नियमित खातामा सुरक्षित।'
+      : 'Retail bill under NPR 5,000 threshold — ready for daily ledger.';
+  }
+
+  return {
+    panDigits,
+    panProvided,
+    panValid,
+    vatAmountNpr,
+    taxableAmountNpr,
+    requiresPanFlag,
+    auditStatus: requiresPanFlag ? 'warning' : 'ok',
+    vatAuditNote,
+  };
+}
+
 export function reconcileKhataLedger(record: KhataLedgerRecord): KhataLedgerRecord {
   const sanitizedItems = (record.items || [])
     .filter((item) => item.name.trim().length > 0 || item.amountNpr > 0)
@@ -116,6 +182,12 @@ export function reconcileKhataLedger(record: KhataLedgerRecord): KhataLedgerReco
 
   const paidNpr = Math.max(0, Math.round(Number(record.paidNpr) || 0));
   const dueNpr = Math.max(0, computedTotal - paidNpr);
+  const cleanPan = normalizeNepaliDigits(record.partyPanNumber || '').replace(/\D/g, '').slice(0, 9);
+  const isNeHint = /[\u0900-\u097F]/.test(record.confidenceNote || record.shopOrPartyName || '');
+  const audit = auditKhataVatCompliance(
+    { totalNpr: computedTotal, partyPanNumber: cleanPan, isVatBill: record.isVatBill },
+    isNeHint ? 'ne' : 'en'
+  );
 
   return {
     ...record,
@@ -123,6 +195,10 @@ export function reconcileKhataLedger(record: KhataLedgerRecord): KhataLedgerReco
     totalNpr: computedTotal,
     paidNpr,
     dueNpr,
+    partyPanNumber: cleanPan,
+    isVatBill: Boolean(record.isVatBill),
+    vatAmountNpr: audit.vatAmountNpr,
+    vatAuditNote: audit.vatAuditNote,
     entryType:
       dueNpr > 0
         ? 'udharo_due'
@@ -147,6 +223,10 @@ export function parseHandwrittenKhataText(
   const phoneMatch = normalized.match(/\b(9[678]\d{8})\b/);
   const phone = phoneMatch ? phoneMatch[1] : '';
 
+  const panMatch = normalized.match(/(?:PAN|VAT|TPIN|प्यान|भ्याट)\s*(?:No\.?|नं\.?|#)?\s*[:\-]?\s*(\d{9})\b/i);
+  const partyPanNumber = panMatch ? panMatch[1] : '';
+  const isVatBill = /\b(?:VAT|13%\s*VAT|TAX\s*INVOICE)\b|भ्याट|कर\s*बिजक/i.test(normalized);
+
   const bsDateMatch = normalized.match(/(20\d{2}[\/\-.]\d{1,2}[\/\-.]\d{1,2})/);
   const billDateBs = bsDateMatch ? bsDateMatch[1] : getCurrentBikramSambatDate().formattedBs;
 
@@ -169,7 +249,7 @@ export function parseHandwrittenKhataText(
     const cleanLine = line.replace(/^[\d]+\s*[\.\)]\s*/, '').trim();
 
     // Skip metadata lines
-    if (/^(ग्राहक|पसल|नाम|विवरण|मिति|फोन|Customer|Shop|Party|Name|Date|Phone)\s*[:\-]/i.test(cleanLine)) {
+    if (/^(ग्राहक|पसल|नाम|विवरण|मिति|फोन|प्यान|भ्याट|Customer|Shop|Party|Name|Date|Phone|PAN|VAT)\s*(?:No\.?|नं\.?)?\s*[:\-]/i.test(cleanLine)) {
       return;
     }
 
@@ -225,6 +305,9 @@ export function parseHandwrittenKhataText(
     paidNpr: explicitPaid,
     dueNpr: 0,
     splitCount: ledgerMode === 'roommate_split' ? 3 : 1,
+    partyPanNumber,
+    isVatBill,
+    engineMode: 'sovereign_khata_parser',
     confidenceNote: isNe
       ? 'नेपाली/अंग्रेजी बिल विवरणबाट स्वचालित हिसाब तयार गरियो'
       : 'Parsed & reconciled directly into clean NPR ledger items',
@@ -272,19 +355,38 @@ export function buildKhataWhatsAppReminder(params: {
 }
 
 export function exportKhataCsv(records: KhataLedgerRecord[]): string {
-  const header = ['Date (BS)', 'Party / Shop', 'Phone', 'Item', 'Qty', 'Item Amount (NPR)', 'Total Bill (NPR)', 'Paid (NPR)', 'Balance Due (NPR)'];
+  const header = [
+    'Date (BS)',
+    'Party / Shop',
+    'Phone',
+    'Party PAN',
+    'Item',
+    'Qty',
+    'Item Amount (NPR)',
+    'Total Bill (NPR)',
+    'VAT 13% (NPR)',
+    'Paid (NPR)',
+    'Balance Due (NPR)',
+  ];
   const rows: string[][] = [header];
 
   records.forEach((rec) => {
+    const cleanVat = rec.isVatBill
+      ? rec.vatAmountNpr ?? Math.round(rec.totalNpr - rec.totalNpr / 1.13)
+      : 0;
+    const panVal = rec.partyPanNumber?.trim() || '-';
+
     if (rec.items.length === 0) {
       rows.push([
         rec.billDateBs,
         rec.shopOrPartyName,
         rec.phone || '-',
+        panVal,
         'Summary Entry',
         '1',
         String(rec.totalNpr),
         String(rec.totalNpr),
+        String(cleanVat),
         String(rec.paidNpr),
         String(rec.dueNpr),
       ]);
@@ -294,10 +396,12 @@ export function exportKhataCsv(records: KhataLedgerRecord[]): string {
           idx === 0 ? rec.billDateBs : '',
           idx === 0 ? rec.shopOrPartyName : '',
           idx === 0 ? rec.phone || '-' : '',
+          idx === 0 ? panVal : '',
           item.name,
           item.qty,
           String(item.amountNpr),
           idx === 0 ? String(rec.totalNpr) : '',
+          idx === 0 ? String(cleanVat) : '',
           idx === 0 ? String(rec.paidNpr) : '',
           idx === 0 ? String(rec.dueNpr) : '',
         ]);

@@ -7,6 +7,7 @@
 
 import { InquiryLead, LeadStatus } from '../types';
 import { auth } from '../lib/firebase';
+import { apiFetch } from '../utils/apiClient';
 
 export interface StudioConnectionStatus {
   connected: boolean;
@@ -61,7 +62,7 @@ export async function fetchStudioAdminConnection(): Promise<StudioConnectionStat
   const startTime = Date.now();
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio-connection', { headers });
+    const res = await apiFetch('/api/admin/studio-connection', { headers });
     const latencyMs = Date.now() - startTime;
 
     if (res.ok) {
@@ -111,7 +112,7 @@ export async function syncLeadsWithStudioAdmin(
 ): Promise<StudioSyncResult> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio-sync', {
+    const res = await apiFetch('/api/admin/studio-sync', {
       method: 'POST',
       headers: {
         ...headers,
@@ -154,7 +155,7 @@ export async function updateLeadStatusRealtime(
 ): Promise<{ success: boolean; lead?: InquiryLead; error?: string }> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch(`/api/admin/leads/${encodeURIComponent(leadId)}`, {
+    const res = await apiFetch(`/api/admin/leads/${encodeURIComponent(leadId)}`, {
       method: 'PATCH',
       headers: {
         ...headers,
@@ -171,7 +172,7 @@ export async function updateLeadStatusRealtime(
     if (res.ok) {
       const data = await res.json();
 
-      fetch('/api/admin/studio-sync', {
+      apiFetch('/api/admin/studio-sync', {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -200,7 +201,7 @@ export async function updateLeadStatusRealtime(
 export async function fetchCurrentLeads(): Promise<InquiryLead[]> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/leads', { headers });
+    const res = await apiFetch('/api/admin/leads', { headers });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.leads)) {
@@ -300,7 +301,7 @@ export interface StorageR2Diagnostic {
 export async function fetchStudioUsers(): Promise<StudioUsersResponse> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio/users', { headers });
+    const res = await apiFetch('/api/admin/studio/users', { headers });
     if (res.ok) {
       return await res.json();
     }
@@ -326,7 +327,7 @@ export async function updateStudioUser(
 ): Promise<{ success: boolean; message: string; user?: StudioUser }> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch(`/api/admin/studio/user/${encodeURIComponent(userId)}/update`, {
+    const res = await apiFetch(`/api/admin/studio/user/${encodeURIComponent(userId)}/update`, {
       method: 'POST',
       headers: {
         ...headers,
@@ -349,7 +350,7 @@ export async function updateStudioUser(
 export async function fetchDailyResetAudit(): Promise<any> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio/daily-reset-audit', { headers });
+    const res = await apiFetch('/api/admin/studio/daily-reset-audit', { headers });
     if (res.ok) return await res.json();
   } catch {}
   return {
@@ -363,7 +364,7 @@ export async function fetchDailyResetAudit(): Promise<any> {
 export async function fetchStudioSuiteVerification(): Promise<StudioSuiteVerification> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio/verify-studio-suite', { headers });
+    const res = await apiFetch('/api/admin/studio/verify-studio-suite', { headers });
     if (res.ok) return await res.json();
   } catch {}
   return {
@@ -377,7 +378,7 @@ export async function fetchStudioSuiteVerification(): Promise<StudioSuiteVerific
 export async function fetchPostgresVerification(): Promise<PostgresVerification> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/admin/studio/postgres/verify', { headers });
+    const res = await apiFetch('/api/admin/studio/postgres/verify', { headers });
     if (res.ok) return await res.json();
   } catch {}
   return {
@@ -393,12 +394,12 @@ export async function fetchPostgresVerification(): Promise<PostgresVerification>
 export async function fetchStudioDiagnostics(): Promise<StudioDiagnostics> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/diagnostic', { headers });
+    const res = await apiFetch('/api/diagnostic', { headers });
     if (res.ok) return await res.json();
   } catch {
     try {
       const headers = await getAuthHeaders();
-      const fallback = await fetch('/api/admin/studio/diagnostic', { headers });
+      const fallback = await apiFetch('/api/admin/studio/diagnostic', { headers });
       if (fallback.ok) return await fallback.json();
     } catch {}
   }
@@ -415,12 +416,12 @@ export async function fetchStudioDiagnostics(): Promise<StudioDiagnostics> {
 export async function fetchAiCredentialsDiagnostic(): Promise<AiCredentialsDiagnostic> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/diagnostic/ai-credentials', { headers });
+    const res = await apiFetch('/api/diagnostic/ai-credentials', { headers });
     if (res.ok) return await res.json();
   } catch {
     try {
       const headers = await getAuthHeaders();
-      const fallback = await fetch('/api/admin/studio/diagnostic/ai-credentials', { headers });
+      const fallback = await apiFetch('/api/admin/studio/diagnostic/ai-credentials', { headers });
       if (fallback.ok) return await fallback.json();
     } catch {}
   }
@@ -436,12 +437,12 @@ export async function fetchAiCredentialsDiagnostic(): Promise<AiCredentialsDiagn
 export async function fetchStorageR2Diagnostic(): Promise<StorageR2Diagnostic> {
   try {
     const headers = await getAuthHeaders();
-    const res = await fetch('/api/diagnostic/storage/r2', { headers });
+    const res = await apiFetch('/api/diagnostic/storage/r2', { headers });
     if (res.ok) return await res.json();
   } catch {
     try {
       const headers = await getAuthHeaders();
-      const fallback = await fetch('/api/admin/studio/diagnostic/storage/r2', { headers });
+      const fallback = await apiFetch('/api/admin/studio/diagnostic/storage/r2', { headers });
       if (fallback.ok) return await fallback.json();
     } catch {}
   }

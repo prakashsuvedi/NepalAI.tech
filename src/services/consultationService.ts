@@ -10,6 +10,8 @@
  *   DOM, or client network payloads, preventing scraping and credential leakage.
  */
 
+import { apiFetch } from '../utils/apiClient';
+
 export interface ConsultationSubmissionData {
   fullName: string;
   email: string;
@@ -57,7 +59,7 @@ export async function submitConsultationRequest(
   };
 
   try {
-    const response = await fetch('/api/consultation/submit', {
+    const response = await apiFetch('/api/consultation/submit', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -79,7 +81,7 @@ export async function submitConsultationRequest(
 
     // Try secondary alias endpoint if 404
     if (response.status === 404) {
-      const fallbackResponse = await fetch('/api/contact', {
+      const fallbackResponse = await apiFetch('/api/contact', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

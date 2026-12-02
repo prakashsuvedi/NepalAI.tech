@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   CONTRACT_SAMPLE_DOCS,
   analyzeContractRiskFallback,
+  buildSafeContractAddendum,
 } from '../utils/contractRiskEngine';
 import { resolveToolFromUrl, buildWebApplicationJsonLd } from '../utils/toolSeo';
 
@@ -20,6 +21,7 @@ assert.ok(tamasukReport.redFlags.some((f) => f.id === 'flag_usury_interest'));
 assert.ok(tamasukReport.redFlags.some((f) => f.id === 'flag_forfeit_seize'));
 assert.ok(tamasukReport.missingProtections.length >= 2);
 assert.ok(tamasukReport.questionsToAsk.length >= 2);
+assert.ok(tamasukReport.safeAddendumDraft && tamasukReport.safeAddendumDraft.includes('ADDENDUM'));
 
 // 2. House rent deed unfair deposit forfeiture & 3-day eviction check
 const rentReport = analyzeContractRiskFallback({
@@ -31,6 +33,10 @@ assert.equal(rentReport.docType, 'rent_agreement');
 assert.equal(rentReport.riskLevel, 'high');
 assert.ok(rentReport.redFlags.some((f) => f.id === 'flag_privacy_eviction'));
 assert.ok(rentReport.redFlags.some((f) => f.id === 'flag_rent_hike'));
+assert.ok(rentReport.safeAddendumDraft && rentReport.safeAddendumDraft.includes('३५ दिन'));
+const customAddendum = buildSafeContractAddendum(rentReport, 'en');
+assert.ok(customAddendum.includes('CONTRACT PROTECTIVE ADDENDUM'));
+assert.ok(customAddendum.includes('३५ दिन'));
 
 // 3. Job offer bond & overtime check
 const jobReport = analyzeContractRiskFallback({

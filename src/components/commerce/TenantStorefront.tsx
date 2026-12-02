@@ -21,6 +21,7 @@ import {
 import { ThemeMode, Language } from '../../types';
 import { CommerceProduct, CommerceCategory, CommerceOrder } from './CommercePortal';
 import { TaxInvoiceModal } from './TaxInvoiceModal';
+import { apiFetch, resolveApiUrl } from '../../utils/apiClient';
 
 export interface TenantStorefrontProps {
   theme: ThemeMode;
@@ -68,8 +69,8 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
     location: 'Ward No. 3, Lalitpur & Kathmandu Valley',
     phone: '+977-9841234567',
     tagline: 'Direct organic mountain produce, artisan crafts & sovereign technology',
-    bannerUrl: '/api/storage/mock-media?key=banners/storefront-banner.jpg',
-    logoUrl: '/api/storage/mock-media?key=logos/store-logo.jpg',
+    bannerUrl: resolveApiUrl('/api/storage/mock-media?key=banners/storefront-banner.jpg'),
+    logoUrl: resolveApiUrl('/api/storage/mock-media?key=logos/store-logo.jpg'),
   };
 
   useEffect(() => {
@@ -77,8 +78,8 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
       setLoading(true);
       try {
         const [prodRes, catRes] = await Promise.all([
-          fetch('/api/commerce/products?businessId=biz_default'),
-          fetch('/api/commerce/categories?businessId=biz_default'),
+          apiFetch('/api/commerce/products?businessId=biz_default'),
+          apiFetch('/api/commerce/categories?businessId=biz_default'),
         ]);
 
         if (prodRes.ok) {
@@ -141,7 +142,7 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/commerce/orders', {
+      const res = await apiFetch('/api/commerce/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -228,35 +229,34 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
         </div>
       </nav>
 
-      {/* Hero Storefront Banner */}
-      <div className="relative border-b border-cyan-900/30 overflow-hidden bg-gradient-to-r from-[#0d1527] via-cyan-950/40 to-[#080d1a]">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold tracking-wide uppercase mb-3">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Verified NepalAI Merchant • IRD PAN: {storeProfile.panNumber}</span>
-              </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-                {storeProfile.name}
-              </h1>
-              <p className="mt-2 text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
-                {storeProfile.tagline}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-200">
-                <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-cyan-400" /> {storeProfile.location}</span>
-                <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-cyan-400" /> {storeProfile.phone}</span>
-              </div>
+      {/* Compact Merchant Masthead */}
+      <div className={`border-b ${
+        isDark ? 'border-cyan-950/60 bg-[#0d1527]' : 'border-slate-200 bg-white'
+      }`}>
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className={`flex flex-wrap items-center gap-2 text-xs font-mono mb-1 ${
+              isDark ? 'text-cyan-300' : 'text-cyan-700'
+            }`}>
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>IRD PAN: {storeProfile.panNumber}</span>
+              <span className={isDark ? 'text-slate-600' : 'text-slate-300'}>•</span>
+              <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>{storeProfile.location}</span>
             </div>
+            <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight truncate ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              {storeProfile.name}
+            </h1>
+          </div>
 
-            <div className="rounded-2xl p-4 border border-cyan-500/30 bg-[#0d1527] text-center">
-              <div className="text-xs font-semibold text-slate-300 uppercase tracking-wider">{isNe ? 'भुक्तानी स्वीकार' : 'Accepted Rails'}</div>
-              <div className="mt-2 flex items-center justify-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold text-xs">eSewa</span>
-                <span className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-xs">Khalti</span>
-                <span className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold text-xs">FonePay</span>
-              </div>
-            </div>
+          <div className={`flex items-center gap-2 text-xs font-semibold shrink-0 ${
+            isDark ? 'text-slate-300' : 'text-slate-700'
+          }`}>
+            <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider">
+              {isNe ? 'भुक्तानी:' : 'Rails:'}
+            </span>
+            <span className={`px-2 py-0.5 rounded border ${isDark ? 'border-cyan-500/30 text-cyan-300' : 'border-cyan-300 bg-cyan-50 text-cyan-800'}`}>eSewa</span>
+            <span className={`px-2 py-0.5 rounded border ${isDark ? 'border-sky-500/30 text-sky-300' : 'border-sky-300 bg-sky-50 text-sky-800'}`}>Khalti</span>
+            <span className={`px-2 py-0.5 rounded border ${isDark ? 'border-blue-500/30 text-blue-300' : 'border-blue-300 bg-blue-50 text-blue-800'}`}>FonePay</span>
           </div>
         </div>
       </div>

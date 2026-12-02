@@ -28,6 +28,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useToast } from '../context/ToastContext';
 import { ThemeMode, Language } from '../types';
 import { transliterateRomanToDevanagari } from '../utils/nepaliTextConverter';
+import { safeFetchJson } from '../utils/apiClient';
 
 interface Message {
   id: string;
@@ -50,6 +51,7 @@ interface HamroAIChatModalProps {
   language?: Language;
   onOpenConsultation?: (serviceTitle?: string) => void;
   onOpenStackCalculator?: () => void;
+  initialPrompt?: { id: number; text: string } | null;
 }
 
 type AssistantPersona =
@@ -296,6 +298,7 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
   language = 'en',
   onOpenConsultation,
   onOpenStackCalculator,
+  initialPrompt,
 }) => {
   const isDark = theme === 'dark';
   const { showToast } = useToast();
@@ -325,6 +328,7 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const lastHandledPromptIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -333,6 +337,18 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
       }, 120);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (
+      isOpen &&
+      initialPrompt &&
+      initialPrompt.text.trim() &&
+      lastHandledPromptIdRef.current !== initialPrompt.id
+    ) {
+      lastHandledPromptIdRef.current = initialPrompt.id;
+      handleSendMessage(initialPrompt.text);
+    }
+  }, [isOpen, initialPrompt]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -348,6 +364,51 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isGenerating]);
+
+  const buildSmartOfflineReply = (prompt: string, preferNe: boolean): string => {
+    const q = prompt.toLowerCase();
+    if (q.includes('khata') || q.includes('kirana') || q.includes('vat')) {
+      return preferNe
+        ? 'खाता विश्लेषण योजना:\n१. ग्राहक र सामान सूची अलग गर्नुहोस् (कुल + १३% भ्याट जाँच)।\n२. तिरेको रकम घटाएर बाँकी उधारो निकाल्नुहोस्।\n३. सभ्य ह्वाट्सएप सन्देश: "नमस्ते ज्यू, हजुरको खातामा रू [रकम] बाँकी रहेको जानकारी गराउँदछौँ। eSewa/FonePay बाट भुक्तानी गर्न सक्नुहुन्छ।"\n\nसजिलोको लागि Daily AI Copilots → Khata OCR Scanner खोल्नुहोस्।'
+        : 'Khata & VAT Blueprint:\n1. Separate line items, verify 13% VAT math, and subtract paid amount for net due.\n2. Polite WhatsApp Nudge: "Namaste! Friendly reminder of pending balance NPR [amount]. You can settle via eSewa/FonePay QR. Dhanyabad!"\n\nTip: Open AI Copilots → Khata Scanner to run batch OCR on 10 ledger photos.';
+    }
+    if (q.includes('95ka') || q.includes('tds') || q.includes('remittance') || q.includes('dollar')) {
+      return preferNe
+        ? 'दफा ९५क (५% अन्तिम कर) गाइड:\n• विदेशमा सफ्टवेयर/एआई सेवा निर्यात गरी बैंकमा डलर भित्र्याउँदा बैंकले नै ५% अन्तिम टीडीएस काट्छ।\n• स्वघोषणा पत्र (Self-Declaration) र इन्भ्वाइस सुरक्षित राख्नुहोस्।\n• वास्तविक दर र कर हिसाबको लागि AI Copilots → NRB Forex & 95Ka Tool प्रयोग गर्नुहोस्।'
+        : 'Nepal Section 95Ka (5% Final TDS) Guide:\n1. Commercial banks withhold a flat 5% final TDS when converting inward IT export USD.\n2. Keep signed client contract, monthly invoice, and NRB purpose declaration on file.\n3. Open AI Copilots → NRB Forex & Tax to calculate exact net NPR take-home.';
+    }
+    if (q.includes('$0') || q.includes('zero') || q.includes('dollar card') || q.includes('groq') || q.includes('ollama')) {
+      return preferNe
+        ? '$०/महिना एआई स्ट्याक:\n१. OCR र JSON को लागि Google AI Studio (Gemini Flash — दैनिक १,५०० निःशुल्क कल)।\n२. छिटो च्याटको लागि Groq Cloud (Llama 3.3 70B — निःशुल्क)।\n३. अफलाइन र गोप्य डेटाको लागि Ollama + Llama 3.2 आफ्नै सर्भरमा।\n\nकोड उदाहरण हेर्न AI Hub & News पृष्ठमा जानुहोस्।'
+        : '$0/Month Sovereign AI Stack (No Dollar Card):\n1. Vision/JSON: Google AI Studio Gemini Flash (1,500 req/day free).\n2. Fast Chat: Groq LPU Inference (Llama 3.3 70B, 14,400 req/day free).\n3. Offline Privacy: Ollama (`ollama run llama3.2`) on local laptop/VPS.\n\nVisit AI Hub & News for copy-ready Node.js and cURL snippets.';
+    }
+    if (q.includes('muluki') || q.includes('contract') || q.includes('rental') || q.includes('tamasuk')) {
+      return preferNe
+        ? 'नेपाल सम्झौता/तमसुक जाँच:\n• मुलुकी देवानी संहिता अनुसार १०% भन्दा बढी ब्याज वा ३५ दिनभन्दा कम घर खाली सूचना जोखिमपूर्ण मानिन्छ।\n• पूर्ण जोखिम स्कोर र सुरक्षित अनुसूचीको लागि AI Copilots → Contract Risk AI प्रयोग गर्नुहोस्।'
+        : 'Nepal Contract & Tamasuk Check:\n• Flag any interest clause above 10% simple interest p.a. or eviction notice under 35 days.\n• Open AI Copilots → Contract Risk AI to scan clauses and export a balanced addendum PDF.';
+    }
+    if (q.includes('exam') || q.includes('loksewa') || q.includes('syllabus') || q.includes('study')) {
+      return preferNe
+        ? 'स्मार्ट परीक्षा रणनीति:\n१. विगत ५ वर्षका प्रश्नमा २+ पटक दोहोरिएका च्याप्टर पहिले छान्नुहोस्।\n२. दैनिक ४५ मिनेट गहिरो अध्ययन + १५ मिनेट बिना हेरी अभ्यास गर्नुहोस्।\n३. तपाईं कुन विषयको तयारी गर्दै हुनुहुन्छ लेख्नुहोस्, म तालिका बनाइदिन्छु।'
+        : 'Exam Strategy Blueprint:\n1. List topics appearing in 3+ past papers first — they usually cover 60–70% of marks.\n2. Split daily study into 45-min focus + 15-min closed-book active recall.\n3. Share your subject & exam date here if you want a custom 7-day drill.';
+    }
+    if (q.includes('metformin') || q.includes('rx') || q.includes('lab') || q.includes('medicine') || q.includes('parents')) {
+      return preferNe
+        ? 'औषधि तालिका सारांश:\n• Metformin 500mg (BD): बिहान र राति खानापछि १/१ चक्की।\n• Atorvastatin 10mg (HS): राति सुत्नुअघि १ चक्की।\n• सरल नेपाली आवाज गाइड र प्रिन्ट चार्टको लागि AI Copilots → Lab & Rx Guide खोल्नुहोस्।'
+        : 'Medicine Guide Summary:\n• Metformin 500mg (BD): 1 tablet morning & night after meals.\n• Atorvastatin 10mg (HS): 1 tablet at bedtime.\n• Open AI Copilots → Lab & Rx Guide for spoken Nepali parent audio and printable charts.';
+    }
+    if (q.includes('tiktok') || q.includes('reels') || q.includes('hook') || q.includes('script')) {
+      return preferNe
+        ? '३-सेकेन्ड नेपाली टिकटक/रिल्स हुक:\n१. समस्या: "के दिनहुँ बत्ती जाँदा पढाइ वा काम रोकिएको छ?"\n२. समाधान: "अब मात्र रू १,९९९ मा १२ घण्टा ब्याट्री ब्याकअप!"\n३. आदेश: "आजै अर्डर गर्न बायोको ह्वाट्सएपमा मेसेज गर्नुहोस्।"'
+        : '3 High-Converting Nepal Reels Hooks:\n1. Pain Hook: "Still struggling with power cuts during study or work?"\n2. Value Hook: "12-hour rechargeable desk lamp for just NPR 1,999 — tested in Kathmandu."\n3. Urgent CTA: "Tap bio or WhatsApp us today for same-day Valley delivery."';
+    }
+    if (q.includes('ward') || q.includes('nibedan') || q.includes('sifaris')) {
+      return preferNe
+        ? 'वडा सिफारिस निवेदन ढाँचा:\nश्रीमान् वडा अध्यक्षज्यू,\nवडा नं. ४ कार्यालय, काठमाडौं।\nविषय: व्यवसाय ठेगाना सिफारिस पाउँ।\nमहोदय, उपरोक्त विषयमा... (सम्पूर्ण A4 PDF र प्रीति कपीको लागि AI Copilots → Letter Studio खोल्नुहोस्।)'
+        : 'Ward Recommendation Nibedan Outline:\nश्रीमान् वडा अध्यक्षज्यू, वडा नं. ४ कार्यालय, काठमाडौं।\nविषय: सिफारिस पाउँ।\nOpen AI Copilots → Letter Studio to fill your details by voice and download print-ready A4 PDF.';
+    }
+    return preferNe ? activePersonaConfig.fallbackNe : activePersonaConfig.fallbackEn;
+  };
 
   const handleSendMessage = (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
@@ -365,7 +426,7 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
     setInputText('');
     setIsGenerating(true);
 
-    // Call real /api/chat with persona context and helpful fallback
+    // Call real /api/chat with safe HTML fallback detection
     const historyPayload = messages.slice(-5).map(m => ({
       role: m.sender === 'user' ? 'user' : 'model',
       text: m.text
@@ -374,31 +435,24 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
     (async () => {
       let replyText = '';
 
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            language: language,
-            persona: persona,
-            history: historyPayload
-          })
-        });
+      const res = await safeFetchJson<{ reply?: string }>('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          language: language,
+          persona: persona,
+          history: historyPayload
+        })
+      });
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.reply) {
-            replyText = data.reply;
-          }
-        }
-      } catch {
-        // network fallback
+      if (res.ok && !res.isHtmlFallback && res.data?.reply) {
+        replyText = res.data.reply;
       }
 
       if (!replyText) {
         const preferNe = language === 'ne' || inputMode === 'unicode';
-        replyText = preferNe ? activePersonaConfig.fallbackNe : activePersonaConfig.fallbackEn;
+        replyText = buildSmartOfflineReply(text, preferNe);
       }
 
       const botMsg: Message = {

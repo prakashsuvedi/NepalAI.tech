@@ -7,6 +7,7 @@ import { TRANSLATIONS } from '../data/translations';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { AppleTooltip } from './AppleTooltip';
 import { Breadcrumbs } from './ui/Breadcrumbs';
+import { CollapsibleSection } from './ui/CollapsibleSection';
 
 interface NepalToolsDirectoryProps {
   theme?: ThemeMode;
@@ -30,7 +31,7 @@ const CATEGORIES: ToolCategory[] = [
 
 export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
   theme = 'dark',
-  language = 'en',
+  language = 'ne',
   selectedStack,
   onToggleStack,
   onOpenStackCalculator,
@@ -151,7 +152,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
             </div>
             <h2
               id="tools-directory-heading"
-              className={`text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight font-display ${
+              className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
@@ -266,68 +267,38 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
           ))}
         </div>
 
-        {/* Smart Reminder & Nepal Police Cyber Bureau (CIB) Safety Advisory */}
-        <div 
-          className={`mt-5 p-4 sm:p-5 rounded-2xl border transition-all ${
-            isDark 
-              ? 'border-amber-500/25 bg-amber-500/[0.04]' 
-              : 'border-amber-200 bg-amber-50/70 shadow-xs'
-          }`}
-          role="region"
-          aria-label="Nepal AI Cyber Security and CIB Warning Advisory"
-        >
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className={`p-2.5 rounded-xl shrink-0 ${
-                isDark ? 'bg-amber-500/15 text-amber-400' : 'bg-amber-100 text-amber-800'
-              }`}>
-                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-[11px] font-bold font-mono uppercase px-2 py-0.5 rounded-full border ${
-                    isDark 
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' 
-                      : 'bg-amber-100 text-amber-900 border-amber-300'
-                  }`}>
-                    {language === 'ne' ? 'नेपाल साइबर सुरक्षा सतर्कता' : 'Smart Cyber Security Reminder'}
-                  </span>
-                  <span className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    {language === 'ne' ? 'नेपाल प्रहरी साइबर ब्युरो (CIB) निर्देशिका' : 'Nepal Police Cyber Bureau (CIB) Guidelines'}
-                  </span>
-                </div>
-                <h3 className={`text-sm sm:text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {language === 'ne'
-                    ? 'अनधिकृत एप्लिकेसन डाउनलोड नगर्नुहोस् र रिमोट पहुँच कहिल्यै नदिनुहोस्'
-                    : 'Never Download Unverified Third-Party Apps or Grant Remote Access'}
-                </h3>
-                <p className={`text-xs sm:text-[13px] leading-relaxed max-w-4xl ${
-                  isDark ? 'text-slate-300' : 'text-slate-700'
-                }`}>
-                  {language === 'ne'
-                    ? 'nepalai.tech को डिरेक्टरी पूर्णतया सुरक्षित र केवल आधिकारिक वेबसाइटहरूमा लिङ्क गरिएको छ। अनधिकृत तेस्रो-पक्ष APK, क्र्याक फाइल वा शंकास्पद "एआई ट्रेडिङ बट/नेप्से क्लोन" (जस्तै नेपाल प्रहरी साइबर ब्युरो CIB द्वारा प्रतिबन्धित नक्कली नेप्से एआई जस्ता ठगीहरू) बाट सावधान रहनुहोस्। कसैलाई पनि AnyDesk, TeamViewer वा बैंकिङ OTP नदिनुहोस्।'
-                    : 'While the informational directory at nepalai.tech is 100% verified and links strictly to official portals, always practice fundamental cyber hygiene: never download unverified third-party apps, cracked APKs, or grant remote access (AnyDesk/TeamViewer) to your device. Be vigilant against malicious scams such as the fake Nepse AI clone recently flagged and penalized by the Nepal Police Cyber Bureau (CIB).'}
-                </p>
+        {/* Nepal Police Cyber Bureau (CIB) Safety Advisory (Collapsible) */}
+        <div className="mt-5" role="region" aria-label="Nepal AI Cyber Security and CIB Warning Advisory">
+          <CollapsibleSection
+            title={
+              language === 'ne'
+                ? 'साइबर सुरक्षा सतर्कता: आधिकारिक पोर्टल मात्र प्रयोग गर्नुहोस्'
+                : 'Cyber Hygiene Advisory: Official Links Only (No Unverified APKs)'
+            }
+            meta="CIB Guidelines"
+            icon={<ShieldAlert className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+            defaultOpen={false}
+            isDark={isDark}
+            tone="amber"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <p className={`text-xs leading-relaxed max-w-4xl ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+                {language === 'ne'
+                  ? 'nepalai.tech ले केवल आधिकारिक वेबसाइटहरूमा मात्र लिङ्क गर्दछ। अनधिकृत APK, क्र्याक फाइल वा शंकास्पद "एआई ट्रेडिङ/नेप्से क्लोन" बाट सावधान रहनुहोस् र कसैलाई AnyDesk/OTP नदिनुहोस्।'
+                  : 'All links on nepalai.tech point strictly to official portals. Never install unverified third-party APKs, fake trading/NEPSE clones flagged by Nepal Police CIB, or grant remote access (AnyDesk/TeamViewer).'}
+              </p>
+              <div className="flex items-center gap-3 shrink-0 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-300 font-semibold">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  100% Official URLs
+                </span>
+                <span className={`inline-flex items-center gap-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <Lock className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                  Zero APKs
+                </span>
               </div>
             </div>
-
-            <div className="flex flex-wrap md:flex-col items-start md:items-end gap-2 shrink-0 text-xs font-mono">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[11px] font-semibold ${
-                isDark 
-                  ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300' 
-                  : 'border-cyan-200 bg-cyan-50 text-cyan-900'
-              }`}>
-                <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-                <span>100% Official Links Only</span>
-              </span>
-              <span className={`inline-flex items-center gap-1 text-[11px] ${
-                isDark ? 'text-slate-400' : 'text-slate-600'
-              }`}>
-                <Lock className="h-3 w-3 text-amber-500" aria-hidden="true" />
-                <span>Zero Malware / No APKs</span>
-              </span>
-            </div>
-          </div>
+          </CollapsibleSection>
         </div>
 
         {/* Tooltip Overlay Indicator & Live Sync Trigger */}
@@ -501,27 +472,21 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                   </div>
 
                   {/* Clean Compact Cost & Adoption Summary */}
-                  <div className={`mt-3.5 rounded-xl border p-3 space-y-2 text-xs ${
-                    isDark ? 'bg-black/40 border-slate-800' : 'bg-slate-50 border-slate-200'
+                  <div className={`mt-3.5 pt-3 border-t space-y-1.5 text-xs ${
+                    isDark ? 'border-slate-800' : 'border-slate-200'
                   }`}>
-                    <div className="flex items-center justify-between font-semibold">
-                      <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>
-                        {language === 'ne' ? 'लागत / भुक्तानी:' : 'Price & Payment:'}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
                       <span className={`font-bold tabular-nums font-mono ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
-                        {tool.monthlyPriceUsd > 0 ? `$${tool.monthlyPriceUsd}/mo (~NPR ${npr.toLocaleString()})` : 'Free Tier'}
+                        {tool.monthlyPriceUsd > 0 ? `$${tool.monthlyPriceUsd}/mo (~रू ${npr.toLocaleString()})` : 'Free Tier'}
+                      </span>
+                      <span className="flex items-center gap-1 font-mono font-semibold text-cyan-700 dark:text-cyan-300 shrink-0">
+                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        {adoption}% NP
                       </span>
                     </div>
-                    <p className={`text-xs leading-snug ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+                    <p className={`text-xs line-clamp-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                       {tool.paymentDetails}
                     </p>
-                    <div className={`flex items-center justify-between pt-1.5 border-t ${isDark ? 'border-slate-800 text-slate-200' : 'border-slate-200 text-slate-700'}`}>
-                      <span className="flex items-center gap-1 font-medium">
-                        <TrendingUp className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-                        <span>{language === 'ne' ? 'नेपाल प्रयोग:' : 'Nepal Adoption:'}</span>
-                      </span>
-                      <span className="font-bold font-mono text-cyan-700 dark:text-cyan-300">{adoption}%</span>
-                    </div>
                   </div>
                 </div>
 

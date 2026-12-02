@@ -41,6 +41,8 @@ import { Badge } from './ui/Badge';
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { EmptyState } from './ui/EmptyState';
 import { Alert } from './ui/Alert';
+import { apiFetch } from '../utils/apiClient';
+import { fetchSharedJson } from '../utils/officialFeedsClient';
 
 interface CommandCenterProps {
   theme: ThemeMode;
@@ -122,7 +124,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       try {
         const token = await getIdToken();
         if (!token || !active) return;
-        const res = await fetch('/api/workspace/state', {
+        const res = await apiFetch('/api/workspace/state', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok || !active) return;
@@ -167,20 +169,17 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   useEffect(() => {
     const fetchNrbRates = async () => {
       try {
-        const res = await fetch('/api/forex/nrb');
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.rates?.USD) {
-            setNrbForexData({
-              publishedAt: data.publishedAt || new Date().toISOString().split('T')[0],
-              usdBuy: data.rates.USD.buy || 135.30,
-              usdSell: data.rates.USD.sell || 135.90,
-              eurBuy: data.rates.EUR?.buy || 144.15,
-              gbpBuy: data.rates.GBP?.buy || 172.80,
-              inrBuy: data.rates.INR?.buy || 160.00,
-              isLive: Boolean(data.live),
-            });
-          }
+        const data = await fetchSharedJson<any>('/api/forex/nrb');
+        if (data?.rates?.USD) {
+          setNrbForexData({
+            publishedAt: data.publishedAt || new Date().toISOString().split('T')[0],
+            usdBuy: data.rates.USD.buy || 135.30,
+            usdSell: data.rates.USD.sell || 135.90,
+            eurBuy: data.rates.EUR?.buy || 144.15,
+            gbpBuy: data.rates.GBP?.buy || 172.80,
+            inrBuy: data.rates.INR?.buy || 160.00,
+            isLive: Boolean(data.live || data.isLive),
+          });
         }
       } catch {
         // Keeps benchmark fallback
@@ -222,7 +221,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       if (user) {
         getIdToken().then((token) => {
           if (!token) return;
-          fetch('/api/workspace/preferences', {
+          apiFetch('/api/workspace/preferences', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -267,7 +266,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       if (user) {
         getIdToken().then((token) => {
           if (!token) return;
-          fetch('/api/workspace/preferences', {
+          apiFetch('/api/workspace/preferences', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -385,7 +384,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
     if (user) {
       getIdToken().then((token) => {
         if (!token) return;
-        fetch('/api/workspace/calculations', {
+        apiFetch('/api/workspace/calculations', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -410,7 +409,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
     if (user) {
       getIdToken().then((token) => {
         if (!token) return;
-        fetch(`/api/workspace/calculations/${encodeURIComponent(id)}`, {
+        apiFetch(`/api/workspace/calculations/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         }).catch(() => {});
@@ -492,7 +491,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 <span className="text-slate-400 dark:text-slate-500">·</span>
                 <span>{getCurrentBikramSambatDate().formattedBs}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-950 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-bold font-display tracking-tight text-slate-950 dark:text-white">
                 {greeting},{' '}
                 <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 dark:from-cyan-400 dark:via-sky-400 dark:to-blue-400 bg-clip-text text-transparent">
                   {isNe ? 'कार्यथलोमा स्वागत छ' : 'Welcome to NepalAI'}
@@ -581,10 +580,6 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   </button>
                 ))}
               </div>
-
-              <span className="text-xs text-slate-700 dark:text-slate-200 hidden md:inline font-medium">
-                {isNe ? 'नेभिगेसन: ↑ ↓ इन्टर' : 'Use ↑ ↓ then Enter'}
-              </span>
             </div>
 
             {/* Interactive Search Results Dropdown/Flyout (when query is entered) */}
@@ -734,14 +729,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-slate-800 dark:text-slate-100">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="font-semibold">$500 Card Quota:</span>
-                      <span className="font-mono text-cyan-800 dark:text-cyan-300 font-bold">Active</span>
-                    </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-200 leading-snug">
-                      3.0% spread + 2.0% DST included.
-                    </p>
+                  <div className="flex justify-between items-center p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-slate-800 dark:text-slate-100">
+                    <span className="font-semibold">$500 Card Quota</span>
+                    <span className="font-mono text-cyan-800 dark:text-cyan-300 font-bold">3% Spread + 2% DST</span>
                   </div>
                 </CardContent>
               </div>

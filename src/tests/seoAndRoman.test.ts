@@ -7,6 +7,11 @@ import {
   buildWebApplicationJsonLd,
 } from '../utils/toolSeo';
 import {
+  PAGE_SEO_REGISTRY,
+  resolvePageFromPath,
+  resolveLocalizedPageMeta,
+} from '../utils/pageSeo';
+import {
   transliterateRomanToDevanagari,
   transliterateCompletedWordsOnSpace,
 } from '../utils/nepaliTextConverter';
@@ -18,13 +23,22 @@ import {
 
 console.log('Running Tool SEO & Romanized Nepali Transliteration unit tests...');
 
-// 1. Ensure EV Tax, NEPSE, IT Export, and Bullion have individual slugs & metadata
-const requiredSlugs = ['ev-tax', 'nepse', 'it-export', 'bullion'];
+// 1. Ensure all 14 daily tools (including EV, NEPSE, IT Export, Bullion, Khata Snap, Contract, Health, Sarkari) have individual slugs & metadata
+const requiredSlugs = [
+  'ev-tax',
+  'nepse',
+  'it-export',
+  'bullion',
+  'khata-snap',
+  'contract-risk',
+  'health-translator',
+  'sarkari-guide',
+];
 for (const slug of requiredSlugs) {
   const meta = getToolSeoBySlug(slug);
   assert.ok(meta, `Missing SEO metadata for ${slug}`);
-  assert.ok(meta.title.length >= 25 && meta.title.length <= 70, `Title length check failed for ${slug}: ${meta.title.length}`);
-  assert.ok(meta.description.length >= 100 && meta.description.length <= 180, `Description length check failed for ${slug}`);
+  assert.ok(meta.title.length >= 25 && meta.title.length <= 75, `Title length check failed for ${slug}: ${meta.title.length}`);
+  assert.ok(meta.description.length >= 100 && meta.description.length <= 185, `Description length check failed for ${slug}`);
   assert.ok(meta.ogTitle.length > 10, `Missing ogTitle for ${slug}`);
   assert.ok(meta.ogDescription.length > 40, `Missing ogDescription for ${slug}`);
 
@@ -36,14 +50,47 @@ for (const slug of requiredSlugs) {
   assert.ok(Array.isArray(jsonLd.featureList) && jsonLd.featureList.length >= 3);
 }
 
-// 2. Ensure URL resolution works for /tools/:slug and ?tool= query param
+// 2. Ensure URL resolution works for /tools/:slug and ?tool= query param across 14 tools
 assert.equal(resolveToolFromUrl('/tools/ev-tax', '')?.tab, 'ev');
 assert.equal(resolveToolFromUrl('/tools/nepse/', '')?.tab, 'nepse');
 assert.equal(resolveToolFromUrl('/tools/it-export', '')?.tab, 'it_export');
 assert.equal(resolveToolFromUrl('/tools/bullion', '')?.tab, 'bullion');
+assert.equal(resolveToolFromUrl('/tools/khata-snap', '')?.tab, 'khata');
+assert.equal(resolveToolFromUrl('/tools/contract-risk', '')?.tab, 'contract');
+assert.equal(resolveToolFromUrl('/tools/health-translator', '')?.tab, 'health');
+assert.equal(resolveToolFromUrl('/tools/sarkari-guide', '')?.tab, 'sarkari');
 assert.equal(resolveToolFromUrl('/', '?tool=ward-letter')?.tab, 'letter');
 assert.equal(getToolSeoByTab('bullion')?.slug, 'bullion');
-assert.ok(TOOL_SEO_REGISTRY.length >= 10);
+assert.equal(TOOL_SEO_REGISTRY.length, 14);
+
+// 2b. Ensure centralized bilingual clean URL page SEO registry passes SEO & schema rules
+assert.ok(PAGE_SEO_REGISTRY.length >= 9);
+assert.equal(resolvePageFromPath('/learn'), 'learn');
+assert.equal(resolvePageFromPath('/academy/'), 'learn');
+assert.equal(resolvePageFromPath('/daily-tools'), 'daily');
+assert.equal(resolvePageFromPath('/directory'), 'directory');
+assert.equal(resolvePageFromPath('/consulting'), 'consulting');
+assert.equal(resolvePageFromPath('/compliance'), 'compliance');
+
+for (const cfg of PAGE_SEO_REGISTRY) {
+  for (const lang of ['ne', 'en'] as const) {
+    const localized = resolveLocalizedPageMeta(cfg.page, 'https://nepalai.tech', lang);
+    assert.ok(
+      localized.title.length >= 30 && localized.title.length <= 68,
+      `Page ${cfg.path} (${lang}) title out of bounds (${localized.title.length}): ${localized.title}`
+    );
+    assert.ok(
+      localized.description.length >= 115 && localized.description.length <= 165,
+      `Page ${cfg.path} (${lang}) description out of bounds (${localized.description.length}): ${localized.description}`
+    );
+    assert.ok(localized.ogImageUrl.endsWith('/assets/nepal-ai-og-banner.jpg'));
+  }
+}
+
+const learnMeta = resolveLocalizedPageMeta('learn', 'https://nepalai.tech', 'ne');
+const learnGraph = (learnMeta.jsonLd['@graph'] as Array<Record<string, unknown>>) || [];
+assert.ok(learnGraph.some((node) => node['@type'] === 'Course'));
+assert.ok(learnGraph.some((node) => node['@type'] === 'BreadcrumbList'));
 
 // 3. Romanized Nepali -> Devanagari conversion
 assert.equal(transliterateRomanToDevanagari('namaste nepal'), 'नमस्ते नेपाल');

@@ -13,6 +13,7 @@ import {
   getAuthHeaders,
   StudioConnectionStatus 
 } from '../services/studioAdminService';
+import { apiFetch } from '../utils/apiClient';
 import {
   X,
   Save,
@@ -191,7 +192,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const handleDeleteLead = async (id: string) => {
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(`/api/admin/leads/${id}`, { method: 'DELETE', headers });
+      const res = await apiFetch(`/api/admin/leads/${id}`, { method: 'DELETE', headers });
       if (res.ok) {
         setLeads((prev) => prev.filter((l) => l.id !== id));
       }

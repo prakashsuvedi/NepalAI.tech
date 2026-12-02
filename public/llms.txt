@@ -12,7 +12,7 @@
 
 ## 1. High-Impact Daily AI Utilities (Free Sovereign Suite)
 
-NepalAI provides 6 verified, operational tools designed specifically for Nepal's legal, financial, agricultural, and linguistic framework:
+NepalAI provides 14 verified, operational tools designed specifically for Nepal's legal, financial, agricultural, and linguistic framework (`/daily-tools` & `/tools/*`):
 
 ### A. Live NRB Multi-Currency Exchange & AI Subscription Auditor
 - **Official NRB Benchmark**: Real-time Buying, Selling, and Mid rates for 11 currencies: USD, EUR, GBP, AUD, CAD, INR, JPY, QAR, AED, SAR, and CNY via `/api/forex/nrb`.
@@ -104,6 +104,33 @@ NepalAI provides 6 verified, operational tools designed specifically for Nepal's
   - Transparent markup percentage indicator (+X% over raw bullion).
 - **Historical Investment Compounding Simulator**: 10-year growth comparison: Gold (~11.8% NPR CAGR) vs. NEPSE (~9.2% CAGR) vs. Bank Fixed Deposit (~8.0% interest).
 
+### K. Udharo Khata Ledger Snap & Credit Reminder Engine (`/tools/khata-snap`)
+- **Multimodal Kirana OCR**: Reads handwritten Nepali/Romanized credit notebooks via Gemini Vision (`POST /api/daily/khata-snap`) and extracts customer names, NPR amounts, and overdue days.
+- **Bilingual Payment Follow-Up**: Generates polite WhatsApp/Viber credit reminders in Nepali or English.
+
+### L. Nepali Contract, Ghar Bahal & Tamasuk Risk Scanner (`/tools/contract-risk`)
+- **Clause Audit**: Scans rental leases (*घरबहाल सम्झौता*), *Tamasuk*, employment agreements, and vendor MOUs for hidden penalties, unfair deposit locks, or compliance risks under Muluki Civil Code.
+
+### M. Health & Medical Lab Report Translator (`/tools/health-translator`)
+- **Bilingual Clinical Translation**: Explains blood test markers (CBC, HbA1c, Lipid, LFT, Thyroid), high/low flags, and questions to ask your doctor in plain Nepali and English.
+
+### N. Sarkari Counter & Document Navigator (`/tools/sarkari-guide`)
+- **Office-by-Office Checklists**: Step-by-step citizen guidance for Passport (MRP), National ID (राष्ट्रिय परिचयपत्र), Driving License, Company Registrar (OCR), PAN/VAT, and Ward Sifaris counters across Nepal.
+
+---
+
+## 1B. Bilingual AI Learning Academy (Free LMS at `/learn`)
+
+- **3 Progressive Tiers (12 Modules)**:
+  - **Foundation**: What is AI, How LLMs Read Text & Tokens, Model Selection (Gemini/Claude/ChatGPT/DeepSeek), Prompt Fundamentals.
+  - **Intermediate**: Token & API Cost Optimization (Save 60%), Domain Prompt Systems, 6 Nepal Professions & ROI Playbooks.
+  - **Advanced**: Autonomous AI Agents, n8n/Workflow Automation, AI Video & Story Production, Free APIs (`OpenRouter :free` & Local `Ollama`).
+- **Interactive Labs**: Token & API Cost Estimator, Prompt Engineering Workbench, Interactive Chapter Quizzes, Project Note Milestones, and Verified Final Certification stored in per-user isolated Firebase Firestore.
+
+## 1C. Live Nepal Trends & Keyword Intelligence (`/trending/nepal`, `/keywords/nepal`)
+
+- Real-time trending search, fintech, AI, and policy intelligence across Nepal with category feeds (`/trending/nepal/finance`, `/trending/nepal/technology`, `/trending/nepal/education`, etc.) and actionable tool deep-links.
+
 ---
 
 ## 2. Curated Nepal-Ready AI Tools Directory (45+ Tools)
@@ -149,7 +176,8 @@ Turnkey engineering with full intellectual property transfer. Dual pricing in NP
 - `POST /api/extract` - Devanagari document field extraction (Nagarikta, Lalpurja, VAT Invoice).
 - `POST /api/chat` - Sovereign Hamro AI conversational assistant in Devanagari and English.
 - `GET /api/nepal-ai-news` - Real-time curated Nepal AI policy, NRB directives, and ecosystem updates.
+- `GET /sitemap.xml` - Dynamic XML sitemap across pages, 14 daily tools, and live trends.
 - `GET /llms.txt` - This machine-readable overview.
 - `GET /llms-full.txt` - Exhaustive architectural and regulatory specification.
 
-For technical consulting inquiries, contact `prakashsuvedi@gmail.com` or schedule a consultation at `https://nepalai.tech/#consulting`.
+For technical consulting inquiries, contact `prakashsuvedi@gmail.com` or schedule a consultation at `https://nepalai.tech/consulting`.

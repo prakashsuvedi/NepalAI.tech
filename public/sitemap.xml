@@ -2,165 +2,173 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  
-  <!-- Homepage & Sovereign AI Portal -->
+
+  <!-- Homepage & Sovereign AI Hub -->
   <url>
     <loc>https://nepalai.tech/</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>NepalAI.tech – Sovereign AI Hub, Daily Utilities &amp; Academy</image:title>
+    </image:image>
   </url>
 
-  <!-- NepalAI Command Center & Unified Workspace -->
+  <!-- Primary Crawl-Optimized Portal Routes -->
   <url>
-    <loc>https://nepalai.tech/#command-center</loc>
-    <lastmod>2026-11-03T00:00:00+05:45</lastmod>
+    <loc>https://nepalai.tech/learn</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.98</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/learn?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/learn?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/learn"/>
   </url>
-
-  <!-- Daily Utilities & Sovereign Engines Overview -->
   <url>
-    <loc>https://nepalai.tech/#daily-tools</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <loc>https://nepalai.tech/daily-tools</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
-    <priority>0.98</priority>
+    <priority>0.97</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/command-center</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/directory</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.93</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/free-ai</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/consulting</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/commerce</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/compliance</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
   </url>
 
-  <!-- Individual Daily Utility Tool URLs (Indexed Separately with Custom OG + Schema.org WebApplication) -->
+  <!-- 14 High-Traffic Daily Utility Tools (SSR + Custom WebApplication JSON-LD) -->
   <url>
     <loc>https://nepalai.tech/tools/ev-tax</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepse</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/it-export</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/bullion</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
+    <loc>https://nepalai.tech/tools/khata-snap</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.94</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/tools/contract-risk</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.94</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/tools/health-translator</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.94</priority>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/tools/sarkari-guide</loc>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.94</priority>
+  </url>
+  <url>
     <loc>https://nepalai.tech/tools/forex</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.92</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/ward-letter</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/income-tax</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/land-kalimati</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.92</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepali-ocr</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepali-voice</loc>
-    <lastmod>2026-11-13T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
-  </url>
-
-  <!-- Nepal AI Tools Directory & Payment Guide -->
-  <url>
-    <loc>https://nepalai.tech/#tools</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  <!-- Enterprise AI Case Studies in Nepal -->
-  <url>
-    <loc>https://nepalai.tech/#case-studies</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  <!-- Enterprise AI Consulting & Packages -->
-  <url>
-    <loc>https://nepalai.tech/#consulting</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
-  </url>
-
-  <!-- Free AI Developer Tier & Open-Source Hub -->
-  <url>
-    <loc>https://nepalai.tech/#free-ai</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- AI Stack Cost Calculator (NPR / USD) -->
-  <url>
-    <loc>https://nepalai.tech/#calculator</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- Hamro AI & Devanagari Workbench -->
-  <url>
-    <loc>https://nepalai.tech/#hamroai</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  <!-- About ScamSpike Solutions & Founder Prakash Suvedi -->
-  <url>
-    <loc>https://nepalai.tech/#about</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
   </url>
 
   <!-- Machine-Readable LLM Context for AI Agents (llms.txt standard) -->
   <url>
     <loc>https://nepalai.tech/llms.txt</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.90</priority>
   </url>
-
   <url>
     <loc>https://nepalai.tech/llms-full.txt</loc>
-    <lastmod>2026-10-20T00:00:00+05:45</lastmod>
+    <lastmod>2026-12-02T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.90</priority>
   </url>
 
 </urlset>

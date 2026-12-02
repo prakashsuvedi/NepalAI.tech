@@ -27,6 +27,7 @@ import {
 } from '../../utils/nepalBullionCalculator';
 import { exportBullionQuotePdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { apiFetch } from '../../utils/apiClient';
 
 export interface BullionJewelryTerminalProps {
   theme?: ThemeMode;
@@ -66,7 +67,7 @@ export const BullionJewelryTerminal: React.FC<BullionJewelryTerminalProps> = ({
   const syncFenegosidaRates = useCallback(async (forceRefresh = false, activeType: BullionType = bullionType) => {
     setIsSyncingBullion(true);
     try {
-      const res = await fetch(`/api/bullion/fenegosida${forceRefresh ? '?refresh=1' : ''}`);
+      const res = await apiFetch(`/api/bullion/fenegosida${forceRefresh ? '?refresh=1' : ''}`);
       if (res.ok) {
         const data = await res.json();
         if (data?.rates) {

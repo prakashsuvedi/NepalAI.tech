@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeMode, Language } from '../types';
 import { TRANSLATIONS } from '../data/translations';
@@ -51,7 +51,8 @@ import {
   Receipt,
   ShieldAlert,
   HeartPulse,
-  Building2
+  Building2,
+  ChevronDown
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import {
@@ -66,17 +67,19 @@ import { convertFromSqFeet, convertFromRopaniSystem, convertFromBighaSystem, con
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { EmptyState } from './ui/EmptyState';
 import { Badge } from './ui/Badge';
-import { EvMobilityCalculator } from './daily/EvMobilityCalculator';
-import { NepseCapitalTerminal } from './daily/NepseCapitalTerminal';
-import { ItExportRemittanceTerminal } from './daily/ItExportRemittanceTerminal';
-import { BullionJewelryTerminal } from './daily/BullionJewelryTerminal';
-import { KhataBillSnapper } from './daily/KhataBillSnapper';
-import { ContractRiskScanner } from './daily/ContractRiskScanner';
-import { HealthReportTranslator } from './daily/HealthReportTranslator';
-import { SarkariCounterNavigator } from './daily/SarkariCounterNavigator';
+const EvMobilityCalculator = lazy(() => import('./daily/EvMobilityCalculator').then((m) => ({ default: m.EvMobilityCalculator })));
+const NepseCapitalTerminal = lazy(() => import('./daily/NepseCapitalTerminal').then((m) => ({ default: m.NepseCapitalTerminal })));
+const ItExportRemittanceTerminal = lazy(() => import('./daily/ItExportRemittanceTerminal').then((m) => ({ default: m.ItExportRemittanceTerminal })));
+const BullionJewelryTerminal = lazy(() => import('./daily/BullionJewelryTerminal').then((m) => ({ default: m.BullionJewelryTerminal })));
+const KhataBillSnapper = lazy(() => import('./daily/KhataBillSnapper').then((m) => ({ default: m.KhataBillSnapper })));
+const ContractRiskScanner = lazy(() => import('./daily/ContractRiskScanner').then((m) => ({ default: m.ContractRiskScanner })));
+const HealthReportTranslator = lazy(() => import('./daily/HealthReportTranslator').then((m) => ({ default: m.HealthReportTranslator })));
+const SarkariCounterNavigator = lazy(() => import('./daily/SarkariCounterNavigator').then((m) => ({ default: m.SarkariCounterNavigator })));
 import { ReactiveResultPanel } from './ui/ReactiveResultPanel';
 import { exportFxAuditPdf, exportTaxComputationPdf, exportOfficialLetterPdf } from '../utils/pdfExport';
 import { LETTER_STARTER_PROMPTS, VOICE_SAMPLE_SCENARIOS, buildSovereignLetterDraft } from '../utils/letterDrafter';
+import { apiFetch } from '../utils/apiClient';
+import { fetchSharedJson, fetchNrbOpenApiDirect } from '../utils/officialFeedsClient';
 
 interface DailyEssentialToolsProps {
   theme?: ThemeMode;
@@ -93,7 +96,7 @@ type ActiveToolTab = 'fx' | 'letter' | 'voice' | 'ocr' | 'tax' | 'market' | 'ev'
 
 export const DailyEssentialTools: React.FC<DailyEssentialToolsProps> = ({
   theme = 'dark',
-  language = 'en',
+  language = 'ne',
   onOpenConsultation,
   onNavigateHome,
   onOpenHamroAI,
@@ -101,7 +104,7 @@ export const DailyEssentialTools: React.FC<DailyEssentialToolsProps> = ({
   initialTab,
   isHydrating = false,
 }) => {
-  const [activeTab, setActiveTab] = useState<ActiveToolTab>(initialTab || 'fx');
+  const [activeTab, setActiveTab] = useState<ActiveToolTab>(initialTab || 'khata');
 
   useEffect(() => {
     if (initialTab) {
@@ -209,27 +212,40 @@ export const DailyEssentialTools: React.FC<DailyEssentialToolsProps> = ({
   const [nrbPublishedAt, setNrbPublishedAt] = useState<string>('');
   const [fxSyncGen, setFxSyncGen] = useState<number>(0);
 
-  // Live NRB Fetch
+  // Live NRB Fetch (backend first, NRB Open API fallback on static hosting)
   const fetchLiveNrbForex = async (forceRefresh = false) => {
     setIsRefreshingFx(true);
     try {
-      const res = await fetch(`/api/forex/nrb${forceRefresh ? '?refresh=1' : ''}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.rates) {
-          setNrbRates(data.rates);
+      let data: any = null;
+      if (forceRefresh) {
+        const res = await apiFetch('/api/forex/nrb?refresh=1');
+        const txt = await res.text();
+        if (res.ok && !txt.trim().startsWith('<')) {
+          data = JSON.parse(txt);
+        } else {
+          data = await fetchNrbOpenApiDirect();
         }
+      } else {
+        data = await fetchSharedJson<any>('/api/forex/nrb');
+      }
+
+      if (data?.rates) {
+        setNrbRates(data.rates);
         if (data.publishedAt) {
           setNrbPublishedAt(data.publishedAt);
         }
-        const freshRate = data.rates?.USD?.mid || 135.60;
+        const usd = data.rates.USD;
+        const freshRate =
+          usd?.mid || (usd?.buy && usd?.sell ? Number(((usd.buy + usd.sell) / 2).toFixed(2)) : 135.60);
         setLiveNrbRate(freshRate);
-        const modeLabel = data.live ? 'NRB Live API' : 'NRB Benchmark';
+        const modeLabel = data.live || data.isLive ? 'NRB Live API' : 'NRB Benchmark';
         setLastRateSync(`${modeLabel} (${data.publishedAt || 'Today'}) • रू ${freshRate}/USD`);
         if (forceRefresh) {
           setFxSyncGen((n) => n + 1);
           showToast('NRB Forex Synced', `Rate: 1 USD = रू ${freshRate}`, 'success', 2500);
         }
+      } else {
+        setLastRateSync('NRB Verified Benchmark (135.60 NPR/USD)');
       }
     } catch {
       setLastRateSync('NRB Verified Benchmark (135.60 NPR/USD)');
@@ -539,7 +555,7 @@ Generated via Nepal AI Hub • Sovereign AI & Local Rails (nepalai.tech)
     setIsDraftingLetter(true);
 
     try {
-      const response = await fetch('/api/chat', {
+      const response = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -662,7 +678,7 @@ Generated via Nepal AI Hub • Sovereign AI & Local Rails (nepalai.tech)
   }) => {
     setIsProcessingVoice(true);
     try {
-      const response = await fetch('/api/voice-to-letter', {
+      const response = await apiFetch('/api/voice-to-letter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1142,7 +1158,7 @@ ____________________
     const inputText = customOcrInput.trim() || DOC_RAW_PRESETS[type];
 
     try {
-      const res = await fetch('/api/extract', {
+      const res = await apiFetch('/api/extract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1299,7 +1315,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
   const fetchLiveKalimati = async (forceRefresh = false) => {
     setIsRefreshingKalimati(true);
     try {
-      const res = await fetch(`/api/market/kalimati${forceRefresh ? '?refresh=1' : ''}`);
+      const res = await apiFetch(`/api/market/kalimati${forceRefresh ? '?refresh=1' : ''}`);
       if (res.ok) {
         const data = await res.json();
         if (data.featuredRates) {
@@ -1363,152 +1379,172 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
 
   const DAILY_UTILITIES_DIRECTORY = [
     {
-      id: 'fx' as ActiveToolTab,
-      category: 'financial' as const,
-      icon: ArrowRightLeft,
-      labelEn: 'NRB Forex & Dollar Card',
-      labelNe: 'विदेशी मुद्रा र डलर कार्ड',
-      descEn: '11 Live NRB rates + $500 annual card quota tracking with 3% bank spread & 2% DST.',
-      descNe: '११ विदेशी मुद्राको राष्ट्र बैंक दर, ३% बैंक स्प्रेड, २% डिजिटल सेवा कर, र $५०० वार्षिक सीमा।',
-      keywords: 'forex dollar nrb currency aud cad inr jpy qar aed chatgpt claude cursor subs quota विनिमय दर डलर कार्ड',
-    },
-    {
-      id: 'ev' as ActiveToolTab,
-      category: 'mobility' as const,
-      icon: Zap,
-      labelEn: 'EV Road Tax & NEA TOD',
-      labelNe: 'ईभी सडक कर र चार्जिंग',
-      descEn: 'Provincial EV road tax rates (Bagmati/All provinces), bluebook delay penalties (5%-100%), and NEA TOD charging cost vs. petrol savings.',
-      descNe: 'बागमती प्रदेश ईभी सडक कर, ब्लुबुक नवीकरण जरिवाना, र नेपाल विद्युत प्राधिकरण (NEA) TOD युनिट चार्जिंग दर तथा बचत।',
-      keywords: 'ev electric vehicle road tax bluebook nea charging tod fine bagmati car microbus hiace सडक कर ब्लुबुक जरिवाना विद्युतीय सवारी',
-    },
-    {
-      id: 'nepse' as ActiveToolTab,
-      category: 'financial' as const,
-      icon: TrendingUp,
-      labelEn: 'NEPSE Capital & CGT',
-      labelNe: 'नेप्से सेयर र पुँजीगत लाभकर',
-      descEn: 'SEBON 5-tier broker commission, short-term (7.5%) & long-term (5%) CGT, DP fees, break-even target price, and bonus/right share adjustments.',
-      descNe: 'धितोपत्र बोर्डको ५ तह ब्रोकर कमिसन, ७.५% / ५% पुँजीगत लाभकर (CGT), डिपी शुल्क, ब्रेक-इभन मूल्य र बोनस सेयर समायोजन।',
-      keywords: 'nepse sebon share cgt broker commission dividend bonus right share break-even share market trading सेयर बजार ब्रोकर कमिसन पुँजीगत लाभकर नेप्से',
-    },
-    {
-      id: 'it_export' as ActiveToolTab,
-      category: 'financial' as const,
-      icon: FileCheck2,
-      labelEn: 'IT Export Remittance 95Ka',
-      labelNe: 'आईटी निर्यात तथा दफा ९५क',
-      descEn: 'Income Tax Act 2058 Section 95Ka 5% individual final TDS / 1% company TDS on USD wire remittances with bilingual bank declaration letter export.',
-      descNe: 'आयकर ऐन २०५८ दफा ९५क अन्तर्गत सफ्टवेयर तथा आईटी निर्यातको ५%/१% अन्तिम टीडीएस र वाणिज्य बैंक स्वघोषणा पत्र।',
-      keywords: 'it export remittance wire usd nrb tds 95ka declaration letter freelance software contract foreign currency विप्रेषण स्वघोषणा पत्र आईटी निर्यात',
-    },
-    {
-      id: 'bullion' as ActiveToolTab,
-      category: 'financial' as const,
-      icon: Coins,
-      labelEn: 'Gold & Silver Bullion',
-      labelNe: 'सुनचाँदी र गहना हिसाब',
-      descEn: 'FENEGOSIDA daily bullion rates, Tola/Aana/Grams calculator, making charges (ज्याला), wastage (जर्ती), and luxury tax.',
-      descNe: 'नेपाल सुनचाँदी व्यवसायी महासंघ दर, तोला/आना/ग्राम रूपान्तरण, ज्याला र जर्ती हिसाब, विलासिता कर तथा १३% भ्याट।',
-      keywords: 'gold silver bullion tola aana lal gram fenegosida jeweller wastage jarti making charge luxury tax सुन चाँदी गहना तोला',
-    },
-    {
-      id: 'tax' as ActiveToolTab,
-      category: 'financial' as const,
-      icon: Calculator,
-      labelEn: 'Nepal Income Tax & TDS',
-      labelNe: 'नेपाल आयकर तथा टीडीएस',
-      descEn: 'IRD progressive tax slabs (FY 2081/82) + Section 95Ka IT export TDS (5% individual / 1% company).',
-      descNe: 'आन्तरिक राजस्व विभाग २०८१/८२ कर स्ल्याब, आईटी सफ्टवेयर निर्यात ५%/१% टीडीएस र तलब विवरण।',
-      keywords: 'tax tds income salary payroll ssf epf cit ird finance act 2081/82 software export आयकर तलब',
-    },
-    {
-      id: 'letter' as ActiveToolTab,
-      category: 'legal' as const,
-      icon: FileEdit,
-      labelEn: 'Ward Nibedan & Preeti',
-      labelNe: 'वडा निवेदन र प्रीति',
-      descEn: '12 verified legal municipality templates + real-time Unicode ↔ Preeti converter & Word export.',
-      descNe: '१२ आधिकारिक वडा निवेदन ढाँचाहरू र नेपाली युनिकोड ↔ प्रीति रूपान्तरक तथा वर्ड डाउनलोड।',
-      keywords: 'ward nibedan preeti unicode nata pramanit letter template word doc print वडा निवेदन प्रीति',
-    },
-    {
-      id: 'voice' as ActiveToolTab,
-      category: 'linguistic' as const,
-      icon: Mic,
-      labelEn: 'Nepali Neural Voice',
-      labelNe: 'नेपाली न्युरल आवाज',
-      descEn: 'Natural Devanagari text-to-speech with 4 regional accents (Kathmandu, Pokhara, Kirati, Maithili).',
-      descNe: '४ क्षेत्रीय लवज (काठमाडौं, पोखरेली, किराँती, मैथिली) सहितको प्राकृतिक नेपाली आवाज।',
-      keywords: 'voice audio speech tts accent devanagari बोली आवाज अडियो',
-    },
-    {
       id: 'khata' as ActiveToolTab,
       category: 'financial' as const,
+      isAiPowered: true,
       icon: Receipt,
-      labelEn: 'Bill & Udharo Khata Snap',
-      labelNe: 'बिल र उधारो खाता',
-      descEn: 'Snap handwritten bills or udharo notebooks into clean digital ledgers with WhatsApp reminders & PDF.',
-      descNe: 'हस्तलिखित बिल वा उधारो कापीको फोटोबाट साफ डिजिटल खाता, WhatsApp रिमाइन्डर र PDF।',
-      keywords: 'udharo khata bill snap kirana photo handwritten ledger hisab whatsapp reminder उधारो खाता बिल',
+      labelEn: 'Khata Ledger',
+      labelNe: 'खाता AI',
+      descEn: 'Snap handwritten bills into IRD PAN/VAT ledgers & WhatsApp reminders.',
+      descNe: 'हस्तलिखित बिलबाट PAN/VAT अडिट सहित डिजिटल खाता र WhatsApp रिमाइन्डर।',
+      keywords: 'udharo khata bill snap kirana photo handwritten ledger hisab vat pan whatsapp उधारो खाता बिल',
     },
     {
       id: 'contract' as ActiveToolTab,
       category: 'legal' as const,
+      isAiPowered: true,
       icon: ShieldAlert,
-      labelEn: 'Contract & Tamasuk Check',
-      labelNe: 'सम्झौता र तमसुक जाँच',
-      descEn: 'Scan house rent deeds, loan tamasuk & job offer bonds to spot hidden traps & illegal interest before signing.',
-      descNe: 'घरभाडा सम्झौता, तमसुक र नोकरी अफरका लुकेका जोखिम र छुटेका सुरक्षा बुँदा हस्ताक्षर अघि जाँच्नुहोस्।',
-      keywords: 'contract tamasuk risk rent agreement job bond ghar bhada samjhauta तमसुक सम्झौता घरभाडा जोखिम',
+      labelEn: 'Contract Risk',
+      labelNe: 'तमसुक जाँच',
+      descEn: 'Scan house rent deeds, loan tamasuk & job bonds + generate Safe Addendum.',
+      descNe: 'घरभाडा, तमसुक र नोकरी अफरका जोखिम जाँची सुरक्षित अनुसूची तयार पार्नुहोस्।',
+      keywords: 'contract tamasuk risk rent agreement job bond ghar bhada samjhauta addendum तमसुक सम्झौता घरभाडा जोखिम',
     },
     {
       id: 'health' as ActiveToolTab,
       category: 'linguistic' as const,
+      isAiPowered: true,
       icon: HeartPulse,
-      labelEn: 'Lab & Rx Parents Guide',
-      labelNe: 'रिपोर्ट र औषधि (आमा–बुबा)',
-      descEn: 'Translate blood reports & prescriptions into a Morning/Day/Night pill chart with calm Nepali audio readback.',
-      descNe: 'रगत जाँच र औषधि पर्चीको फोटोबाट बिहान/दिउँसो/राति औषधि तालिका र शान्त नेपाली आवाजमा सरल अर्थ।',
+      labelEn: 'Lab & Rx Guide',
+      labelNe: 'औषधि गाइड',
+      descEn: 'Translate lab reports & prescriptions into a pill chart with Nepali audio.',
+      descNe: 'रगत जाँच र पर्चीबाट औषधि तालिका र शान्त नेपाली आवाजमा सरल अर्थ।',
       keywords: 'lab report prescription medicine blood sugar thyroid parents audio nepali स्वास्थ्य रिपोर्ट औषधि पर्ची आमाबुबा',
     },
     {
       id: 'sarkari' as ActiveToolTab,
       category: 'legal' as const,
+      isAiPowered: true,
       icon: Building2,
-      labelEn: 'Sarkari Counter Guide',
-      labelNe: 'सरकारी काम गाइड',
-      descEn: 'Zero-mistake document checklists, room-by-room counters & fees for Passport, NID, License, PAN & Malpot.',
-      descNe: 'राहदानी, NID, लाइसेन्स, प्यान, कम्पनी र मालपोत कामका कागजात चेकलिस्ट, काउन्टर क्रम र सरकारी दस्तुर।',
+      labelEn: 'Sarkari Guide',
+      labelNe: 'सरकारी गाइड',
+      descEn: 'Document checklists, counter order & fees for Passport, NID, PAN & Malpot.',
+      descNe: 'राहदानी, NID, लाइसेन्स, प्यान र मालपोत कामका कागजात चेकलिस्ट र दस्तुर।',
       keywords: 'passport nid license yatayat pan vat ocr malpot police clearance sarkari राहदानी मालपोत लाइसेन्स',
+    },
+    {
+      id: 'voice' as ActiveToolTab,
+      category: 'linguistic' as const,
+      isAiPowered: true,
+      icon: Mic,
+      labelEn: 'Voice & Text',
+      labelNe: 'नेपाली आवाज',
+      descEn: 'Natural Nepali voice audio with 4 accents + instant voice letter drafting.',
+      descNe: '४ क्षेत्रीय लवज सहितको नेपाली आवाज र बोलीबाटै निवेदन मस्यौदा।',
+      keywords: 'voice audio speech tts accent devanagari बोली आवाज अडियो',
     },
     {
       id: 'ocr' as ActiveToolTab,
       category: 'legal' as const,
+      isAiPowered: true,
       icon: Scan,
-      labelEn: 'Devanagari OCR',
-      labelNe: 'कागजात ओसीआर',
-      descEn: 'Instant field extraction from Nepali Citizenship (Nagarikta), Land Lalpurja, or VAT bills.',
-      descNe: 'नागरिकता, जग्गाधनी प्रमाणपुर्जा र कर बिजकको स्क्यान तथा तस्बिरबाट स्वचालित देवनागरी डाटा।',
+      labelEn: 'Doc OCR',
+      labelNe: 'कागजात OCR',
+      descEn: 'Extract fields from Nagarikta, Lalpurja, or VAT bills into clean JSON.',
+      descNe: 'नागरिकता, लालपुर्जा र कर बिजकबाट स्वचालित देवनागरी डाटा।',
       keywords: 'ocr nagarikta lalpurja vat citizenship land deed scan extract devanagari ओसीआर नागरिकता',
+    },
+    {
+      id: 'letter' as ActiveToolTab,
+      category: 'legal' as const,
+      isAiPowered: true,
+      icon: FileEdit,
+      labelEn: 'Ward Letter',
+      labelNe: 'वडा निवेदन',
+      descEn: '12 ward templates, AI letter drafting, Unicode ↔ Preeti & Word export.',
+      descNe: '१२ वडा निवेदन ढाँचा, एआई पत्र मस्यौदा र युनिकोड ↔ प्रीति।',
+      keywords: 'ward nibedan preeti unicode nata pramanit letter template word doc print वडा निवेदन प्रीति',
+    },
+    {
+      id: 'fx' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: ArrowRightLeft,
+      labelEn: 'NRB Forex',
+      labelNe: 'विदेशी मुद्रा',
+      descEn: '11 Live NRB rates + $500 card quota tracking with bank spread & 2% DST.',
+      descNe: '११ राष्ट्र बैंक दर, ३% बैंक स्प्रेड, २% DST र $५०० वार्षिक सीमा।',
+      keywords: 'forex dollar nrb currency aud cad inr jpy qar aed chatgpt claude cursor subs quota विनिमय दर डलर कार्ड',
+    },
+    {
+      id: 'it_export' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: FileCheck2,
+      labelEn: '95Ka Export',
+      labelNe: '९५क निर्यात',
+      descEn: 'Section 95Ka 5% / 1% IT export TDS calculator + bilingual bank letter.',
+      descNe: 'दफा ९५क ५%/१% आईटी निर्यात टीडीएस र बैंक स्वघोषणा पत्र।',
+      keywords: 'it export remittance wire usd nrb tds 95ka declaration letter freelance software contract foreign currency विप्रेषण स्वघोषणा पत्र आईटी निर्यात',
+    },
+    {
+      id: 'nepse' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: TrendingUp,
+      labelEn: 'NEPSE CGT',
+      labelNe: 'नेप्से सेयर',
+      descEn: 'SEBON broker commission, 7.5%/5% CGT, break-even & bonus adjustment.',
+      descNe: 'ब्रोकर कमिसन, ७.५%/५% पुँजीगत लाभकर, ब्रेक-इभन र बोनस सेयर समायोजन।',
+      keywords: 'nepse sebon share cgt broker commission dividend bonus right share break-even share market trading सेयर बजार ब्रोकर कमिसन पुँजीगत लाभकर नेप्से',
+    },
+    {
+      id: 'tax' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: Calculator,
+      labelEn: 'Income Tax',
+      labelNe: 'आयकर TDS',
+      descEn: 'IRD FY 2081/82 progressive salary tax slabs + Section 95Ka TDS.',
+      descNe: 'आन्तरिक राजस्व २०८१/८२ कर स्ल्याब, SSF र तलब टीडीएस।',
+      keywords: 'tax tds income salary payroll ssf epf cit ird finance act 2081/82 software export आयकर तलब',
+    },
+    {
+      id: 'ev' as ActiveToolTab,
+      category: 'mobility' as const,
+      isAiPowered: false,
+      icon: Zap,
+      labelEn: 'EV Road Tax',
+      labelNe: 'ईभी कर',
+      descEn: 'Provincial EV road tax, bluebook fines, and NEA TOD charging cost.',
+      descNe: 'प्रदेश ईभी सडक कर, ब्लुबुक जरिवाना र NEA चार्जिंग बचत।',
+      keywords: 'ev electric vehicle road tax bluebook nea charging tod fine bagmati car microbus hiace सडक कर ब्लुबुक जरिवाना विद्युतीय सवारी',
+    },
+    {
+      id: 'bullion' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: Coins,
+      labelEn: 'Gold & Silver',
+      labelNe: 'सुनचाँदी',
+      descEn: 'FENEGOSIDA daily bullion rates, making charge (ज्याला), wastage & tax.',
+      descNe: 'सुनचाँदी महासंघ दर, तोला/ग्राम, ज्याला-जर्ती र कर।',
+      keywords: 'gold silver bullion tola aana lal gram fenegosida jeweller wastage jarti making charge luxury tax सुन चाँदी गहना तोला',
     },
     {
       id: 'market' as ActiveToolTab,
       category: 'agri' as const,
+      isAiPowered: false,
       icon: Compass,
-      labelEn: 'Kalimati & Land Units',
-      labelNe: 'कालिमाटी र जग्गा नाप',
-      descEn: '20 Kalimati commodities with wholesale/retail margins + Hilly (Ropani) & Terai (Bigha) land units.',
-      descNe: '२० कालिमाटी कृषि उपज दर, सीएसभी डाउनलोड, र पहाडी (रोपनी) तथा तराई (बिघा) जग्गा नाप।',
+      labelEn: 'Kalimati & Land',
+      labelNe: 'बजार र जग्गा',
+      descEn: '20 Kalimati produce rates + Ropani & Bigha land unit conversion.',
+      descNe: '२० कालिमाटी तरकारी दर र रोपनी/बिघा जग्गा नाप रूपान्तरक।',
       keywords: 'kalimati vegetable produce price ropani aana paisa daam bigha kattha dhur land converter कालिमाटी जग्गा',
     },
   ];
 
   const [utilitySearch, setUtilitySearch] = useState('');
-  const [utilityCategoryFilter, setUtilityCategoryFilter] = useState<'all' | 'financial' | 'mobility' | 'legal' | 'linguistic' | 'agri'>('all');
+  const [utilityCategoryFilter, setUtilityCategoryFilter] = useState<'all' | 'ai' | 'financial' | 'mobility' | 'legal' | 'linguistic' | 'agri'>('all');
+  const [showAllTools, setShowAllTools] = useState(false);
 
   const filteredDailyTools = DAILY_UTILITIES_DIRECTORY.filter((tool) => {
-    const matchesCat = utilityCategoryFilter === 'all' || tool.category === utilityCategoryFilter;
+    const matchesCat =
+      utilityCategoryFilter === 'all'
+        ? true
+        : utilityCategoryFilter === 'ai'
+        ? tool.isAiPowered
+        : tool.category === utilityCategoryFilter;
     const q = utilitySearch.toLowerCase().trim();
     const matchesSearch = !q || 
       tool.labelEn.toLowerCase().includes(q) ||
@@ -1519,12 +1555,17 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
     return matchesCat && matchesSearch;
   });
 
+  const isFilteringTools = utilityCategoryFilter !== 'all' || utilitySearch.trim().length > 0;
+  const activeIsSecondary = DAILY_UTILITIES_DIRECTORY.slice(7).some((t) => t.id === activeTab);
+  const toolsExpanded = isFilteringTools || showAllTools || activeIsSecondary;
+  const displayedDailyTools = toolsExpanded ? filteredDailyTools : filteredDailyTools.slice(0, 7);
+
   const activeToolMeta = DAILY_UTILITIES_DIRECTORY.find((t) => t.id === activeTab) || DAILY_UTILITIES_DIRECTORY[0];
 
   return (
     <section
       id="daily-tools"
-      className={`py-12 sm:py-16 md:py-20 relative border-t transition-colors duration-300 ${
+      className={`py-10 sm:py-14 relative border-t transition-colors duration-300 ${
         isDark ? 'border-white/[0.08] bg-[#070a12]' : 'border-slate-200 bg-slate-50/70'
       }`}
       aria-labelledby="daily-tools-heading"
@@ -1532,41 +1573,41 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumb Navigation */}
-        <div className="mb-4">
+        <div className="mb-3">
           <Breadcrumbs
             items={[
               { label: isNe ? 'गृहपृष्ठ' : 'Home', onClick: onNavigateHome },
-              { label: isNe ? 'दैनिक एआई सेवाहरू' : 'Daily AI Utilities' },
+              { label: isNe ? 'दैनिक एआई टुल्स' : 'AI Copilots & Tools' },
               { label: isNe ? activeToolMeta.labelNe : activeToolMeta.labelEn, isCurrent: true },
             ]}
           />
         </div>
 
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-slate-500/20">
-          <div className="max-w-3xl">
-            <div className={`flex items-center gap-2 text-xs mb-2 font-mono uppercase tracking-wider font-semibold ${
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-500/20">
+          <div className="max-w-2xl">
+            <div className={`flex items-center gap-2 text-xs mb-1.5 font-mono uppercase tracking-wider font-semibold ${
               isDark ? 'text-cyan-400' : 'text-cyan-700'
             }`}>
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isNe ? 'दैनिक व्यावहारिक एआई उपयोगिता • प्रमाणित डेटा' : 'Daily AI Utilities • Verified Nepal Data'}</span>
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isNe ? '७ एआई सहयात्री · ७ नेपाल टुल्स' : '7 AI COPILOTS · 7 NEPAL CALCULATORS'}</span>
             </div>
             
             <h2
               id="daily-tools-heading"
-              className={`text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight font-display leading-snug ${
+              className={`text-xl sm:text-2xl font-bold tracking-tight font-display leading-snug ${
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              {isNe ? 'दैनिक नेपाली एआई, कर तथा सवारी उपयोगिता' : 'Daily AI, Tax, EV & Capital Utilities'}
+              {isNe ? 'नेपाली एआई सहयात्री र दैनिक टुल्स' : 'Nepali AI Copilots & Daily Tools'}
             </h2>
 
-            <p className={`mt-2 text-sm leading-relaxed ${
+            <p className={`mt-1 text-sm ${
               isDark ? 'text-slate-300' : 'text-slate-700'
             }`}>
               {isNe 
-                ? 'ईभी सडक कर, नेप्से सेयर र CGT, दफा ९५क निर्यात कर, डलर कार्ड, वडा निवेदन र जग्गा नाप।' 
-                : 'EV road tax & NEA charging, NEPSE CGT, Section 95Ka declaration, Dollar Card calculator, ward letters & land units.'}
+                ? 'बिल स्क्यान, तमसुक जाँच, औषधि गाइड, सरकारी काम र प्रत्यक्ष राष्ट्र बैंक/कर हिसाब।' 
+                : 'Scan bills, audit contracts, guide parents’ Rx, navigate govt desks, or compute Nepal taxes.'}
             </p>
           </div>
 
@@ -1575,24 +1616,16 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               <button
                 type="button"
                 onClick={onOpenHamroAI}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   isDark
                     ? 'bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-white'
                     : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-900 shadow-xs'
                 }`}
               >
                 <Sparkles className="h-4 w-4 text-cyan-500" />
-                <span>{isNe ? 'एआई सहायक (सबैको लागि)' : 'Ask AI Helper'}</span>
+                <span>{isNe ? 'हाम्रो एआईलाई सोध्नुहोस्' : 'Ask HamroAI'}</span>
               </button>
             )}
-            <div className={`flex items-center gap-2 text-xs font-mono font-semibold px-3.5 py-2 rounded-xl border min-h-[44px] ${
-              isDark
-                ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30'
-                : 'text-cyan-800 bg-cyan-50 border-cyan-200'
-            }`}>
-              <BadgeCheck className="h-4 w-4 text-cyan-500 shrink-0" />
-              <span>Verified Data · Instant Export</span>
-            </div>
           </div>
         </div>
 
@@ -1603,12 +1636,13 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
             isDark ? 'bg-white/[0.04] border-white/10' : 'bg-slate-100 border-slate-200'
           }`}>
             {[
-              { id: 'all', labelEn: 'All Utilities', labelNe: 'सबै (१०)', count: 10 },
-              { id: 'financial', labelEn: 'Financial & Gold', labelNe: 'वित्तीय तथा सुनचाँदी (५)', count: 5 },
-              { id: 'mobility', labelEn: 'EV Mobility', labelNe: 'ईभी सवारी (१)', count: 1 },
-              { id: 'legal', labelEn: 'Ward & Legal', labelNe: 'वडा तथा कानुनी (२)', count: 2 },
-              { id: 'linguistic', labelEn: 'Voice & Audio', labelNe: 'आवाज तथा भाषा (१)', count: 1 },
-              { id: 'agri', labelEn: 'Market & Land', labelNe: 'बजार तथा जग्गा (१)', count: 1 },
+              { id: 'all', labelEn: 'All Tools', labelNe: 'सबै', count: DAILY_UTILITIES_DIRECTORY.length },
+              { id: 'ai', labelEn: 'AI Copilots', labelNe: 'एआई सहयात्री', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.isAiPowered).length },
+              { id: 'financial', labelEn: 'Finance & Tax', labelNe: 'वित्तीय र कर', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'financial').length },
+              { id: 'legal', labelEn: 'Legal & Ward', labelNe: 'कानुनी र वडा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'legal').length },
+              { id: 'linguistic', labelEn: 'Voice & Health', labelNe: 'आवाज र स्वास्थ्य', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'linguistic').length },
+              { id: 'mobility', labelEn: 'EV Mobility', labelNe: 'ईभी सवारी', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'mobility').length },
+              { id: 'agri', labelEn: 'Market & Land', labelNe: 'बजार र जग्गा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'agri').length },
             ].map((cat) => {
               const isSelected = utilityCategoryFilter === cat.id;
               return (
@@ -1640,7 +1674,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               type="text"
               value={utilitySearch}
               onChange={(e) => setUtilitySearch(e.target.value)}
-              placeholder={isNe ? 'सेवा खोज्नुहोस् (उदा: ईभी, नेप्से, कर)...' : 'Filter utilities (ev, nepse, tax, dollar)...'}
+              placeholder={isNe ? 'सेवा खोज्नुहोस् (उदा: खाता, तमसुक, कर)...' : 'Filter tools (khata, contract, 95ka, ev)...'}
               className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm border focus:outline-hidden focus:ring-2 focus:ring-cyan-500/50 min-h-[44px] ${
                 isDark
                   ? 'border-white/15 bg-[#0c101d] text-slate-100 placeholder:text-slate-400'
@@ -1671,7 +1705,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               description={
                 isNe
                   ? `"${utilitySearch}" सँग सम्बन्धित कुनै उपयोगिता भेटिएन। कृपया अर्को शब्द खोजी गर्नुहोस्।`
-                  : `No utility matched "${utilitySearch}". Try searching for 'ev', 'nepse', '95ka', 'tax', or 'forex'.`
+                  : `No utility matched "${utilitySearch}". Try searching for 'khata', 'contract', '95ka', 'ev', or 'tax'.`
               }
               actionLabel={isNe ? 'फिल्टर हटाउनुहोस्' : 'Reset Filter'}
               onAction={() => {
@@ -1681,36 +1715,77 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
             />
           </div>
         ) : (
-          <div
-            className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10 gap-2 sm:gap-2.5"
-            role="tablist"
-            aria-label="Daily AI Utilities Selection"
-          >
-            {filteredDailyTools.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
+          <div className="mt-5 space-y-2.5">
+            <div
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2"
+              role="tablist"
+              aria-label="Daily AI Utilities Selection"
+            >
+              {displayedDailyTools.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    role="tab"
+                    aria-selected={isActive}
+                    type="button"
+                    onClick={() => handleSelectToolTab(tab.id as ActiveToolTab)}
+                    className={`relative min-h-[46px] p-2 sm:p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      isActive
+                        ? isDark
+                          ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                          : 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
+                        : isDark
+                          ? 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                          : 'border-slate-300 bg-white text-slate-700 hover:text-slate-950 hover:border-slate-400'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{isNe ? tab.labelNe : tab.labelEn}</span>
+                    {tab.isAiPowered && (
+                      <span
+                        className={`text-[9px] font-mono font-extrabold px-1 rounded shrink-0 ${
+                          isActive
+                            ? isDark ? 'bg-emerald-400/25 text-emerald-200' : 'bg-white/20 text-white'
+                            : isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        AI
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {!isFilteringTools && filteredDailyTools.length > 7 && (
+              <div className="flex justify-center">
                 <button
-                  key={tab.id}
-                  role="tab"
-                  aria-selected={isActive}
                   type="button"
-                  onClick={() => handleSelectToolTab(tab.id as ActiveToolTab)}
-                  className={`min-h-[48px] p-2.5 sm:p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? isDark
-                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                        : 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
-                      : isDark
-                        ? 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                        : 'border-slate-300 bg-white text-slate-700 hover:text-slate-950 hover:border-slate-400'
+                  onClick={() => setShowAllTools((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    isDark
+                      ? 'border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-slate-300'
+                      : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{isNe ? tab.labelNe : tab.labelEn}</span>
+                  <span>
+                    {toolsExpanded
+                      ? isNe
+                        ? 'क्याल्कुलेटरहरू लुकाउनुहोस्'
+                        : 'Show Fewer Tools (7)'
+                      : isNe
+                        ? `थप ७ नेपाल क्याल्कुलेटर देखाउनुहोस् (NRB · NEPSE · कर · EV)`
+                        : `Show 7 More Calculators (NRB Forex · NEPSE · Tax · EV)`}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${toolsExpanded ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
                 </button>
-              );
-            })}
+              </div>
+            )}
           </div>
         )}
 
@@ -3896,45 +3971,47 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                 </div>
               )}
 
-              {/* TOOL 7: EV MOBILITY, BLUEBOOK & NEA TOD CHARGING */}
-              {activeTab === 'ev' && (
-                <EvMobilityCalculator theme={theme} language={language} />
-              )}
+              <Suspense fallback={<BentoGridSkeleton theme={theme} type="daily" count={2} />}>
+                {/* TOOL 7: EV MOBILITY, BLUEBOOK & NEA TOD CHARGING */}
+                {activeTab === 'ev' && (
+                  <EvMobilityCalculator theme={theme} language={language} />
+                )}
 
-              {/* TOOL 8: NEPSE CAPITAL MARKET & CGT */}
-              {activeTab === 'nepse' && (
-                <NepseCapitalTerminal theme={theme} language={language} />
-              )}
+                {/* TOOL 8: NEPSE CAPITAL MARKET & CGT */}
+                {activeTab === 'nepse' && (
+                  <NepseCapitalTerminal theme={theme} language={language} />
+                )}
 
-              {/* TOOL 9: IT EXPORT REMITTANCE & SECTION 95KA DECLARATION */}
-              {activeTab === 'it_export' && (
-                <ItExportRemittanceTerminal theme={theme} language={language} />
-              )}
+                {/* TOOL 9: IT EXPORT REMITTANCE & SECTION 95KA DECLARATION */}
+                {activeTab === 'it_export' && (
+                  <ItExportRemittanceTerminal theme={theme} language={language} />
+                )}
 
-              {/* TOOL 10: GOLD & SILVER BULLION & JEWELRY AUDITOR */}
-              {activeTab === 'bullion' && (
-                <BullionJewelryTerminal theme={theme} language={language} />
-              )}
+                {/* TOOL 10: GOLD & SILVER BULLION & JEWELRY AUDITOR */}
+                {activeTab === 'bullion' && (
+                  <BullionJewelryTerminal theme={theme} language={language} />
+                )}
 
-              {/* TOOL 11: HANDWRITTEN BILL & UDHARO KHATA SNAPPER */}
-              {activeTab === 'khata' && (
-                <KhataBillSnapper isDark={isDark} language={language} />
-              )}
+                {/* TOOL 11: HANDWRITTEN BILL & UDHARO KHATA SNAPPER */}
+                {activeTab === 'khata' && (
+                  <KhataBillSnapper isDark={isDark} language={language} />
+                )}
 
-              {/* TOOL 12: CONTRACT & TAMASUK RISK SCANNER */}
-              {activeTab === 'contract' && (
-                <ContractRiskScanner isDark={isDark} language={language} />
-              )}
+                {/* TOOL 12: CONTRACT & TAMASUK RISK SCANNER */}
+                {activeTab === 'contract' && (
+                  <ContractRiskScanner isDark={isDark} language={language} />
+                )}
 
-              {/* TOOL 13: LAB REPORT & PRESCRIPTION TRANSLATOR FOR PARENTS */}
-              {activeTab === 'health' && (
-                <HealthReportTranslator isDark={isDark} language={language} />
-              )}
+                {/* TOOL 13: LAB REPORT & PRESCRIPTION TRANSLATOR FOR PARENTS */}
+                {activeTab === 'health' && (
+                  <HealthReportTranslator isDark={isDark} language={language} />
+                )}
 
-              {/* TOOL 14: SARKARI KAAM ZERO-MISTAKE COUNTER NAVIGATOR */}
-              {activeTab === 'sarkari' && (
-                <SarkariCounterNavigator isDark={isDark} language={language} />
-              )}
+                {/* TOOL 14: SARKARI KAAM ZERO-MISTAKE COUNTER NAVIGATOR */}
+                {activeTab === 'sarkari' && (
+                  <SarkariCounterNavigator isDark={isDark} language={language} />
+                )}
+              </Suspense>
 
             </motion.div>
           )}

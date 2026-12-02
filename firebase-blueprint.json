@@ -1,0 +1,290 @@
+{
+  "entities": {
+    "AcademyLearnerProfile": {
+      "title": "AcademyLearnerProfile",
+      "description": "Strictly isolated per-user LMS workspace summary (no PII fields).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this LMS record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on user's own certificates and optional cohort badge.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "roleTrack": {
+          "type": "string",
+          "description": "Selected learning role or career track in Nepal.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "activeCourseId": {
+          "type": "string",
+          "description": "Currently active enrolled course identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Cumulative learning experience points."
+        },
+        "showInCohort": {
+          "type": "boolean",
+          "description": "Whether the learner opts into the sanitized public cohort roster."
+        },
+        "enrolledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user first enrolled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest LMS sync."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "roleTrack",
+        "activeCourseId",
+        "totalXp",
+        "showInCohort",
+        "enrolledAt",
+        "updatedAt"
+      ]
+    },
+    "AcademyCourseEnrollment": {
+      "title": "AcademyCourseEnrollment",
+      "description": "Per-user course enrollment tracking completed lessons, quiz scores, and private project milestone notes.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "description": "Course identifier slug.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID matching parent document.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "levelId": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced", "all"],
+          "description": "Curriculum stage tier."
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Human-readable course title.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["enrolled", "completed"],
+          "description": "Enrollment lifecycle status."
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Ordered list of completed module IDs (max 24)."
+        },
+        "quizScores": {
+          "type": "object",
+          "description": "Map of moduleId to percentage score (0-100)."
+        },
+        "projectNotes": {
+          "type": "object",
+          "description": "Private map of moduleId to learner's capstone milestone notes."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Calculated completion percentage (0-100)."
+        },
+        "xpPoints": {
+          "type": "integer",
+          "description": "Course XP earned."
+        },
+        "enrolledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of enrollment creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "courseId",
+        "userId",
+        "levelId",
+        "courseTitle",
+        "status",
+        "completedLessons",
+        "quizScores",
+        "projectNotes",
+        "progressPercent",
+        "xpPoints",
+        "enrolledAt",
+        "updatedAt"
+      ]
+    },
+    "AcademyCertificate": {
+      "title": "AcademyCertificate",
+      "description": "Immutable earned certificate issued upon scoring >= 80% on the assessment.",
+      "type": "object",
+      "properties": {
+        "certificateId": {
+          "type": "string",
+          "description": "Deterministic or unique verification code.",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course ID for which certificate was awarded.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Official course credential name.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Verified learner display name printed on certificate.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "examScore": {
+          "type": "integer",
+          "description": "Verified exam score (80-100)."
+        },
+        "totalModules": {
+          "type": "integer",
+          "description": "Count of modules covered by credential."
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of certificate issuance."
+        }
+      },
+      "required": [
+        "certificateId",
+        "userId",
+        "courseId",
+        "courseTitle",
+        "recipientName",
+        "examScore",
+        "totalModules",
+        "issuedAt"
+      ]
+    },
+    "AcademyCohortPublicEntry": {
+      "title": "AcademyCohortPublicEntry",
+      "description": "Privacy-sanitized opt-in community progress summary (zero email, zero private notes, zero quiz details).",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "description": "Owner UID used as document key for isolated owner writes.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public learner name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "roleTrack": {
+          "type": "string",
+          "description": "Selected learning track.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completed lessons (0-24)."
+        },
+        "totalChapters": {
+          "type": "integer",
+          "description": "Total curriculum lessons."
+        },
+        "xpPoints": {
+          "type": "integer",
+          "description": "Cumulative XP."
+        },
+        "certified": {
+          "type": "boolean",
+          "description": "Whether learner earned at least one certificate."
+        },
+        "enrolledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of cohort opt-in."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "memberId",
+        "displayName",
+        "roleTrack",
+        "completedCount",
+        "totalChapters",
+        "xpPoints",
+        "certified",
+        "enrolledAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/academyUsers/{userId}": {
+      "schema": { "$ref": "#/entities/AcademyLearnerProfile" },
+      "description": "Private learner profile & overall LMS telemetry strictly scoped to userId."
+    },
+    "/academyUsers/{userId}/enrollments/{courseId}": {
+      "schema": { "$ref": "#/entities/AcademyCourseEnrollment" },
+      "description": "Private course enrollments, completed lessons, quiz scores, and capstone project notes per user."
+    },
+    "/academyUsers/{userId}/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/AcademyCertificate" },
+      "description": "Private immutable certificates issued per user upon exam completion."
+    },
+    "/academyCohort/{memberId}": {
+      "schema": { "$ref": "#/entities/AcademyCohortPublicEntry" },
+      "description": "Opt-in privacy-sanitized cohort ledger readable by signed-in learners and writable only by matching memberId."
+    }
+  }
+}

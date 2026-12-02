@@ -337,14 +337,19 @@ export function applyClientTrendsSeo(meta: TrendsSeoMeta): void {
     el.setAttribute('content', value);
   };
 
+  const ogImage = `${origin}/assets/nepal-ai-og-banner.jpg`;
   upsert('name', 'description', meta.description);
   upsert('name', 'keywords', meta.keywords);
   upsert('property', 'og:type', meta.ogType);
+  upsert('property', 'og:site_name', 'NepalAI.tech');
   upsert('property', 'og:title', meta.ogTitle);
   upsert('property', 'og:description', meta.ogDescription);
   upsert('property', 'og:url', fullUrl);
+  upsert('property', 'og:image', ogImage);
+  upsert('name', 'twitter:card', 'summary_large_image');
   upsert('name', 'twitter:title', meta.ogTitle);
   upsert('name', 'twitter:description', meta.ogDescription);
+  upsert('name', 'twitter:image', ogImage);
 
   let script = document.getElementById('nepalai-tool-jsonld') as HTMLScriptElement | null;
   if (!script) {

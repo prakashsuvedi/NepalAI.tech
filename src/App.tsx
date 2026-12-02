@@ -3,33 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { AboutSection } from './components/AboutSection';
-import { StudioBanner } from './components/StudioBanner';
-import { ConsultingSection } from './components/ConsultingSection';
-import { NepalToolsDirectory } from './components/NepalToolsDirectory';
-import { FreeAIToolsSection } from './components/FreeAIToolsSection';
-import { DailyEssentialTools } from './components/DailyEssentialTools';
-import { FAQSection } from './components/FAQSection';
-import { ContactSection } from './components/ContactSection';
-import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
-import { StackCalculatorModal } from './components/StackCalculatorModal';
-import { ConsultationModal } from './components/ConsultationModal';
-import { AdminConfigModal } from './components/AdminConfigModal';
-import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { HamroAIChatModal } from './components/HamroAIChatModal';
 import { BackToTop } from './components/BackToTop';
 import { Footer } from './components/Footer';
 import { BentoPortalHub } from './components/BentoPortalHub';
 import { PageFlowNavigator } from './components/PageFlowNavigator';
-import { CommandCenter } from './components/CommandCenter';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
-import { AuthModal } from './components/auth/AuthModal';
-import { CommercePortal } from './components/commerce/CommercePortal';
 import { ConsultingOffering, HeroConfig, ThemeMode, Language, AppPage } from './types';
 import { CONSULTING_OFFERINGS } from './data/consultingOfferings';
 import { DEFAULT_HERO_CONFIG } from './data/defaultHeroConfig';
@@ -38,12 +22,53 @@ import {
   resolveToolFromUrl,
   getToolSeoByTab,
   applyClientToolSeo,
-  resetDefaultSiteSeo,
   ToolTabId,
 } from './utils/toolSeo';
+import {
+  applyClientPageSeo,
+  getPageSeoConfig,
+  resolvePageFromPath,
+} from './utils/pageSeo';
 import { TrendingHomepageStrip } from './components/trends/TrendingHomepageStrip';
-import { NepalTrendsPortal } from './components/trends/NepalTrendsPortal';
+import { AiIntelligenceShowcase } from './components/ai/AiIntelligenceShowcase';
 import { resolveTrendsRouteFromPath, TrendsRouteMatch } from './utils/trendsSeo';
+
+// Lazy-loaded primary portals & tools (downloaded only when navigated to)
+const CommandCenter = lazy(() => import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter })));
+const NepalToolsDirectory = lazy(() => import('./components/NepalToolsDirectory').then((m) => ({ default: m.NepalToolsDirectory })));
+const DailyEssentialTools = lazy(() => import('./components/DailyEssentialTools').then((m) => ({ default: m.DailyEssentialTools })));
+const NepalTrendsPortal = lazy(() => import('./components/trends/NepalTrendsPortal').then((m) => ({ default: m.NepalTrendsPortal })));
+const FreeAIToolsSection = lazy(() => import('./components/FreeAIToolsSection').then((m) => ({ default: m.FreeAIToolsSection })));
+const ConsultingSection = lazy(() => import('./components/ConsultingSection').then((m) => ({ default: m.ConsultingSection })));
+const FAQSection = lazy(() => import('./components/FAQSection').then((m) => ({ default: m.FAQSection })));
+const ContactSection = lazy(() => import('./components/ContactSection').then((m) => ({ default: m.ContactSection })));
+const CommercePortal = lazy(() => import('./components/commerce/CommercePortal').then((m) => ({ default: m.CommercePortal })));
+const AiLearningAcademy = lazy(() => import('./components/AiLearningAcademy').then((m) => ({ default: m.AiLearningAcademy })));
+
+// Lazy-loaded heavy modals (downloaded only on user interaction)
+const StackCalculatorModal = lazy(() => import('./components/StackCalculatorModal').then((m) => ({ default: m.StackCalculatorModal })));
+const ConsultationModal = lazy(() => import('./components/ConsultationModal').then((m) => ({ default: m.ConsultationModal })));
+const AdminConfigModal = lazy(() => import('./components/AdminConfigModal').then((m) => ({ default: m.AdminConfigModal })));
+const PrivacyPolicyModal = lazy(() => import('./components/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal })));
+const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })));
+const HamroAIChatModal = lazy(() => import('./components/HamroAIChatModal').then((m) => ({ default: m.HamroAIChatModal })));
+const AuthModal = lazy(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
+
+const PageLoadingFallback: React.FC<{ isDark: boolean }> = ({ isDark }) => (
+  <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
+    <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${
+      isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200 bg-white'
+    }`}>
+      <div className={`h-6 w-48 rounded ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
+      <div className={`h-4 w-80 rounded ${isDark ? 'bg-white/5' : 'bg-stone-200/70'}`} />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
+        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
+        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
+      </div>
+    </div>
+  </div>
+);
 
 export default function App() {
   // Global Theme Mode: Light and Dark
@@ -59,9 +84,21 @@ export default function App() {
     return 'light';
   });
 
-  // Global Language: 'en' (English) | 'ne' (Nepali / Devanagari)
+  // Global Language: 'ne' (Nepali-first default) | 'en' (English on user choice)
   const [language, setLanguage] = useState<Language>(() => {
     try {
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
+      if (urlLang === 'en' || urlLang === 'ne') {
+        localStorage.setItem('nepalai_language', urlLang);
+        localStorage.setItem('nepalai_lang_migrated_v2', '1');
+        return urlLang;
+      }
+      const migrated = localStorage.getItem('nepalai_lang_migrated_v2');
+      if (!migrated) {
+        localStorage.setItem('nepalai_lang_migrated_v2', '1');
+        localStorage.setItem('nepalai_language', 'ne');
+        return 'ne';
+      }
       const saved = localStorage.getItem('nepalai_language');
       if (saved === 'en' || saved === 'ne') {
         return saved;
@@ -69,7 +106,7 @@ export default function App() {
     } catch (e) {
       console.error('Failed to read language from localStorage', e);
     }
-    return 'en';
+    return 'ne';
   });
 
   // Global Search Modal State
@@ -156,7 +193,13 @@ export default function App() {
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
   const [isPrivacyPolicyOpen, setIsPrivacyPolicyOpen] = useState<boolean>(false);
   const [isHamroAIOpen, setIsHamroAIOpen] = useState<boolean>(false);
+  const [hamroInitialPrompt, setHamroInitialPrompt] = useState<{ id: number; text: string } | null>(null);
   const [prefilledService, setPrefilledService] = useState<string>('');
+
+  const handleRunInHamroAI = (promptText: string) => {
+    setHamroInitialPrompt({ id: Date.now(), text: promptText });
+    setIsHamroAIOpen(true);
+  };
 
   const handleToggleTheme = () => {
     setTheme((prev) => {
@@ -207,7 +250,7 @@ export default function App() {
   };
 
   // Modular Page View State - Eliminates long vertical scrolling
-  const validPages: AppPage[] = ['home', 'command-center', 'dashboard', 'directory', 'daily', 'trends', 'free', 'consulting', 'compliance', 'commerce'];
+  const validPages: AppPage[] = ['home', 'command-center', 'dashboard', 'directory', 'daily', 'trends', 'free', 'consulting', 'compliance', 'commerce', 'learn'];
 
   const parseHashRoute = (rawHash: string): { page: AppPage; storeSlug?: string } => {
     const clean = rawHash.replace(/^#/, '').trim();
@@ -258,6 +301,10 @@ export default function App() {
       if (toolFromPath) {
         return 'daily';
       }
+      const pageFromPath = resolvePageFromPath(window.location.pathname);
+      if (pageFromPath && pageFromPath !== 'home') {
+        return pageFromPath;
+      }
       if (window.location.hash) {
         const parsed = parseHashRoute(window.location.hash);
         if (parsed.storeSlug || validPages.includes(window.location.hash.replace('#', '') as AppPage)) {
@@ -288,7 +335,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSelectPage = (page: AppPage) => {
+  const handleSelectPage = (page: AppPage, options?: { keepToolPath?: boolean }) => {
     const resolvedPage = page === 'dashboard' ? 'command-center' : page;
     setStoreSlug(undefined);
     setCurrentPage(resolvedPage);
@@ -297,23 +344,20 @@ export default function App() {
       if (resolvedPage === 'trends') {
         setTrendsRoute({ view: 'nepal' });
         window.history.pushState({}, '', '/trending/nepal');
-      } else if (resolvedPage !== 'daily') {
-        if (
-          window.location.pathname.startsWith('/tools/') ||
-          window.location.pathname.startsWith('/trending/') ||
-          window.location.pathname.startsWith('/keywords/')
-        ) {
-          window.history.replaceState({}, '', `/#${resolvedPage}`);
-        } else {
-          window.location.hash = resolvedPage;
+      } else if (resolvedPage === 'daily') {
+        if (!options?.keepToolPath) {
+          const targetPath = getPageSeoConfig('daily').path;
+          if (window.location.pathname !== targetPath || window.location.hash) {
+            window.history.pushState({}, '', targetPath);
+          }
+          applyClientPageSeo('daily', language);
         }
-        resetDefaultSiteSeo();
       } else {
-        const activeTabSeo = getToolSeoByTab(dailyInitialTab || 'fx');
-        if (activeTabSeo) {
-          window.history.replaceState({}, '', `/tools/${activeTabSeo.slug}`);
-          applyClientToolSeo(activeTabSeo);
+        const targetPath = getPageSeoConfig(resolvedPage).path;
+        if (window.location.pathname !== targetPath || window.location.hash) {
+          window.history.pushState({}, '', targetPath);
         }
+        applyClientPageSeo(resolvedPage, language);
       }
     } catch (e) {
       console.error(e);
@@ -328,17 +372,33 @@ export default function App() {
       const seo = getToolSeoByTab(typedTab);
       if (seo) {
         try {
-          window.history.replaceState({}, '', `/tools/${seo.slug}`);
+          window.history.pushState({}, '', `/tools/${seo.slug}`);
           applyClientToolSeo(seo);
         } catch {
           // ignore history failure
         }
+        handleSelectPage(page, { keepToolPath: true });
+        return;
       }
     }
     handleSelectPage(page);
   };
 
-  // Apply initial /tools/:slug or /trending/* SEO tags and listen to browser hashchange & popstate
+  // Sync SEO meta tags when route or active language changes
+  useEffect(() => {
+    if (currentPage === 'trends') return;
+    const toolMatched =
+      currentPage === 'daily'
+        ? resolveToolFromUrl(window.location.pathname, window.location.search)
+        : null;
+    if (toolMatched) {
+      applyClientToolSeo(toolMatched);
+      return;
+    }
+    applyClientPageSeo(currentPage, language);
+  }, [currentPage, language]);
+
+  // Listen to browser hashchange & popstate across clean paths, /tools/:slug, and /trending/*
   useEffect(() => {
     const syncFromUrl = () => {
       const trendsMatched = resolveTrendsRouteFromPath(window.location.pathname);
@@ -355,25 +415,28 @@ export default function App() {
         return;
       }
       const clean = window.location.hash.replace(/^#/, '').trim();
-      if (!clean) return;
-      const parsed = parseHashRoute(window.location.hash);
-      if (parsed.storeSlug) {
-        setStoreSlug(parsed.storeSlug);
-        setCurrentPage('commerce');
-        resetDefaultSiteSeo();
-      } else if (validPages.includes(clean as AppPage)) {
-        setStoreSlug(undefined);
-        setCurrentPage(parsed.page);
-        if (parsed.page !== 'daily') {
-          resetDefaultSiteSeo();
+      if (clean) {
+        const parsed = parseHashRoute(window.location.hash);
+        if (parsed.storeSlug) {
+          setStoreSlug(parsed.storeSlug);
+          setCurrentPage('commerce');
+          applyClientPageSeo('commerce', language);
+          return;
+        }
+        if (validPages.includes(clean as AppPage)) {
+          setStoreSlug(undefined);
+          setCurrentPage(parsed.page);
+          applyClientPageSeo(parsed.page, language);
+          return;
         }
       }
+      const pathPage = resolvePageFromPath(window.location.pathname);
+      if (pathPage) {
+        setStoreSlug(undefined);
+        setCurrentPage(pathPage);
+        applyClientPageSeo(pathPage, language);
+      }
     };
-
-    const initialTool = resolveToolFromUrl(window.location.pathname, window.location.search);
-    if (initialTool) {
-      applyClientToolSeo(initialTool);
-    }
 
     window.addEventListener('hashchange', syncFromUrl);
     window.addEventListener('popstate', syncFromUrl);
@@ -381,7 +444,7 @@ export default function App() {
       window.removeEventListener('hashchange', syncFromUrl);
       window.removeEventListener('popstate', syncFromUrl);
     };
-  }, []);
+  }, [language]);
 
   // Hero config updates
   const handleSaveHeroConfig = (updated: HeroConfig) => {
@@ -429,8 +492,8 @@ export default function App() {
         <div
           className={`min-h-screen flex flex-col transition-colors duration-300 relative ${
             isDark
-              ? 'bg-[#070B14] text-slate-50 selection:bg-cyan-500/30 selection:text-cyan-100'
-              : 'bg-[#FAF9F6] text-slate-950 selection:bg-cyan-500/20 selection:text-cyan-950'
+              ? 'bg-[#080A0F] text-slate-50 selection:bg-sky-500/25 selection:text-sky-100'
+              : 'bg-[#FAF9F6] text-slate-950 selection:bg-sky-500/15 selection:text-slate-950'
           }`}
         >
           {/* Navigation Bar */}
@@ -456,6 +519,7 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-x-hidden" id="main-content">
+          <Suspense fallback={<PageLoadingFallback isDark={isDark} />}>
           <AnimatePresence mode="wait">
             {currentPage === 'home' && (
               <motion.div
@@ -480,16 +544,26 @@ export default function App() {
                   onOpenTrendDetail={(slug) => handleOpenTrendsRoute(`/trending/nepal/${slug}`)}
                 />
 
-                {/* 2. Live Nepal Pulse Broadsheet (Trending + Official Market Desk) */}
+                {/* 2. Mind-Blown AI Ideas, Live AI News & Instant AI Tools */}
+                <AiIntelligenceShowcase
+                  theme={theme}
+                  language={language}
+                  onSelectPage={handleSelectPage}
+                  onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                  onRunInHamroAI={handleRunInHamroAI}
+                />
+
+                {/* 3. Live Nepal Pulse Broadsheet (Trending + Card-Free AI Radar) */}
                 <TrendingHomepageStrip
                   theme={theme}
                   language={language}
                   onOpenTrendDetail={(slug) => handleOpenTrendsRoute(`/trending/nepal/${slug}`)}
                   onOpenTrendsRoute={handleOpenTrendsRoute}
                   onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                  onSelectPage={handleSelectPage}
                 />
 
-                {/* 3. Asymmetric Marquee Bento Hub */}
+                {/* 4. Asymmetric Marquee Bento Hub */}
                 <BentoPortalHub
                   onSelectPage={handleSelectPage}
                   onOpenTrendsRoute={handleOpenTrendsRoute}
@@ -497,7 +571,7 @@ export default function App() {
                   language={language}
                 />
 
-                {/* 4. Sovereign Proof & Enterprise Consultation */}
+                {/* 5. Sovereign Proof & Enterprise Consultation */}
                 <AboutSection
                   theme={theme}
                   language={language}
@@ -607,6 +681,7 @@ export default function App() {
                   language={language}
                   onOpenConsultation={handleOpenConsultation}
                   onNavigateHome={() => handleSelectPage('home')}
+                  onRunInHamroAI={handleRunInHamroAI}
                 />
               </motion.div>
             )}
@@ -677,10 +752,34 @@ export default function App() {
                 />
               </motion.div>
             )}
-          </AnimatePresence>
 
-          {/* Bottom Page Navigation (Shown only on inner pages, not redundant with Home Bento Hub) */}
-          {currentPage !== 'home' && (
+            {currentPage === 'learn' && (
+              <motion.div
+                key="page-learn"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-0"
+              >
+                <AiLearningAcademy
+                  theme={theme}
+                  language={language}
+                  onSelectLanguage={handleSelectLanguage}
+                  onNavigateHome={() => handleSelectPage('home')}
+                  onNavigatePage={(page) => handleSelectPage(page as AppPage)}
+                  onOpenAuth={() => {
+                    setAuthModalInitialMode('signin');
+                    setIsAuthModalOpen(true);
+                  }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          </Suspense>
+
+          {/* Bottom Page Navigation (Shown on inner tool/directory pages, hidden on Home and focused LMS) */}
+          {currentPage !== 'home' && currentPage !== 'learn' && (
             <PageFlowNavigator
               currentPage={currentPage}
               onSelectPage={handleSelectPage}
@@ -711,10 +810,10 @@ export default function App() {
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-2xl font-bold text-xs shadow-lg transition-colors cursor-pointer min-h-[44px] border ${
+              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl font-semibold text-xs shadow-lg transition-colors cursor-pointer min-h-[44px] border ${
                 isHamroAIOpen
-                  ? 'bg-slate-900 hover:bg-slate-800 text-white border-cyan-500/40 shadow-cyan-950/30'
-                  : 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-400/40 shadow-cyan-950/25'
+                  ? 'bg-slate-900 hover:bg-slate-800 text-white border-white/15'
+                  : 'bg-slate-950 hover:bg-slate-800 text-white border-white/15 dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 dark:border-stone-200'
               }`}
               aria-expanded={isHamroAIOpen}
               aria-label={
@@ -739,87 +838,92 @@ export default function App() {
           </div>
         </div>
 
-        {/* Modals */}
-        {isStackCalculatorOpen && (
-          <StackCalculatorModal
-            selectedStack={selectedStack}
-            onToggleStack={handleToggleStack}
-            onClearStack={handleClearStack}
-            onClose={() => setIsStackCalculatorOpen(false)}
-            onOpenConsultation={handleOpenConsultation}
-            theme={theme}
-            language={language}
-          />
-        )}
-
-        {isConsultationOpen && (
-          <ConsultationModal
-            isOpen={isConsultationOpen}
-            onClose={() => setIsConsultationOpen(false)}
-            theme={theme}
-            language={language}
-            prefilledService={prefilledService}
-          />
-        )}
-
-        {isAdminPanelOpen && (
-          <AdminConfigModal
-            isOpen={isAdminPanelOpen}
-            onClose={() => setIsAdminPanelOpen(false)}
-            heroConfig={heroConfig}
-            onSaveHeroConfig={handleSaveHeroConfig}
-            onResetHeroConfig={handleResetHeroConfig}
-            offerings={consultingOfferings}
-            onSaveOfferings={handleSaveOfferings}
-            onResetOfferings={handleResetOfferings}
-          />
-        )}
-
-        {isPrivacyPolicyOpen && (
-          <PrivacyPolicyModal
-            isOpen={isPrivacyPolicyOpen}
-            onClose={() => setIsPrivacyPolicyOpen(false)}
-            theme={theme}
-            language={language}
-          />
-        )}
-
-        {isSearchOpen && (
-          <GlobalSearchModal
-            isOpen={isSearchOpen}
-            onClose={() => setIsSearchOpen(false)}
-            theme={theme}
-            language={language}
-            onSelectPage={handleSelectPage}
-            onOpenTrendsRoute={handleOpenTrendsRoute}
-            onOpenConsultation={handleOpenConsultation}
-            onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
-            onOpenHamroAI={() => setIsHamroAIOpen(true)}
-          />
-        )}
-
-        <AnimatePresence>
-          {isHamroAIOpen && (
-            <HamroAIChatModal
-              key="hamro-ai-popup"
-              isOpen={isHamroAIOpen}
-              onClose={() => setIsHamroAIOpen(false)}
+        {/* Modals (lazy loaded only when triggered) */}
+        <Suspense fallback={null}>
+          {isStackCalculatorOpen && (
+            <StackCalculatorModal
+              selectedStack={selectedStack}
+              onToggleStack={handleToggleStack}
+              onClearStack={handleClearStack}
+              onClose={() => setIsStackCalculatorOpen(false)}
+              onOpenConsultation={handleOpenConsultation}
               theme={theme}
               language={language}
-              onOpenConsultation={handleOpenConsultation}
-              onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
             />
           )}
-        </AnimatePresence>
 
-        {/* Authentication & Identity Modal */}
-        <AuthModal
-          isOpen={isAuthModalOpen}
-          onClose={() => setIsAuthModalOpen(false)}
-          theme={theme}
-          language={language}
-          initialMode={authModalInitialMode}
-        />
+          {isConsultationOpen && (
+            <ConsultationModal
+              isOpen={isConsultationOpen}
+              onClose={() => setIsConsultationOpen(false)}
+              theme={theme}
+              language={language}
+              prefilledService={prefilledService}
+            />
+          )}
+
+          {isAdminPanelOpen && (
+            <AdminConfigModal
+              isOpen={isAdminPanelOpen}
+              onClose={() => setIsAdminPanelOpen(false)}
+              heroConfig={heroConfig}
+              onSaveHeroConfig={handleSaveHeroConfig}
+              onResetHeroConfig={handleResetHeroConfig}
+              offerings={consultingOfferings}
+              onSaveOfferings={handleSaveOfferings}
+              onResetOfferings={handleResetOfferings}
+            />
+          )}
+
+          {isPrivacyPolicyOpen && (
+            <PrivacyPolicyModal
+              isOpen={isPrivacyPolicyOpen}
+              onClose={() => setIsPrivacyPolicyOpen(false)}
+              theme={theme}
+              language={language}
+            />
+          )}
+
+          {isSearchOpen && (
+            <GlobalSearchModal
+              isOpen={isSearchOpen}
+              onClose={() => setIsSearchOpen(false)}
+              theme={theme}
+              language={language}
+              onSelectPage={handleSelectPage}
+              onOpenTrendsRoute={handleOpenTrendsRoute}
+              onOpenConsultation={handleOpenConsultation}
+              onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
+              onOpenHamroAI={() => setIsHamroAIOpen(true)}
+            />
+          )}
+
+          <AnimatePresence>
+            {isHamroAIOpen && (
+              <HamroAIChatModal
+                key="hamro-ai-popup"
+                isOpen={isHamroAIOpen}
+                onClose={() => setIsHamroAIOpen(false)}
+                theme={theme}
+                language={language}
+                onOpenConsultation={handleOpenConsultation}
+                onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
+                initialPrompt={hamroInitialPrompt}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Authentication & Identity Modal */}
+          {isAuthModalOpen && (
+            <AuthModal
+              isOpen={isAuthModalOpen}
+              onClose={() => setIsAuthModalOpen(false)}
+              theme={theme}
+              language={language}
+              initialMode={authModalInitialMode}
+            />
+          )}
+        </Suspense>
 
       </div>
     </ToastProvider>

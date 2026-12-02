@@ -23,7 +23,65 @@ export interface ContractRiskReport {
   missingProtections: string[];
   goodClauses: string[];
   questionsToAsk: string[];
+  safeAddendumDraft?: string;
+  engineMode?: string;
   analyzedAt: string;
+}
+
+export function buildSafeContractAddendum(
+  report: Pick<ContractRiskReport, 'docTitle' | 'docType' | 'redFlags' | 'missingProtections'>,
+  language: 'en' | 'ne' | string = 'en'
+): string {
+  const isNe = language === 'ne';
+  const lines: string[] = [];
+
+  if (isNe) {
+    lines.push(`संशोधन तथा सुरक्षा पूरक अनुसूची (ADDENDUM / RIDER)`);
+    lines.push(`कागजात: ${report.docTitle}`);
+    lines.push(`यो पूरक बुँदाहरू मूल सम्झौताको अभिन्न अङ्ग मानिनेछन् र बाझिएको हकमा यी संशोधनहरू लागू हुनेछन्:\n`);
+  } else {
+    lines.push(`CONTRACT PROTECTIVE ADDENDUM / AMENDMENT RIDER`);
+    lines.push(`Reference Document: ${report.docTitle}`);
+    lines.push(`This Addendum forms an integral part of the main agreement and supersedes conflicting clauses:\n`);
+  }
+
+  let clauseNo = 1;
+  report.redFlags.forEach((flag) => {
+    if (flag.saferRewrite) {
+      lines.push(
+        isNe
+          ? `${clauseNo}. [${flag.title} संशोधन]: ${flag.saferRewrite}`
+          : `${clauseNo}. [Amendment — ${flag.title}]: ${flag.saferRewrite}`
+      );
+      clauseNo += 1;
+    }
+  });
+
+  report.missingProtections.forEach((prot) => {
+    lines.push(
+      isNe
+        ? `${clauseNo}. [थप सुरक्षा बुँदा]: ${prot}`
+        : `${clauseNo}. [Added Safeguard]: ${prot}`
+    );
+    clauseNo += 1;
+  });
+
+  if (clauseNo === 1) {
+    lines.push(
+      isNe
+        ? '१. दुवै पक्षले आपसी लिखित सहमति र प्रचलित नेपाल कानुन (मुलुकी देवानी संहिता २०७४ / श्रम ऐन २०७४) बमोजिम पारदर्शी कार्यान्वयन गर्नेछन्।'
+        : '1. Both parties agree to execute all obligations transparently under prevailing Laws of Nepal with 30 days written notice for changes.'
+    );
+  }
+
+  lines.push('');
+  lines.push(
+    isNe
+      ? `प्रथम पक्ष हस्ताक्षर: __________________      द्वितीय पक्ष हस्ताक्षर: __________________      मिति: २०८१/__/__`
+      : `First Party Signature: __________________      Second Party Signature: __________________      Date: ____________`
+  );
+
+  return lines.join('\n');
 }
 
 export const CONTRACT_SAMPLE_DOCS: Array<{
@@ -368,7 +426,7 @@ export function analyzeContractRiskFallback(params: {
       ? `ठूलो जोखिम बुँदा देखिएन, तर पनि हस्ताक्षर अघि छुटेका सुरक्षा बुँदा र मिति/साक्षी अवश्य रुजु गर्नुहोस्।`
       : `No major aggressive trap clauses detected, though you should still verify the missing safeguards and signatures before signing.`;
 
-  return {
+  const draftReport = {
     docTitle: docTitleMap[docType],
     docType,
     safetyScore,
@@ -378,6 +436,12 @@ export function analyzeContractRiskFallback(params: {
     missingProtections,
     goodClauses,
     questionsToAsk,
+  };
+
+  return {
+    ...draftReport,
+    safeAddendumDraft: buildSafeContractAddendum(draftReport, isNe ? 'ne' : 'en'),
+    engineMode: 'sovereign_contract_risk_engine',
     analyzedAt: new Date().toISOString(),
   };
 }

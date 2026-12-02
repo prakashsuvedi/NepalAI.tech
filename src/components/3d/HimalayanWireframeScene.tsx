@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ThemeMode } from '../../types';
 
 interface HimalayanWireframeSceneProps {
@@ -153,23 +152,15 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = initialDark ? 1.08 : 1.05;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
-
-    // Procedural studio environment map via RoomEnvironment (zero external HDR assets)
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-    scene.environment = envTarget.texture;
-    roomEnv.dispose();
-    pmremGenerator.dispose();
 
     // Dynamic 3-Point Theme-Responsive Lighting Rig + Animated Sweep Accent
     const hemiLight = new THREE.HemisphereLight(
       initialPalette.hemiSky,
       initialPalette.hemiGround,
-      initialDark ? 0.65 : 1.05
+      initialDark ? 0.8 : 1.2
     );
     hemiLight.position.set(0, 20, 0);
     scene.add(hemiLight);
@@ -198,8 +189,8 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
     scene.add(sweepLight);
 
     // Procedural Himalayan Topographic Geometry
-    const segX = isSoftwareGl ? 54 : 88;
-    const segZ = isSoftwareGl ? 36 : 58;
+    const segX = isSoftwareGl ? 42 : 68;
+    const segZ = isSoftwareGl ? 28 : 46;
     const planeWidth = 36;
     const planeDepth = 24;
 
@@ -351,12 +342,18 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    // Pause when scrolled out of viewport
+    // Pause when scrolled out of viewport or browser tab is hidden
     let isVisible = true;
+    let isTabActive = typeof document !== 'undefined' ? !document.hidden : true;
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       isVisible = entry.isIntersecting;
     });
     intersectionObserver.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabActive = !document.hidden;
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Animation loop state
     let frameId = 0;
@@ -390,7 +387,7 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
       const delta = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.getElapsedTime();
 
-      if (isVisible) {
+      if (isVisible && isTabActive) {
         const dark = isDarkRef.current;
         const target = dark ? DARK_PALETTE : LIGHT_PALETTE;
         const dampRate = Math.min(1, delta * 4.5);
@@ -466,6 +463,7 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('mousemove', handlePointerMove);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
 
@@ -474,7 +472,6 @@ export const HimalayanWireframeScene: React.FC<HimalayanWireframeSceneProps> = (
       wireframeMaterial.dispose();
       markerGeometry.dispose();
       markerMaterial.dispose();
-      envTarget.dispose();
       renderer.dispose();
 
       if (container.contains(renderer.domElement)) {

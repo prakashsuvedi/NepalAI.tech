@@ -16,6 +16,7 @@ import { ThemeMode, Language } from '../../types';
 import { calculateItExportRemittance } from '../../utils/nepalItExportEngine';
 import { exportItExportDeclarationPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { apiFetch } from '../../utils/apiClient';
 
 export interface ItExportRemittanceTerminalProps {
   theme?: ThemeMode;
@@ -46,7 +47,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
 
   useEffect(() => {
     let active = true;
-    fetch('/api/forex/nrb')
+    apiFetch('/api/forex/nrb')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.rates?.USD?.buy) {

@@ -36,6 +36,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { MediaUploader } from '../media/MediaUploader';
 import { TaxInvoiceModal } from './TaxInvoiceModal';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { apiFetch } from '../../utils/apiClient';
 
 export interface CommercePortalProps {
   theme: ThemeMode;
@@ -234,7 +236,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
         : {};
 
       if (storeSlug) {
-        const storeRes = await fetch(`/api/commerce/stores/${encodeURIComponent(storeSlug)}`);
+        const storeRes = await apiFetch(`/api/commerce/stores/${encodeURIComponent(storeSlug)}`);
         if (storeRes.ok) {
           const storeData = await storeRes.json();
           if (storeData.store) {
@@ -251,8 +253,8 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
       const requests: Promise<Response>[] = storeSlug
         ? []
         : [
-            fetch(`/api/commerce/products?businessId=${activeBizId}`),
-            fetch(`/api/commerce/categories?businessId=${activeBizId}`),
+            apiFetch(`/api/commerce/products?businessId=${activeBizId}`),
+            apiFetch(`/api/commerce/categories?businessId=${activeBizId}`),
           ];
 
       const [prodRes, catRes] = requests.length > 0 ? await Promise.all(requests) : [null, null];
@@ -268,9 +270,9 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
       if (token) {
         const [ordRes, anaRes, gwRes] = await Promise.all([
-          fetch(`/api/commerce/orders?businessId=${activeBizId}`, { headers: authHeaders }),
-          fetch(`/api/commerce/analytics?businessId=${activeBizId}`, { headers: authHeaders }),
-          fetch('/api/commerce/payments/status', { headers: authHeaders }),
+          apiFetch(`/api/commerce/orders?businessId=${activeBizId}`, { headers: authHeaders }),
+          apiFetch(`/api/commerce/analytics?businessId=${activeBizId}`, { headers: authHeaders }),
+          apiFetch('/api/commerce/payments/status', { headers: authHeaders }),
         ]);
 
         if (ordRes?.ok) {
@@ -302,7 +304,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
   }, [currentBusiness?.id, storeSlug, user]);
 
   useEffect(() => {
-    fetch('/api/commerce/payments/qr-invoice', {
+    apiFetch('/api/commerce/payments/qr-invoice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -333,7 +335,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
         return;
       }
 
-      const res = await fetch('/api/commerce/products', {
+      const res = await apiFetch('/api/commerce/products', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -379,7 +381,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
     try {
       const token = await getIdToken();
       if (!token) return;
-      const res = await fetch(`/api/commerce/orders/${orderId}/status`, {
+      const res = await apiFetch(`/api/commerce/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -400,7 +402,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
     try {
       const token = await getIdToken();
       if (!token) return;
-      const res = await fetch(`/api/commerce/orders/${order.id}/notify`, {
+      const res = await apiFetch(`/api/commerce/orders/${order.id}/notify`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -460,7 +462,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
     setIsPlacingOrder(true);
     try {
-      const res = await fetch('/api/commerce/orders', {
+      const res = await apiFetch('/api/commerce/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -488,7 +490,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
         let paymentSession: any = { gateway: checkoutPaymentMethod };
 
         if (checkoutPaymentMethod === 'esewa' && data.order?.orderNumber) {
-          const initRes = await fetch('/api/commerce/payments/esewa/initiate', {
+          const initRes = await apiFetch('/api/commerce/payments/esewa/initiate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -507,7 +509,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             };
           }
         } else if (checkoutPaymentMethod === 'khalti' && data.order?.orderNumber) {
-          const initRes = await fetch('/api/commerce/payments/khalti/initiate', {
+          const initRes = await apiFetch('/api/commerce/payments/khalti/initiate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -525,7 +527,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             };
           }
         } else if (checkoutPaymentMethod === 'fonepay' && data.order?.orderNumber) {
-          const qrRes = await fetch('/api/commerce/payments/qr-invoice', {
+          const qrRes = await apiFetch('/api/commerce/payments/qr-invoice', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -569,7 +571,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
     try {
       let res: Response;
       if (paymentSession?.gateway === 'khalti') {
-        res = await fetch('/api/commerce/payments/khalti/verify', {
+        res = await apiFetch('/api/commerce/payments/khalti/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -579,7 +581,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
           }),
         });
       } else if (paymentSession?.gateway === 'fonepay') {
-        res = await fetch('/api/commerce/payments/fonepay/verify', {
+        res = await apiFetch('/api/commerce/payments/fonepay/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -589,7 +591,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
           }),
         });
       } else {
-        res = await fetch('/api/commerce/payments/esewa/verify', {
+        res = await apiFetch('/api/commerce/payments/esewa/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -648,16 +650,16 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className={`text-xl font-bold tracking-tight sm:text-2xl ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                    {isNe ? 'नेपालएआई कमर्स प्लेटफर्म' : 'NepalAI Commerce'}
+                    {isNe ? 'नेपालएआई कमर्स' : 'NepalAI Commerce'}
                   </h1>
-                  <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold border ${
-                    isDark ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : 'bg-cyan-50 text-cyan-900 border-cyan-300'
+                  <span className={`text-[11px] font-mono uppercase tracking-wider ${
+                    isDark ? 'text-cyan-400' : 'text-cyan-700'
                   }`}>
-                    Sovereign SaaS
+                    • {businessName}
                   </span>
                 </div>
-                <p className={`text-xs sm:text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                  {businessName} • {isNe ? 'ईसेवा, खल्ती, फोनपे र ह्वाट्सएप अर्डर इन्जिन' : 'Multi-tenant eSewa, Khalti, FonePay & WhatsApp Engine'}
+                <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {isNe ? 'ईसेवा, खल्ती, फोनपे र ह्वाट्सएप अर्डर इन्जिन' : 'eSewa, Khalti, FonePay QR & WhatsApp dispatch'}
                 </p>
               </div>
             </div>
@@ -673,7 +675,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                 }`}
               >
                 <Store className={`h-4 w-4 ${activeTab === 'storefront' ? 'text-white' : (isDark ? 'text-cyan-400' : 'text-cyan-700')}`} />
-                <span>{isNe ? 'ग्राहक स्टोरफ्रन्ट' : 'Customer Storefront'}</span>
+                <span>{isNe ? 'स्टोरफ्रन्ट' : 'Storefront'}</span>
               </button>
 
               <button
@@ -682,21 +684,21 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-cyan-600/20 hover:from-cyan-500 hover:to-sky-400 transition-colors cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>{isNe ? 'नयाँ सामान थप्नुहोस्' : 'Add New Product'}</span>
+                <span>{isNe ? 'सामान थप्नुहोस्' : 'Add Product'}</span>
               </button>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className={`mt-6 flex overflow-x-auto border-b pb-px gap-2 ${
+          <div className={`mt-5 flex overflow-x-auto border-b pb-px gap-2 ${
             isDark ? 'border-slate-800' : 'border-slate-200'
           }`}>
             {[
-              { id: 'analytics', labelEn: 'Overview & Metrics', labelNe: 'अवलोकन तथा मेट्रिक्स', icon: TrendingUp },
-              { id: 'products', labelEn: 'Product Catalog', labelNe: 'सामान सूची (क्याटलग)', icon: Package },
-              { id: 'orders', labelEn: 'Orders & WhatsApp Dispatch', labelNe: 'अर्डर तथा ह्वाट्सएप', icon: Truck },
-              { id: 'gateways', labelEn: 'Nepal Payments & Tax', labelNe: 'नेपाल भुक्तानी तथा प्यान', icon: CreditCard },
-              { id: 'storefront', labelEn: 'Live Store Preview', labelNe: 'स्टोरफ्रन्ट प्रत्यक्ष झलक', icon: Store },
+              { id: 'analytics', labelEn: 'Overview', labelNe: 'अवलोकन', icon: TrendingUp },
+              { id: 'products', labelEn: 'Products', labelNe: 'सामान सूची', icon: Package },
+              { id: 'orders', labelEn: 'Orders', labelNe: 'अर्डरहरू', icon: Truck },
+              { id: 'gateways', labelEn: 'Payments & Tax', labelNe: 'भुक्तानी र कर', icon: CreditCard },
+              { id: 'storefront', labelEn: 'Live Preview', labelNe: 'प्रत्यक्ष झलक', icon: Store },
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -705,7 +707,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`inline-flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? isDark ? 'border-cyan-400 text-cyan-300' : 'border-cyan-700 text-cyan-800'
                       : isDark ? 'border-transparent text-slate-300 hover:text-white' : 'border-transparent text-slate-700 hover:text-slate-950'
@@ -938,8 +940,8 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                   </h3>
                   <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     {isNe
-                      ? 'ग्राहकहरूलाई उनीहरूको अर्डर नम्बर, रकम, सामानहरूको विवरण, र डेलिभरी ट्र्याकिङ लिंकसहित नेपाली र अंग्रेजीमा स्वचालित ह्वाट्सएप सन्देश पठाउनुहोस्।'
-                      : 'Send customers formatted bilingual order confirmation alerts with order ID, NPR total, item breakdown, and delivery details directly via WhatsApp.'}
+                      ? 'अर्डर नम्बर, कुल रकम र डेलिभरी विवरणसहित तुरुन्तै ह्वाट्सएप रसिद पठाउनुहोस्।'
+                      : 'Send formatted bilingual receipts with order ID, NPR total, and tracking links via WhatsApp.'}
                   </p>
                 </div>
 
@@ -1333,15 +1335,24 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                     <QrCode className={`h-5 w-5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
                     <h4 className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-950'}`}>{isNe ? 'नेपाल क्युआर (FonePay EMVCo)' : 'Nepal QR (FonePay & NRB EMVCo)'}</h4>
                   </div>
-                  <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Compliant with Nepal Rastra Bank (NRB) National Payment Switch directives. Emits standard 524 (NPR) currency tags with dynamic order number references and PAN validation.
+                  <p className={`text-xs leading-relaxed mb-3 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    {isNe
+                      ? 'नेपाल राष्ट्र बैंक राष्ट्रिय भुक्तानी स्विच निर्देशिका र प्यान प्रमाणीकरण अनुकूल गतिशील QR।'
+                      : 'NRB National Payment Switch compliant with NPR (524) tags, order reference, and IRD PAN.'}
                   </p>
 
-                  <div className={`mt-4 rounded-xl p-3 border font-mono text-xs break-all ${
-                    isDark ? 'bg-slate-900 border-slate-800 text-cyan-300' : 'bg-slate-100 border-slate-200 text-cyan-900'
-                  }`}>
-                    {sampleQrPayload}
-                  </div>
+                  <CollapsibleSection
+                    title={isNe ? 'EMVCo QR पेलोड स्पेस' : 'EMVCo QR Payload Spec'}
+                    meta="NPR 524"
+                    defaultOpen={false}
+                    isDark={isDark}
+                  >
+                    <div className={`font-mono text-[11px] break-all ${
+                      isDark ? 'text-cyan-300' : 'text-cyan-900'
+                    }`}>
+                      {sampleQrPayload}
+                    </div>
+                  </CollapsibleSection>
                 </div>
 
                 <div className={`mt-6 pt-4 border-t flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
