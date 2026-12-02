@@ -15,6 +15,11 @@
   RewriteCond %{REQUEST_URI} ^/api/ [NC]
   RewriteRule ^ - [R=404,L]
 
+  # Never rewrite SEO discovery files or XML/TXT files to index.html
+  RewriteCond %{REQUEST_URI} ^/(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$ [NC,OR]
+  RewriteCond %{REQUEST_URI} \.(xml|txt)$ [NC]
+  RewriteRule ^ - [L]
+
   # Deliver static files directly if they exist
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -24,14 +29,28 @@
   RewriteRule ^ index.html [L]
 </IfModule>
 
+<IfModule mod_mime.c>
+  AddType application/xml .xml
+  AddType text/plain .txt
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
 # ------------------------------------------------------------------------------
-# Security Headers
+# Security Headers & Service Worker / Sitemap Cache Control
 # ------------------------------------------------------------------------------
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set X-XSS-Protection "1; mode=block"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  <FilesMatch "^(sw\.js|registerSW\.js|workbox-.*\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+
+  <FilesMatch "^(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$">
+    Header set Cache-Control "public, max-age=1800"
+  </FilesMatch>
 </IfModule>
 
 # ------------------------------------------------------------------------------
@@ -59,8 +78,11 @@
   ExpiresActive On
   ExpiresDefault "access plus 1 month"
 
-  # HTML files (no-cache to ensure immediate updates on new deployment)
+  # HTML & XML/TXT discovery files (short cache / immediate updates)
   ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 30 minutes"
+  ExpiresByType text/xml "access plus 30 minutes"
+  ExpiresByType text/plain "access plus 30 minutes"
 
   # CSS & JS (Vite generates hashed filenames like index.a1b2c3.js)
   ExpiresByType text/css "access plus 1 year"

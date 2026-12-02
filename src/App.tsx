@@ -311,12 +311,8 @@ export default function App() {
           return parsed.page;
         }
       }
-      const saved = localStorage.getItem('nepalai_current_page') as AppPage;
-      if (saved && validPages.includes(saved)) {
-        return saved === 'dashboard' ? 'command-center' : saved;
-      }
     } catch (e) {
-      console.error('Failed to read page from storage', e);
+      console.error('Failed to resolve initial page from URL', e);
     }
     return 'home';
   });
