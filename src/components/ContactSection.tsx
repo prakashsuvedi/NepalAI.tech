@@ -130,18 +130,18 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     <section
       id="contact"
       className={`relative border-t py-20 transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#070912]' : 'border-slate-200 bg-slate-50/70'
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="contact-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
           <div className="inline-flex items-center gap-1.5 text-xs font-medium">
-            <MessageSquare className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
+            <MessageSquare className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
             <span
-              className={isDark ? 'text-cyan-400' : 'text-cyan-800'}
+              className={isDark ? 'text-sky-400 font-semibold' : 'text-sky-700 font-semibold'}
             >
               {t.contact.badge}
             </span>
@@ -174,11 +174,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             <div
               className={`rounded-2xl border p-6 sm:p-7 space-y-6 transition-all ${
                 isDark
-                  ? 'border-white/[0.08] bg-[#0c1324] text-slate-200 shadow-xl'
-                  : 'border-slate-200 bg-white text-slate-800 shadow-xs'
+                  ? 'border-white/[0.09] bg-[#0E1420] text-slate-200'
+                  : 'border-[#E4E2DC] bg-white text-slate-800 shadow-2xs'
               }`}
             >
-              <div className="space-y-1.5 pb-4 border-b border-slate-500/15">
+              <div className="space-y-1.5 pb-4 border-b border-[#E4E2DC] dark:border-white/[0.08]">
                 <h3
                   className={`text-base font-bold font-display ${
                     isDark ? 'text-white' : 'text-slate-950'
@@ -196,7 +196,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 {/* Email */}
                 <div className="flex items-start gap-3">
                   <div className={`flex h-8 w-8 items-center justify-center rounded-lg border shrink-0 ${
-                    isDark ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                    isDark ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-sky-50 text-sky-700 border-sky-200'
                   }`}>
                     <Mail className="h-4 w-4" aria-hidden="true" />
                   </div>
@@ -204,7 +204,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <div className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.contact.emailLabel}</div>
                     <a
                       href="mailto:contact@nepalai.tech"
-                      className="font-bold text-cyan-700 dark:text-cyan-300 hover:underline text-sm inline-flex items-center min-h-[44px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 rounded"
+                      className="font-bold text-sky-700 dark:text-sky-300 hover:underline text-sm inline-flex items-center min-h-[44px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
                     >
                       {t.contact.emailVal}
                     </a>
@@ -214,7 +214,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 {/* WhatsApp */}
                 <div className="flex items-start gap-3">
                   <div className={`flex h-8 w-8 items-center justify-center rounded-lg border shrink-0 ${
-                    isDark ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                    isDark ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-sky-50 text-sky-700 border-sky-200'
                   }`}>
                     <Phone className="h-4 w-4" aria-hidden="true" />
                   </div>
@@ -224,7 +224,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-bold text-cyan-700 dark:text-cyan-300 hover:underline text-sm inline-flex items-center gap-1 min-h-[44px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 rounded"
+                      className="font-bold text-sky-700 dark:text-sky-300 hover:underline text-sm inline-flex items-center gap-1 min-h-[44px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
                     >
                       <span>{t.contact.whatsappVal}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -265,12 +265,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               </div>
 
               {/* Instant WhatsApp Action Button */}
-              <div className="pt-2 border-t border-slate-500/15">
+              <div className="pt-2 border-t border-[#E4E2DC] dark:border-white/[0.08]">
                 <a
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-4 text-xs transition-colors shadow-md shadow-cyan-500/25 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-bold py-3 px-4 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
                   aria-label="Direct chat on WhatsApp"
                 >
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -285,13 +285,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             <div
               className={`rounded-2xl border p-5 flex items-center gap-3.5 ${
                 isDark
-                  ? 'border-cyan-500/30 bg-cyan-950/25 text-slate-100'
-                  : 'border-cyan-300 bg-cyan-50 text-slate-900'
+                  ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
+                  : 'border-[#E4E2DC] bg-white text-slate-900'
               }`}
             >
-              <ShieldCheck className="h-6 w-6 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="h-6 w-6 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
               <div className="text-xs">
-                <div className="font-bold text-cyan-800 dark:text-cyan-300">
+                <div className="font-bold text-sky-800 dark:text-sky-300">
                   {isNepali ? 'गोपनीयता र सम्झौताको ग्यारेन्टी' : 'Guaranteed NDA & Confidentiality'}
                 </div>
                 <div className={`text-xs mt-0.5 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
@@ -309,13 +309,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             <div
               className={`rounded-2xl border p-6 sm:p-8 transition-colors ${
                 isDark
-                  ? 'border-white/15 bg-[#0c1324] text-slate-100 shadow-xl'
-                  : 'border-slate-200 bg-white text-slate-950 shadow-sm'
+                  ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
+                  : 'border-[#E4E2DC] bg-white text-slate-950 shadow-xs'
               }`}
             >
               {isSubmitted ? (
                 <div className="text-center py-10 space-y-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-500 dark:text-cyan-300 mx-auto">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-500/35 text-sky-700 dark:text-sky-300 mx-auto">
                     <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                   </div>
                   
@@ -338,7 +338,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <button
                       type="button"
                       onClick={handleResetForm}
-                      className="px-4 py-2.5 rounded-xl bg-cyan-600 text-white text-xs font-bold hover:bg-cyan-500 transition-colors cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 text-xs font-bold transition-colors cursor-pointer"
                     >
                       {t.contact.sendAnother}
                     </button>
@@ -348,10 +348,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-                        isDark ? 'border-white/15 text-slate-200 hover:text-white' : 'border-slate-300 text-slate-800 hover:text-slate-950'
+                        isDark ? 'border-white/15 text-slate-200 hover:text-white' : 'border-[#E4E2DC] text-slate-800 hover:text-slate-950'
                       }`}
                     >
-                      <MessageSquare className="h-3.5 w-3.5 text-cyan-500 dark:text-cyan-400" aria-hidden="true" />
+                      <MessageSquare className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
                       <span>{t.contact.whatsappChatBtn}</span>
                     </a>
                   </div>
@@ -359,7 +359,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4.5" noValidate>
                   
-                  <div className="space-y-1 pb-2 border-b border-slate-500/15">
+                  <div className="space-y-1 pb-2 border-b border-[#E4E2DC] dark:border-white/[0.08]">
                     <h3
                       className={`text-base font-bold font-display ${
                         isDark ? 'text-white' : 'text-slate-950'
@@ -396,10 +396,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         value={formData.fullName}
                         onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                         placeholder={t.contact.namePlaceholder}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400 focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white placeholder-slate-400 focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-700 focus:bg-white'
                         }`}
                       />
                     </div>
@@ -419,10 +419,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder={t.contact.emailPlaceholder}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400 focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white placeholder-slate-400 focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-700 focus:bg-white'
                         }`}
                       />
                     </div>
@@ -441,10 +441,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder={t.contact.phonePlaceholder}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400 focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white placeholder-slate-400 focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-700 focus:bg-white'
                         }`}
                       />
                     </div>
@@ -463,10 +463,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         value={formData.organization}
                         onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
                         placeholder={t.contact.orgPlaceholder}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400 focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white placeholder-slate-400 focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-700 focus:bg-white'
                         }`}
                       />
                     </div>
@@ -487,10 +487,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         id="contact-service"
                         value={formData.serviceCategory}
                         onChange={(e) => setFormData({ ...formData, serviceCategory: e.target.value })}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 focus:border-sky-700 focus:bg-white'
                         }`}
                       >
                         <option value="">{t.contact.serviceOptionDefault}</option>
@@ -513,10 +513,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                         id="contact-budget"
                         value={formData.budgetRange}
                         onChange={(e) => setFormData({ ...formData, budgetRange: e.target.value })}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isDark
-                            ? 'border-white/15 bg-[#070912] text-white focus:border-cyan-400'
-                            : 'border-slate-300 bg-slate-50 text-slate-950 focus:border-cyan-600 focus:bg-white'
+                            ? 'border-white/15 bg-[#070A12] text-white focus:border-sky-400'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 focus:border-sky-700 focus:bg-white'
                         }`}
                       >
                         <option value="">{t.contact.budgetOptionDefault}</option>
@@ -545,10 +545,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder={t.contact.messagePlaceholder}
-                      className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                         isDark
-                          ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400 focus:border-cyan-400'
-                          : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white'
+                          ? 'border-white/15 bg-[#070A12] text-white placeholder-slate-400 focus:border-sky-400'
+                          : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-700 focus:bg-white'
                       }`}
                     />
                   </div>
@@ -557,7 +557,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-4 text-xs transition-colors shadow-md shadow-cyan-500/25 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50 min-h-[44px] cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-bold py-3 px-4 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50 min-h-[44px] cursor-pointer"
                     >
                       {isSubmitting ? (
                         <span>{t.contact.submittingBtn}</span>

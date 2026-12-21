@@ -279,40 +279,183 @@ export function exportBrandedPdfDocument(options: BrandedPdfOptions): void {
 </body>
 </html>`;
 
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.style.visibility = 'hidden';
-  document.body.appendChild(iframe);
+  if (typeof document === 'undefined') return;
 
-  const doc = iframe.contentWindow?.document;
-  if (!doc) {
-    document.body.removeChild(iframe);
-    return;
+  // Remove any stale preview overlay before opening a fresh one
+  const existingModal = document.getElementById('nepalai-a4-preview-modal');
+  if (existingModal) {
+    existingModal.remove();
   }
 
-  doc.open();
-  doc.write(html);
-  doc.close();
+  const overlay = document.createElement('div');
+  overlay.id = 'nepalai-a4-preview-modal';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', options.headerTitleEn);
+  overlay.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'z-index:99999',
+    'background:rgba(7,10,18,0.82)',
+    'backdrop-filter:blur(6px)',
+    'display:flex',
+    'flex-direction:column',
+    'align-items:center',
+    'padding:16px',
+    'box-sizing:border-box',
+  ].join(';');
 
-  const triggerPrint = () => {
+  const shell = document.createElement('div');
+  shell.style.cssText = [
+    'width:100%',
+    'max-width:900px',
+    'height:100%',
+    'max-height:92vh',
+    'background:#ffffff',
+    'border-radius:16px',
+    'border:1px solid rgba(255,255,255,0.14)',
+    'overflow:hidden',
+    'display:flex',
+    'flex-direction:column',
+    'box-shadow:0 24px 64px rgba(0,0,0,0.45)',
+  ].join(';');
+
+  const toolbar = document.createElement('div');
+  toolbar.style.cssText = [
+    'display:flex',
+    'flex-wrap:wrap',
+    'align-items:center',
+    'justify-content:space-between',
+    'gap:10px',
+    'padding:12px 16px',
+    'background:#0E1420',
+    'color:#f8fafc',
+    'border-bottom:1px solid rgba(255,255,255,0.1)',
+    'font-family:system-ui,-apple-system,sans-serif',
+  ].join(';');
+
+  const leftGroup = document.createElement('div');
+  leftGroup.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;';
+
+  const titleWrap = document.createElement('div');
+  titleWrap.style.cssText = 'min-width:0;';
+
+  const headingEl = document.createElement('div');
+  headingEl.textContent = options.headerTitleEn;
+  headingEl.style.cssText =
+    'font-size:13px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px;';
+
+  const subEl = document.createElement('div');
+  subEl.textContent = `${options.badgeText} · Ref: ${refNo}`;
+  subEl.style.cssText = 'font-size:11px;color:#38bdf8;font-family:ui-monospace,monospace;';
+
+  titleWrap.appendChild(headingEl);
+  titleWrap.appendChild(subEl);
+  leftGroup.appendChild(titleWrap);
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+
+  const iframe = document.createElement('iframe');
+  iframe.title = options.documentTitle;
+  iframe.style.cssText = 'width:100%;flex:1;border:0;background:#ffffff;';
+
+  const printBtn = document.createElement('button');
+  printBtn.type = 'button';
+  printBtn.textContent = 'Print / Save PDF';
+  printBtn.style.cssText = [
+    'padding:7px 14px',
+    'border-radius:8px',
+    'border:0',
+    'background:#38bdf8',
+    'color:#020617',
+    'font-size:12px',
+    'font-weight:700',
+    'cursor:pointer',
+  ].join(';');
+  printBtn.onclick = () => {
     try {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
-    } finally {
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 1500);
+    } catch {
+      window.print();
     }
   };
 
-  setTimeout(triggerPrint, 250);
+  const downloadBtn = document.createElement('button');
+  downloadBtn.type = 'button';
+  downloadBtn.textContent = 'Download Sheet';
+  downloadBtn.style.cssText = [
+    'padding:7px 12px',
+    'border-radius:8px',
+    'border:1px solid rgba(255,255,255,0.2)',
+    'background:rgba(255,255,255,0.08)',
+    'color:#f8fafc',
+    'font-size:12px',
+    'font-weight:600',
+    'cursor:pointer',
+  ].join(';');
+  downloadBtn.onclick = () => {
+    const safeName = options.documentTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = 'Close';
+  closeBtn.style.cssText = [
+    'padding:7px 12px',
+    'border-radius:8px',
+    'border:1px solid rgba(255,255,255,0.2)',
+    'background:transparent',
+    'color:#cbd5e1',
+    'font-size:12px',
+    'font-weight:600',
+    'cursor:pointer',
+  ].join(';');
+
+  const cleanup = () => {
+    window.removeEventListener('keydown', onKeyDown);
+    if (document.body.contains(overlay)) {
+      document.body.removeChild(overlay);
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') cleanup();
+  };
+  window.addEventListener('keydown', onKeyDown);
+  closeBtn.onclick = cleanup;
+  overlay.onclick = (e) => {
+    if (e.target === overlay) cleanup();
+  };
+
+  actions.appendChild(printBtn);
+  actions.appendChild(downloadBtn);
+  actions.appendChild(closeBtn);
+  toolbar.appendChild(leftGroup);
+  toolbar.appendChild(actions);
+
+  shell.appendChild(toolbar);
+  shell.appendChild(iframe);
+  overlay.appendChild(shell);
+  document.body.appendChild(overlay);
+
+  const doc = iframe.contentWindow?.document;
+  if (doc) {
+    doc.open();
+    doc.write(html);
+    doc.close();
+  } else {
+    iframe.srcdoc = html;
+  }
 }
 
 export function exportFxAuditPdf(params: {
@@ -1065,7 +1208,63 @@ export function exportSarkariChecklistPdf(params: {
   });
 }
 
+export function exportAcademyCertificatePdf(params: {
+  certificateId: string;
+  recipientName: string;
+  courseTitle: string;
+  examScore: number;
+  totalModules: number;
+  issuedAt: string;
+  totalXp?: number;
+  verifyUrl?: string;
+  isSample?: boolean;
+}): void {
+  const issuedAd = new Date(params.issuedAt).toISOString().split('T')[0];
+  const verifyHref = params.isSample
+    ? 'Sample Preview — Pass Final Exam (80%+) to activate live verification link'
+    : params.verifyUrl || `https://nepalai.tech/learn?cert=${encodeURIComponent(params.certificateId)}`;
 
-
-
-
+  exportBrandedPdfDocument({
+    documentTitle: `NepalAI_Academy_Diploma_${params.certificateId}`,
+    headerTitleEn: params.isSample
+      ? 'Certificate of Sovereign AI Mastery (Sample Preview)'
+      : 'Certificate of Sovereign AI Mastery',
+    headerTitleNe: 'नेपालएआई सिकाइ एकेडेमी · आधिकारिक दक्षता प्रमाणपत्र',
+    badgeText: params.isSample ? 'Sample Preview Only' : 'Verified Academy Diploma',
+    referenceNo: params.certificateId,
+    metadataRows: [
+      { label: 'Certificate ID', value: params.certificateId },
+      { label: 'Course Track', value: params.courseTitle },
+      { label: 'Modules Mastered', value: `${params.totalModules} Sequential Modules` },
+      { label: 'Issued Date (AD)', value: issuedAd },
+      ...(typeof params.totalXp === 'number'
+        ? [{ label: 'Academy Experience', value: `${params.totalXp} XP` }]
+        : []),
+      { label: 'Public Verification', value: verifyHref },
+    ],
+    bodyHtml: `
+      <div style="border:2px solid #0e7490; border-radius:12px; padding:26px 24px; margin:14px 0; background:#f8fafc; text-align:center;">
+        <div style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#0e7490; font-weight:700;">
+          ${params.isSample ? 'SAMPLE LAYOUT · ' : ''}This certifies that · प्रमाणित गरिन्छ कि
+        </div>
+        <div style="font-size:26px; font-weight:800; color:#0f172a; margin:10px 0 6px;">
+          ${escapeHtml(params.recipientName)}
+        </div>
+        <p style="font-size:12.5px; color:#334155; max-width:560px; margin:0 auto 16px; line-height:1.65;">
+          has successfully completed <strong>${escapeHtml(params.courseTitle)}</strong> (${params.totalModules} modules, bilingual Nepali &amp; English labs, and Sovereign AI capstone assessments) with a verified final assessment score of:
+        </p>
+        <div style="display:inline-block; padding:10px 24px; border-radius:10px; background:#0f172a; color:#ffffff; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;">
+          ${Math.round(params.examScore)}% · ${params.isSample ? 'Sample Score (80%+ Required)' : 'Distinction Pass'}
+        </div>
+      </div>
+      <div style="margin-top:14px; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:11px; color:#334155; display:flex; justify-content:space-between; gap:12px;">
+        <span><strong>Registry Verification URL:</strong> ${escapeHtml(verifyHref)}</span>
+        <span style="font-family:ui-monospace,monospace;">ID: ${escapeHtml(params.certificateId)}</span>
+      </div>
+    `,
+    includeSignatureBlock: true,
+    footerNote: params.isSample
+      ? 'Sample Diploma Preview • Complete the 12-question exam (80%+) at nepalai.tech/learn to mint your verified ID'
+      : `Verified Registry Record • nepalai.tech/learn?cert=${params.certificateId}`,
+  });
+}

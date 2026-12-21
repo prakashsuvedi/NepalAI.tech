@@ -635,16 +635,16 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
   return (
     <div className={`min-h-[calc(100vh-4rem)] pb-16 transition-colors duration-300 ${
-      isDark ? 'bg-[#080d1a] text-slate-100' : 'bg-[#f8fafc] text-slate-950'
+      isDark ? 'bg-[#070A12] text-slate-100' : 'bg-[#FAF9F6] text-slate-950'
     }`}>
       {/* Top Header Banner */}
       <div className={`border-b backdrop-blur-xl ${
-        isDark ? 'border-cyan-950/40 bg-[#0d1527]/85' : 'border-slate-200 bg-white/95'
+        isDark ? 'border-white/[0.09] bg-[#0E1420]/90' : 'border-[#E4E2DC] bg-white/95'
       }`}>
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-10 xl:px-14">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-600 to-sky-400 text-white shadow-lg shadow-cyan-500/20">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 shadow-sm">
                 <ShoppingBag className="h-6 w-6" />
               </div>
               <div>
@@ -723,7 +723,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
 
         {/* TAB 1: OVERVIEW & ANALYTICS */}
         {activeTab === 'analytics' && (
@@ -849,28 +849,28 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
                   <div className={`rounded-xl p-4 border text-center ${
-                    isDark ? 'border-slate-800 bg-[#080d1a]' : 'border-slate-200 bg-slate-50'
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
                     <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>eSewa ePay</div>
-                    <div className={`mt-2 text-xl font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>{analytics?.gateways?.esewa ?? 0}</div>
+                    <div className={`mt-2 text-xl font-bold ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>{analytics?.gateways?.esewa ?? 0}</div>
                     <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Instant Wallet</div>
                   </div>
                   <div className={`rounded-xl p-4 border text-center ${
-                    isDark ? 'border-slate-800 bg-[#080d1a]' : 'border-slate-200 bg-slate-50'
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
                     <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Khalti v2</div>
                     <div className={`mt-2 text-xl font-bold ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>{analytics?.gateways?.khalti ?? 0}</div>
                     <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Lookup Verified</div>
                   </div>
                   <div className={`rounded-xl p-4 border text-center ${
-                    isDark ? 'border-slate-800 bg-[#080d1a]' : 'border-slate-200 bg-slate-50'
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
                     <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Nepal QR / FonePay</div>
                     <div className={`mt-2 text-xl font-bold ${isDark ? 'text-blue-300' : 'text-blue-800'}`}>{analytics?.gateways?.fonepay ?? 0}</div>
                     <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Bank Direct</div>
                   </div>
                   <div className={`rounded-xl p-4 border text-center ${
-                    isDark ? 'border-slate-800 bg-[#080d1a]' : 'border-slate-200 bg-slate-50'
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
                     <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Cash on Delivery</div>
                     <div className={`mt-2 text-xl font-bold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>{analytics?.gateways?.cod ?? 0}</div>
@@ -927,7 +927,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
               {/* WhatsApp Quick Action Card */}
               <div className={`rounded-2xl p-6 border flex flex-col justify-between ${
-                isDark ? 'border-cyan-950/60 bg-gradient-to-b from-[#0d1527] to-[#080d1a]' : 'border-slate-200 bg-gradient-to-b from-white to-slate-50'
+                isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white shadow-xs'
               }`}>
                 <div>
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl mb-3 ${
@@ -1408,10 +1408,10 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             </div>
 
             {/* Simulated Store Banner */}
-            <div className="rounded-3xl p-8 bg-gradient-to-r from-cyan-950 via-sky-950/90 to-[#080d1a] border border-cyan-800/50 relative overflow-hidden">
+            <div className="rounded-3xl p-8 bg-[#0E1420] border border-white/[0.12] relative overflow-hidden">
               <div className="max-w-xl">
-                <span className="text-xs font-bold tracking-widest uppercase text-cyan-300 bg-cyan-950/80 px-3 py-1 rounded-full border border-cyan-700/60">
-                  🇳🇵 Authentic Nepali Marketplace • #{activeStoreSlug}
+                <span className="text-xs font-mono tracking-wider text-sky-400">
+                  Authentic Nepali Marketplace · #{activeStoreSlug}
                 </span>
                 <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                   {businessName}

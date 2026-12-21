@@ -76,11 +76,11 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
     <section
       id="faq"
       className={`relative border-t py-20 transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#06080e]' : 'border-slate-200 bg-white'
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="faq-section-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-6">
@@ -95,10 +95,10 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
           <div className="inline-flex items-center gap-1.5 text-xs font-medium">
-            <HelpCircle className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+            <HelpCircle className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
             <span
               className={`${
-                isDark ? 'text-cyan-300' : 'text-cyan-800'
+                isDark ? 'text-sky-300' : 'text-sky-800'
               } ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}
             >
               {t.faq.badge}
@@ -131,9 +131,9 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
             
             {/* Category Filter on desktop (vertical) & mobile (horizontal chips) */}
             <div className={`p-4 rounded-2xl border ${
-              isDark ? 'border-white/15 bg-[#0a0d18]' : 'border-slate-200 bg-slate-50 shadow-xs'
+              isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white shadow-2xs'
             }`}>
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300 block mb-3">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 block mb-3">
                 {isNepali ? 'विषयगत वर्गीकरण' : 'Categories & Filters'}
               </span>
 
@@ -156,11 +156,11 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                       className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors text-left cursor-pointer ${
                         isSelected
                           ? isDark
-                            ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50 shadow-xs'
-                            : 'bg-cyan-600 text-white shadow-xs'
+                            ? 'bg-sky-400 text-slate-950 font-bold'
+                            : 'bg-slate-950 text-white font-bold'
                           : isDark
                             ? 'text-slate-200 hover:text-white hover:bg-white/[0.06]'
-                            : 'text-slate-700 hover:text-slate-950 hover:bg-white'
+                            : 'text-slate-700 hover:text-slate-950 hover:bg-[#FAF9F6]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -169,8 +169,8 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                       </div>
                       <span className={`text-xs font-mono px-1.5 py-0.5 rounded ${
                         isSelected 
-                          ? isDark ? 'bg-cyan-500/30 text-cyan-100' : 'bg-white/20 text-white'
-                          : isDark ? 'bg-white/10 text-slate-200' : 'bg-slate-200 text-slate-800'
+                          ? isDark ? 'bg-slate-950/15 text-slate-950' : 'bg-white/20 text-white'
+                          : isDark ? 'bg-white/10 text-slate-200' : 'bg-[#FAF9F6] text-slate-800'
                       }`}>
                         {count}
                       </span>
@@ -179,7 +179,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                 })}
               </div>
 
-              {/* Mobile / Tablet horizontal scrollable pills */}
+              {/* Mobile / Tablet horizontal scrollable chips */}
               <div className="flex lg:hidden flex-wrap items-center gap-1.5" role="tablist" aria-label="FAQ Categories Mobile">
                 {categories.map((cat) => {
                   const IconComp = cat.icon;
@@ -194,11 +194,11 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                       className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors min-h-[38px] cursor-pointer ${
                         isSelected
                           ? isDark
-                            ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-200 shadow-xs'
-                            : 'border-cyan-600 bg-cyan-50 text-cyan-900 shadow-xs'
+                            ? 'border-sky-400 bg-sky-400 text-slate-950 font-bold'
+                            : 'border-slate-950 bg-slate-950 text-white font-bold'
                           : isDark
-                            ? 'border-white/15 bg-white/[0.03] text-slate-200 hover:text-white'
-                            : 'border-slate-300 bg-white text-slate-700 hover:text-slate-950'
+                            ? 'border-white/15 bg-[#070A12] text-slate-200 hover:text-white'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-700 hover:text-slate-950'
                       }`}
                     >
                       <IconComp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -216,12 +216,12 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
               <div
                 className={`rounded-2xl border p-4.5 flex items-start gap-3.5 transition-colors ${
                   isDark
-                    ? 'border-sky-500/30 bg-sky-950/25 text-slate-100'
-                    : 'border-sky-300 bg-sky-50 text-slate-900'
+                    ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
+                    : 'border-[#E4E2DC] bg-white text-slate-900'
                 }`}
               >
                 <div className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
-                  isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-100 text-sky-700'
+                  isDark ? 'bg-sky-500/15 text-sky-300' : 'bg-sky-50 text-sky-700'
                 }`}>
                   <CreditCard className="h-4 w-4" aria-hidden="true" />
                 </div>
@@ -253,20 +253,20 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
               <div
                 className={`rounded-2xl border p-4.5 flex items-start gap-3.5 transition-colors ${
                   isDark
-                    ? 'border-cyan-500/30 bg-cyan-950/25 text-slate-100'
-                    : 'border-cyan-300 bg-cyan-50 text-slate-900'
+                    ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
+                    : 'border-[#E4E2DC] bg-white text-slate-900'
                 }`}
               >
                 <div className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
-                  isDark ? 'bg-cyan-500/20 text-cyan-300' : 'bg-cyan-100 text-cyan-700'
+                  isDark ? 'bg-sky-500/15 text-sky-300' : 'bg-sky-50 text-sky-700'
                 }`}>
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-1 text-xs min-w-0">
-                  <div className={`font-bold flex items-center gap-1.5 ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
+                  <div className={`font-bold flex items-center gap-1.5 ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>
                     <span className="truncate">{t.faq.consultingGuideCardTitle}</span>
                     <span className={`text-xs font-mono px-1.5 py-0.2 rounded shrink-0 ${
-                      isDark ? 'bg-cyan-500/20 text-cyan-100' : 'bg-cyan-100 text-cyan-900'
+                      isDark ? 'bg-sky-500/20 text-sky-100' : 'bg-sky-100 text-sky-900'
                     }`}>
                       Advisory
                     </span>
@@ -278,7 +278,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                     type="button"
                     onClick={() => onOpenConsultation('Enterprise AI Advisory Scoping')}
                     className={`inline-flex items-center gap-1 hover:underline pt-1 font-semibold text-xs cursor-pointer ${
-                      isDark ? 'text-cyan-300' : 'text-cyan-700'
+                      isDark ? 'text-sky-300' : 'text-sky-700'
                     }`}
                   >
                     <span>{isNepali ? 'परामर्श स्प्रिन्ट तालिका मिलाउनुहोस्' : 'Book a 30-min scoping call'}</span>
@@ -306,10 +306,10 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.faq.searchPlaceholder}
                 aria-label={t.faq.searchPlaceholder}
-                className={`w-full rounded-xl border py-3 pl-10 pr-10 text-sm transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                className={`w-full rounded-xl border py-3 pl-10 pr-10 text-sm transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isDark
-                    ? 'border-white/15 bg-[#0d101d] text-white placeholder-slate-400 focus:border-cyan-400'
-                    : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-600 focus:bg-white shadow-2xs'
+                    ? 'border-white/15 bg-[#0E1420] text-white placeholder-slate-400 focus:border-sky-400'
+                    : 'border-[#E4E2DC] bg-white text-slate-950 placeholder-slate-500 focus:border-sky-700 shadow-2xs'
                 } ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}
               />
               {searchQuery && (
@@ -331,7 +331,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
           {filteredFaqs.length === 0 ? (
             <div
               className={`text-center py-12 rounded-2xl border ${
-                isDark ? 'border-white/15 bg-[#0c0e18]' : 'border-slate-200 bg-slate-50'
+                isDark ? 'border-white/10 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
               }`}
             >
               <HelpCircle className={`h-8 w-8 mx-auto mb-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`} aria-hidden="true" />
@@ -344,7 +344,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                   setSearchQuery('');
                   setSelectedCategory('All');
                 }}
-                className="mt-3 text-xs text-cyan-600 dark:text-cyan-400 hover:underline font-semibold cursor-pointer"
+                className="mt-3 text-xs text-sky-700 dark:text-sky-400 hover:underline font-semibold cursor-pointer"
               >
                 {t.faq.clearSearch}
               </button>
@@ -363,11 +363,11 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                   className={`rounded-2xl border transition-colors overflow-hidden ${
                     isOpen
                       ? isDark
-                        ? 'border-cyan-500/50 bg-[#0d1222]'
-                        : 'border-cyan-500 bg-white shadow-xs'
+                        ? 'border-sky-400/50 bg-[#0E1420]'
+                        : 'border-stone-400 bg-white shadow-xs'
                       : isDark
-                        ? 'border-white/15 bg-[#0c101d] hover:border-white/30'
-                        : 'border-slate-200 bg-white hover:border-slate-300 shadow-2xs'
+                        ? 'border-white/[0.09] bg-[#0E1420] hover:border-white/25'
+                        : 'border-[#E4E2DC] bg-white hover:border-stone-400 shadow-2xs'
                   }`}
                 >
                   <button
@@ -376,16 +376,16 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                     aria-expanded={isOpen}
                     aria-controls={answerId}
                     onClick={() => toggleAccordion(item.id)}
-                    className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 transition-colors cursor-pointer"
+                    className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer"
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-300">
+                        <span className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300">
                           0{index + 1}
                         </span>
                         {item.badge && (
                           <span className={`text-xs uppercase font-mono px-2 py-0.5 rounded border font-bold ${
-                            isDark ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300' : 'bg-cyan-50 border-cyan-300 text-cyan-800'
+                            isDark ? 'bg-sky-500/15 border-sky-500/35 text-sky-300' : 'bg-sky-50 border-sky-200 text-sky-800'
                           }`}>
                             {item.badge}
                           </span>
@@ -413,10 +413,12 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                     <div
                       className={`flex h-7 w-7 items-center justify-center rounded-lg border shrink-0 transition-transform duration-200 ${
                         isOpen
-                          ? 'rotate-180 bg-cyan-600 text-white border-cyan-500'
+                          ? isDark
+                            ? 'rotate-180 bg-sky-400 text-slate-950 border-sky-400'
+                            : 'rotate-180 bg-slate-950 text-white border-slate-950'
                           : isDark
                             ? 'border-white/15 bg-white/[0.06] text-slate-200'
-                            : 'border-slate-300 bg-slate-100 text-slate-700'
+                            : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-700'
                       }`}
                       aria-hidden="true"
                     >
@@ -430,7 +432,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                       role="region"
                       aria-labelledby={questionId}
                       className={`px-4 pb-5 sm:px-5 sm:pb-6 pt-2 border-t transition-colors ${
-                        isDark ? 'border-white/10 text-slate-200' : 'border-slate-200 text-slate-700'
+                        isDark ? 'border-white/[0.08] text-slate-200' : 'border-[#E4E2DC] text-slate-700'
                       }`}
                     >
                       <p
@@ -442,14 +444,14 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                       </p>
 
                       {item.tags && item.tags.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-slate-500/15">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-[#E4E2DC] dark:border-white/[0.08]">
                           {item.tags.map((tag, tIdx) => (
                             <span
                               key={tIdx}
                               className={`text-xs font-mono px-2 py-0.5 rounded border ${
                                 isDark
                                   ? 'bg-white/[0.05] text-slate-200 border-white/15'
-                                  : 'bg-slate-100 text-slate-800 border-slate-300'
+                                  : 'bg-[#FAF9F6] text-slate-800 border-[#E4E2DC]'
                               }`}
                             >
                               #{tag}
@@ -469,14 +471,14 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
 
         {/* Still Have Questions Footer CTA */}
         <div
-          className={`mt-14 max-w-3xl mx-auto rounded-2xl border p-6 sm:p-8 text-center space-y-4 backdrop-blur-md ${
+          className={`mt-14 max-w-3xl mx-auto rounded-2xl border p-6 sm:p-8 text-center space-y-4 ${
             isDark
-              ? 'border-white/15 bg-[#0c0f1c] text-slate-100'
-              : 'border-slate-200 bg-slate-50 text-slate-900'
+              ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
+              : 'border-[#E4E2DC] bg-white text-slate-900 shadow-2xs'
           }`}
         >
           <div className={`flex h-10 w-10 items-center justify-center rounded-xl border mx-auto ${
-            isDark ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300' : 'bg-cyan-50 border-cyan-200 text-cyan-700'
+            isDark ? 'bg-sky-500/15 border-sky-500/35 text-sky-300' : 'bg-sky-50 border-sky-200 text-sky-700'
           }`}>
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -508,7 +510,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                   onOpenConsultation('Custom Inquiry from FAQ');
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-5 py-2.5 text-xs font-bold text-white transition-colors shadow-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 px-5 py-2.5 text-xs font-bold text-white dark:text-slate-950 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
               aria-label="Direct consultation contact"
             >
               <span className={isNepali ? "font-['Noto_Sans_Devanagari']" : ''}>
@@ -519,10 +521,10 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
 
             <a
               href="mailto:contact@nepalai.tech"
-              className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xs font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+              className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xs font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 isDark
                   ? 'border-white/15 bg-white/[0.05] text-slate-200 hover:text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:text-slate-950 shadow-2xs'
+                  : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:text-slate-950'
               }`}
               aria-label="Send email to contact@nepalai.tech"
             >

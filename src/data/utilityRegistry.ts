@@ -92,7 +92,7 @@ export const UTILITY_REGISTRY: UtilityItem[] = [
   {
     id: 'devanagari-ocr',
     nameEn: 'Devanagari Document Intelligence & OCR',
-    nameNe: 'देवनागरी कागजात ओसीआर र डेटा निष्कर्षण',
+    nameNe: 'देवनागरी कागजात OCR र डेटा स्क्यानर',
     descEn: 'Drag-and-drop Nepali Citizenship (Nagarikta), Land Deeds (Lalpurja), and IRD VAT bills with instant structural field extraction, visual cards, and downloadable JSON output.',
     descNe: 'नेपाली नागरिकता, जग्गाधनी प्रमाणपुर्जा र कर बिजकको स्क्यान तथा तस्बिरबाट स्वचालित देवनागरी डाटा एक्सट्र्याक्सन र JSON डाउनलोड।',
     category: 'legal',

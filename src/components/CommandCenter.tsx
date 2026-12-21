@@ -451,9 +451,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
   return (
     <div className={`min-h-screen pb-20 transition-colors duration-300 ${
-      isDark ? 'bg-[#06080e] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
+      isDark ? 'bg-[#070A12] text-slate-100' : 'bg-[#FAF9F6] text-slate-900'
     }`}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14 pt-6 sm:pt-8">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-4">
@@ -468,49 +468,42 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         {/* =========================================================================
             SECTION A: COMPACT WELCOME & GLOBAL COMMAND SEARCH
            ========================================================================= */}
-        <div className={`rounded-3xl border p-5 sm:p-7 mb-8 transition-all relative overflow-hidden ${
+        <div className={`rounded-2xl border p-5 sm:p-7 mb-8 transition-all relative overflow-hidden ${
           isDark
-            ? 'border-cyan-500/20 bg-gradient-to-b from-[#0d1629] via-[#09101f] to-[#070b15] shadow-xl shadow-cyan-950/20'
-            : 'border-slate-200/90 bg-gradient-to-b from-white via-cyan-50/20 to-white shadow-md shadow-slate-200/50'
+            ? 'border-white/[0.09] bg-[#0E1420]'
+            : 'border-[#E4E2DC] bg-white shadow-xs'
         }`}>
-          {/* Ambient Lighting Beam */}
-          <div
-            className="absolute -top-20 -right-20 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-40 dark:opacity-60"
-            style={{
-              background: isDark
-                ? 'radial-gradient(circle, rgba(6, 182, 212, 0.25) 0%, transparent 70%)'
-                : 'radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, transparent 70%)',
-            }}
-            aria-hidden="true"
-          />
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/70 dark:border-white/10 relative z-10">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E4E2DC] dark:border-white/[0.09] relative z-10">
             <div>
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 mb-1">
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400 mb-1">
                 <span>{isNe ? 'कमान्ड सेन्टर' : 'Command Center'}</span>
                 <span className="text-slate-400 dark:text-slate-500">·</span>
                 <span>{getCurrentBikramSambatDate().formattedBs}</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold font-display tracking-tight text-slate-950 dark:text-white">
                 {greeting},{' '}
-                <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 dark:from-cyan-400 dark:via-sky-400 dark:to-blue-400 bg-clip-text text-transparent">
-                  {isNe ? 'कार्यथलोमा स्वागत छ' : 'Welcome to NepalAI'}
+                <span className="text-sky-700 dark:text-sky-400">
+                  {isNe ? 'तपाईंको कार्यस्थलमा स्वागत छ' : 'Welcome to NepalAI'}
                 </span>
               </h1>
               <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 max-w-xl leading-relaxed">
                 {isNe 
-                  ? 'दैनिक विनिमय दर, आयकर हिसाब, र प्रमाणित सेवाहरू — एकै ठाउँमा।' 
+                  ? 'दैनिक विनिमय दर, आयकर हिसाब, जग्गा नाप र पिन गरिएका उपकरण — एउटै छिटो डेस्कमा।' 
                   : 'Real-time exchange rates, income tax, and daily tools in one clean view.'}
               </p>
             </div>
 
             {/* Quick Live Indicators */}
             <div className="flex items-center gap-2 flex-wrap text-xs">
-              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-cyan-500/50 bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 font-mono text-xs font-bold shadow-xs">
-                <span>NRB USD: रू {nrbForexData.usdBuy.toFixed(2)}</span>
+              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-sky-200 dark:border-sky-500/35 bg-sky-50 dark:bg-sky-500/10 text-sky-800 dark:text-sky-200 font-mono text-xs font-bold">
+                <span>
+                  {isNe
+                    ? `राष्ट्र बैंक USD: रू ${nrbForexData.usdBuy.toFixed(2)}`
+                    : `NRB USD: रू ${nrbForexData.usdBuy.toFixed(2)}`}
+                </span>
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/20 bg-white dark:bg-white/[0.08] text-slate-900 dark:text-slate-100 font-mono text-xs font-semibold shadow-2xs">
-                <span>FY 2081/82 IRD</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E2DC] dark:border-white/15 bg-[#FAF9F6] dark:bg-white/[0.06] text-slate-900 dark:text-slate-100 font-mono text-xs font-semibold">
+                <span>{isNe ? 'आ.व. २०८१/८२ कर' : 'FY 2081/82 IRD'}</span>
               </div>
             </div>
           </div>
@@ -518,7 +511,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {/* Prominent Global Command Search Bar */}
           <div className="mt-5 relative z-10">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-cyan-600 dark:text-cyan-400 shrink-0 pointer-events-none" aria-hidden="true" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-sky-700 dark:text-sky-400 shrink-0 pointer-events-none" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -526,7 +519,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder={isNe ? 'खोज्नुहोस्: डलर दर, आयकर, वडा निवेदन, ओसीआर, कालिमाटी...' : 'Search NRB Forex, Income Tax, Ward Nibedan, OCR, Kalimati, Ropani...'}
-                className="w-full pl-12 pr-28 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#070b16] text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm sm:text-base focus:outline-hidden focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 shadow-xs transition-colors"
+                className="w-full pl-12 pr-28 py-3.5 rounded-xl border border-[#E4E2DC] dark:border-white/15 bg-[#FAF9F6] dark:bg-[#070A12] text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm sm:text-base focus:outline-hidden focus:ring-2 focus:ring-sky-500/40 focus:border-sky-700 dark:focus:border-sky-400 transition-colors"
                 aria-label="Global utility search"
               />
               <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -540,7 +533,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     <XCircle className="h-4 w-4" />
                   </button>
                 ) : (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono px-2 py-1 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/15 select-none">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono px-2 py-1 rounded-md bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-[#E4E2DC] dark:border-white/15 select-none">
                     <span>Ctrl</span>
                     <span>+</span>
                     <span>K</span>
@@ -556,7 +549,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   {isNe ? 'श्रेणी:' : 'Filter:'}
                 </span>
                 {[
-                  { id: 'all', labelEn: 'All (13)', labelNe: 'सबै (१३)' },
+                  { id: 'all', labelEn: `All (${UTILITY_REGISTRY.length})`, labelNe: `सबै (${UTILITY_REGISTRY.length})` },
                   { id: 'financial', labelEn: 'Financial', labelNe: 'वित्तीय' },
                   { id: 'legal', labelEn: 'Legal & Ward', labelNe: 'वडा तथा कानुनी' },
                   { id: 'linguistic', labelEn: 'Language & Voice', labelNe: 'भाषा तथा आवाज' },
@@ -570,10 +563,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     onClick={() => setSelectedCategory(cat.id as UtilityCategory)}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap min-h-[34px] ${
                       selectedCategory === cat.id
-                        ? 'bg-cyan-600 text-white shadow-xs font-bold'
+                        ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
                         : isDark
-                          ? 'bg-white/[0.06] text-slate-200 hover:text-white border border-slate-700'
-                          : 'bg-slate-100 text-slate-800 hover:text-slate-950 border border-slate-300'
+                          ? 'bg-white/[0.05] text-slate-200 hover:text-white border border-white/10'
+                          : 'bg-[#FAF9F6] text-slate-800 hover:text-slate-950 border border-[#E4E2DC]'
                     }`}
                   >
                     {isNe ? cat.labelNe : cat.labelEn}
@@ -584,7 +577,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
             {/* Interactive Search Results Dropdown/Flyout (when query is entered) */}
             {searchQuery.trim().length > 0 && (
-              <div className="mt-3 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0a0d17] p-2 shadow-xl max-h-80 overflow-y-auto">
+              <div className="mt-3 rounded-xl border border-[#E4E2DC] dark:border-white/15 bg-white dark:bg-[#070A12] p-2 shadow-xl max-h-80 overflow-y-auto">
                 {filteredTools.length === 0 ? (
                   <div className="p-4 text-center text-xs text-slate-500">
                     {isNe ? `"${searchQuery}" सँग मेल खाने कुनै सेवा फेला परेन।` : `No utilities matching "${searchQuery}". Try 'tax', 'nrb', 'ward', or 'ocr'.`}
@@ -704,34 +697,42 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       <div className="p-1.5 rounded-md bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
                         <ArrowRightLeft className="h-4 w-4" />
                       </div>
-                      <CardTitle className="text-sm sm:text-base">NRB Forex Rates</CardTitle>
+                      <CardTitle className="text-sm sm:text-base">
+                        {isNe ? 'राष्ट्र बैंक विनिमय दर' : 'NRB Forex Rates'}
+                      </CardTitle>
                     </div>
                     <span className="text-xs font-mono text-cyan-700 dark:text-cyan-300 font-bold">
-                      {nrbForexData.isLive ? 'Live' : 'Benchmark'}
+                      {nrbForexData.isLive ? (isNe ? 'प्रत्यक्ष' : 'Live') : (isNe ? 'आधार दर' : 'Benchmark')}
                     </span>
                   </div>
                   <CardDescription className="text-xs">
-                    Nepal Rastra Bank daily peg
+                    {isNe ? 'नेपाल राष्ट्र बैंक दैनिक विनिमय' : 'Nepal Rastra Bank daily peg'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-3 pb-3 space-y-2.5">
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10">
-                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">USD Buy / Sell</span>
+                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">
+                        {isNe ? 'USD खरिद / बिक्री' : 'USD Buy / Sell'}
+                      </span>
                       <span className="font-bold font-mono text-slate-950 dark:text-white">
                         रू {nrbForexData.usdBuy.toFixed(2)} / {nrbForexData.usdSell.toFixed(2)}
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10">
-                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">EUR Buy</span>
+                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">
+                        {isNe ? 'EUR खरिद' : 'EUR Buy'}
+                      </span>
                       <span className="font-bold font-mono text-slate-950 dark:text-white">
                         रू {nrbForexData.eurBuy.toFixed(2)}
                       </span>
                     </div>
                   </div>
                   <div className="flex justify-between items-center p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-slate-800 dark:text-slate-100">
-                    <span className="font-semibold">$500 Card Quota</span>
-                    <span className="font-mono text-cyan-800 dark:text-cyan-300 font-bold">3% Spread + 2% DST</span>
+                    <span className="font-semibold">{isNe ? '$५०० डलर कार्ड कोटा' : '$500 Card Quota'}</span>
+                    <span className="font-mono text-cyan-800 dark:text-cyan-300 font-bold">
+                      {isNe ? '३% स्प्रेड + २% DST' : '3% Spread + 2% DST'}
+                    </span>
                   </div>
                 </CardContent>
               </div>
@@ -744,7 +745,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   onClick={() => onNavigatePage('daily', 'fx')}
                   className="text-xs text-cyan-700 dark:text-cyan-300 hover:underline font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Convert</span>
+                  <span>{isNe ? 'रूपान्तरण' : 'Convert'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </CardFooter>
@@ -759,17 +760,23 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       <div className="p-1.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
                         <Calculator className="h-4 w-4" />
                       </div>
-                      <CardTitle className="text-sm sm:text-base">Income Tax & TDS</CardTitle>
+                      <CardTitle className="text-sm sm:text-base">
+                        {isNe ? 'आयकर र टीडीएस' : 'Income Tax & TDS'}
+                      </CardTitle>
                     </div>
-                    <Badge variant="unboxed" size="sm">FY 2081/82</Badge>
+                    <Badge variant="unboxed" size="sm">
+                      {isNe ? 'आ.व. २०८१/८२' : 'FY 2081/82'}
+                    </Badge>
                   </div>
                   <CardDescription className="text-xs">
-                    IRD Nepal tax brackets
+                    {isNe ? 'आन्तरिक राजस्व कर स्ल्याब' : 'IRD Nepal tax brackets'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-3 pb-3 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Monthly Salary:</span>
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                      {isNe ? 'मासिक तलब (रू):' : 'Monthly Salary:'}
+                    </span>
                     <input
                       type="number"
                       step={5000}
@@ -787,7 +794,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         miniTaxMarital === 'single' ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-xs font-bold' : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      Single
+                      {isNe ? 'अविवाहित' : 'Single'}
                     </button>
                     <button
                       type="button"
@@ -796,19 +803,23 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         miniTaxMarital === 'married' ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-xs font-bold' : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      Married
+                      {isNe ? 'विवाहित' : 'Married'}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                     <div className="p-2 rounded bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10">
-                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">Monthly TDS</span>
+                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">
+                        {isNe ? 'मासिक कर (TDS)' : 'Monthly TDS'}
+                      </span>
                       <span className="font-bold font-mono text-cyan-700 dark:text-cyan-300">
                         रू {Math.round(miniTaxResult.monthlyTaxTds).toLocaleString()}
                       </span>
                     </div>
                     <div className="p-2 rounded bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10">
-                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">Take Home</span>
+                      <span className="text-[11px] text-slate-700 dark:text-slate-200 block font-mono">
+                        {isNe ? 'हातमा आउने तलब' : 'Take Home'}
+                      </span>
                       <span className="font-bold font-mono text-slate-950 dark:text-white">
                         रू {Math.round(miniTaxResult.monthlyNetTakeHome).toLocaleString()}
                       </span>
@@ -823,14 +834,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   className="text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-cyan-600 dark:hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
                 >
                   <Bookmark className="h-3.5 w-3.5" />
-                  <span>Save</span>
+                  <span>{isNe ? 'सुरक्षित' : 'Save'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigatePage('daily', 'tax')}
                   className="text-xs text-cyan-700 dark:text-cyan-300 hover:underline font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Full Tax Slip</span>
+                  <span>{isNe ? 'पूरा तलब विवरण' : 'Full Tax Slip'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </CardFooter>
@@ -845,29 +856,35 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       <div className="p-1.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
                         <TrendingUp className="h-4 w-4" />
                       </div>
-                      <CardTitle className="text-sm sm:text-base">Kalimati Produce</CardTitle>
+                      <CardTitle className="text-sm sm:text-base">
+                        {isNe ? 'कालिमाटी तरकारी दर' : 'Kalimati Produce'}
+                      </CardTitle>
                     </div>
-                    <span className="text-xs font-mono text-amber-700 dark:text-amber-300 font-bold">20 Items</span>
+                    <span className="text-xs font-mono text-amber-700 dark:text-amber-300 font-bold">
+                      {isNe ? '२० वस्तु' : '20 Items'}
+                    </span>
                   </div>
                   <CardDescription className="text-xs">
-                    Kalimati daily rates (रू/kg)
+                    {isNe ? 'कालिमाटी दैनिक भाउ (रू/केजी)' : 'Kalimati daily rates (रू/kg)'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-2 pb-2">
                   <div className="divide-y divide-slate-200 dark:divide-white/10 text-xs">
                     {[
-                      { name: 'Tomato Big (गोलभेँडा)', price: 75, wholesale: 60 },
-                      { name: 'Potato Red (रातो आलु)', price: 58, wholesale: 48 },
-                      { name: 'Dry Onion (सुकेको प्याज)', price: 95, wholesale: 80 },
-                      { name: 'Mushroom (च्याउ)', price: 220, wholesale: 180 },
+                      { nameEn: 'Tomato Big', nameNe: 'गोलभेँडा ठूलो', price: 75, wholesale: 60 },
+                      { nameEn: 'Potato Red', nameNe: 'रातो आलु', price: 58, wholesale: 48 },
+                      { nameEn: 'Dry Onion', nameNe: 'सुकेको प्याज', price: 95, wholesale: 80 },
+                      { nameEn: 'Mushroom', nameNe: 'च्याउ', price: 220, wholesale: 180 },
                     ].map((item, idx) => (
                       <div key={idx} className="py-1.5 flex items-center justify-between">
                         <span className="truncate max-w-[130px] text-slate-800 dark:text-slate-100 text-xs font-medium">
-                          {item.name}
+                          {isNe ? item.nameNe : item.nameEn}
                         </span>
                         <div className="flex items-center gap-2 font-mono text-xs">
                           <span className="font-bold text-slate-950 dark:text-white">रू {item.price}</span>
-                          <span className="text-[11px] text-slate-600 dark:text-slate-300">(W: {item.wholesale})</span>
+                          <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                            ({isNe ? `थोक: ${item.wholesale}` : `W: ${item.wholesale}`})
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -876,14 +893,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               </div>
               <CardFooter className="pt-2.5 pb-2.5">
                 <span className="text-xs text-slate-700 dark:text-slate-200 font-mono">
-                  Kalimati Board
+                  {isNe ? 'कालिमाटी बजार' : 'Kalimati Board'}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigatePage('daily', 'market')}
                   className="text-xs text-amber-700 dark:text-amber-300 hover:underline font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Full Rates</span>
+                  <span>{isNe ? 'सबै दर हेर्नुहोस्' : 'Full Rates'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </CardFooter>
@@ -898,18 +915,24 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       <div className="p-1.5 rounded-md bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
                         <Compass className="h-4 w-4" />
                       </div>
-                      <CardTitle className="text-sm sm:text-base">Land Converter</CardTitle>
+                      <CardTitle className="text-sm sm:text-base">
+                        {isNe ? 'जग्गा नाप रूपान्तरक' : 'Land Converter'}
+                      </CardTitle>
                     </div>
-                    <Badge variant="unboxed" size="sm">Hills ↔ Terai</Badge>
+                    <Badge variant="unboxed" size="sm">
+                      {isNe ? 'पहाड ↔ तराई' : 'Hills ↔ Terai'}
+                    </Badge>
                   </div>
                   <CardDescription className="text-xs">
-                    Ropani-Aana to Bigha-Kattha
+                    {isNe ? 'रोपनी-आना र बिघा-कट्ठा हिसाब' : 'Ropani-Aana to Bigha-Kattha'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-3 pb-3 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs">
                     <div className="flex-1">
-                      <label className="text-xs text-slate-700 dark:text-slate-200 block font-mono mb-0.5">Ropani</label>
+                      <label className="text-xs text-slate-700 dark:text-slate-200 block font-mono mb-0.5">
+                        {isNe ? 'रोपनी' : 'Ropani'}
+                      </label>
                       <input
                         type="number"
                         min={0}
@@ -919,7 +942,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       />
                     </div>
                     <div className="flex-1">
-                      <label className="text-xs text-slate-700 dark:text-slate-200 block font-mono mb-0.5">Aana</label>
+                      <label className="text-xs text-slate-700 dark:text-slate-200 block font-mono mb-0.5">
+                        {isNe ? 'आना' : 'Aana'}
+                      </label>
                       <input
                         type="number"
                         min={0}
@@ -933,15 +958,19 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-1 text-xs font-mono">
                     <div className="flex justify-between">
-                      <span className="text-slate-700 dark:text-slate-200 text-xs">Sq. Feet:</span>
+                      <span className="text-slate-700 dark:text-slate-200 text-xs">
+                        {isNe ? 'वर्ग फिट:' : 'Sq. Feet:'}
+                      </span>
                       <span className="font-bold text-slate-950 dark:text-white">
-                        {miniLandResult.sqFeet.toLocaleString()} sq ft
+                        {miniLandResult.sqFeet.toLocaleString()} {isNe ? 'वर्ग फिट' : 'sq ft'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-700 dark:text-slate-200 text-xs">Terai:</span>
+                      <span className="text-slate-700 dark:text-slate-200 text-xs">
+                        {isNe ? 'तराई नाप:' : 'Terai:'}
+                      </span>
                       <span className="font-bold text-cyan-700 dark:text-cyan-300">
-                        {miniLandResult.bigha} Bigha {miniLandResult.kattha} Kattha
+                        {miniLandResult.bigha} {isNe ? 'बिघा' : 'Bigha'} {miniLandResult.kattha} {isNe ? 'कट्ठा' : 'Kattha'}
                       </span>
                     </div>
                   </div>
@@ -949,14 +978,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               </div>
               <CardFooter className="pt-2.5 pb-2.5">
                 <span className="text-xs text-slate-700 dark:text-slate-200 font-mono">
-                  1 Ropani = 5,476 sq ft
+                  {isNe ? '१ रोपनी = ५,४७६ वर्ग फिट' : '1 Ropani = 5,476 sq ft'}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigatePage('daily', 'market')}
                   className="text-xs text-cyan-700 dark:text-cyan-300 hover:underline font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Full Units</span>
+                  <span>{isNe ? 'पूरा एकाइ' : 'Full Units'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </CardFooter>
@@ -970,14 +999,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
            ========================================================================= */}
         <div>
           {/* Workspace Tabs Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E4E2DC] dark:border-white/[0.09]">
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setWorkspaceTab('pinned')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] ${
                   workspaceTab === 'pinned'
-                    ? 'bg-cyan-600 text-white shadow-xs font-bold'
+                    ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
                     : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
@@ -990,7 +1019,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 onClick={() => setWorkspaceTab('recent')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] ${
                   workspaceTab === 'recent'
-                    ? 'bg-cyan-600 text-white shadow-xs font-bold'
+                    ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
                     : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
@@ -1003,7 +1032,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 onClick={() => setWorkspaceTab('saved')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] ${
                   workspaceTab === 'saved'
-                    ? 'bg-cyan-600 text-white shadow-xs font-bold'
+                    ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
                     : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
@@ -1068,10 +1097,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       </CardHeader>
                       <CardFooter className="pt-2.5 pb-2.5">
                         <span className="text-xs text-slate-700 dark:text-slate-200 font-mono">
-                          {tool.badgeEn || 'Active'}
+                          {isNe ? (tool.badgeNe || 'सक्रिय') : (tool.badgeEn || 'Active')}
                         </span>
                         <span className="text-xs text-cyan-700 dark:text-cyan-300 font-bold flex items-center gap-1">
-                          <span>Open</span>
+                          <span>{isNe ? 'खोल्नुहोस्' : 'Open'}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </CardFooter>
@@ -1114,7 +1143,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                               {isNe ? tool.nameNe : tool.nameEn}
                             </CardTitle>
                             <span className="text-xs text-slate-600 dark:text-slate-300 block font-mono">
-                              {tool.category}
+                              {isNe ? (tool.badgeNe || tool.category) : tool.category}
                             </span>
                           </div>
                         </div>
@@ -1124,7 +1153,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                           {tool.sourceMetadata.verifiedYear}
                         </span>
                         <span className="text-xs text-cyan-700 dark:text-cyan-300 font-bold flex items-center gap-1">
-                          <span>Open</span>
+                          <span>{isNe ? 'खोल्नुहोस्' : 'Open'}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </CardFooter>
@@ -1153,7 +1182,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   {savedCalculations.map((calc) => (
                     <div
                       key={calc.id}
-                      className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0d17] shadow-2xs"
+                      className="flex items-center justify-between p-3.5 rounded-xl border border-[#E4E2DC] dark:border-white/[0.09] bg-white dark:bg-[#0E1420]"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

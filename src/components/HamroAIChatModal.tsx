@@ -3,7 +3,6 @@ import {
   X, 
   Send, 
   Sparkles, 
-  Bot, 
   User, 
   Copy, 
   Check, 
@@ -29,6 +28,8 @@ import { useToast } from '../context/ToastContext';
 import { ThemeMode, Language } from '../types';
 import { transliterateRomanToDevanagari } from '../utils/nepaliTextConverter';
 import { safeFetchJson } from '../utils/apiClient';
+import { HamroAIAvatar } from './HamroAIAvatar';
+import { buildStudioUrl } from '../utils/studioLink';
 
 interface Message {
   id: string;
@@ -513,6 +514,16 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
   };
 
   const isPopup = viewMode === 'popup';
+  const latestUserOrAssistantText =
+    [...messages].reverse().find((m) => m.sender === 'user')?.text ||
+    [...messages].reverse().find((m) => m.id !== 'welcome-msg')?.text ||
+    inputText;
+  const studioHeaderHref = buildStudioUrl({
+    source: 'hamro_ai_chat',
+    title: activePersonaConfig.labelEn,
+    prompt: latestUserOrAssistantText,
+    lang: language,
+  });
 
   return (
     <div
@@ -564,8 +575,8 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
             : 'max-w-4xl h-[90vh] max-h-[840px] rounded-2xl sm:rounded-3xl origin-center'
         } ${
           isDark
-            ? 'bg-[#080b12] border-cyan-500/25 text-white shadow-[0_25px_70px_rgba(0,0,0,0.9)]'
-            : 'bg-white border-slate-200 text-slate-900 shadow-2xl'
+            ? 'bg-[#0E1420] border-white/[0.12] text-white shadow-[0_25px_70px_rgba(0,0,0,0.85)]'
+            : 'bg-[#FAF9F6] border-[#E4E2DC] text-slate-900 shadow-2xl'
         }`}
         role="dialog"
         aria-modal={!isPopup}
@@ -573,23 +584,23 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
       >
         {/* Header */}
         <div className={`flex items-center justify-between px-4 sm:px-5 py-3 border-b backdrop-blur-md ${
-          isDark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'
+          isDark ? 'border-white/[0.09] bg-[#070A12]/80' : 'border-[#E4E2DC] bg-white'
         }`}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-sky-500 text-white shadow-sm shrink-0">
-              <Bot className="h-5 w-5" />
-            </div>
+            <HamroAIAvatar size="md" />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-bold tracking-tight truncate">
                   Hamro AI (हाम्रो एआई)
                 </h2>
                 <a
-                  href="https://studio.nepalai.tech"
+                  href={studioHeaderHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-mono font-semibold hover:underline ${
-                    isDark ? 'text-cyan-300' : 'text-cyan-700'
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-mono font-semibold transition-colors whitespace-nowrap ${
+                    isDark
+                      ? 'border-sky-500/35 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                      : 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
                   }`}
                 >
                   <span>studio.nepalai.tech</span>
@@ -734,15 +745,13 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
                 }`}
               >
                 {/* Avatar */}
-                <div
-                  className={`h-8 w-8 shrink-0 rounded-xl flex items-center justify-center font-bold text-xs ${
-                    isBot
-                      ? 'bg-gradient-to-tr from-cyan-500 to-sky-500 text-white shadow-md'
-                      : 'bg-sky-700 text-white'
-                  }`}
-                >
-                  {isBot ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                </div>
+                {isBot ? (
+                  <HamroAIAvatar size="sm" className="mt-0.5 shadow-sm" />
+                ) : (
+                  <div className="h-7 w-7 shrink-0 rounded-full flex items-center justify-center font-bold text-xs bg-sky-700 text-white">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                )}
 
                 {/* Message Bubble */}
                 <div className="space-y-2">
@@ -812,15 +821,15 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
                         onClick={() => handleSpeakMessage(msg.id, msg.text)}
                         className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
                           isAudioSpeaking === msg.id
-                            ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300'
+                            ? 'border-sky-500 bg-sky-500/20 text-sky-300'
                             : isDark
                             ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/10'
-                            : 'border-slate-300 text-slate-700 hover:text-slate-950 hover:bg-slate-100'
+                            : 'border-[#E4E2DC] text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                         }`}
                       >
                         {isAudioSpeaking === msg.id ? (
                           <>
-                            <VolumeX className="h-3.5 w-3.5 text-cyan-400" />
+                            <VolumeX className="h-3.5 w-3.5 text-sky-400" />
                             <span>Stop Voice</span>
                           </>
                         ) : (
@@ -830,6 +839,25 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
                           </>
                         )}
                       </button>
+
+                      <a
+                        href={buildStudioUrl({
+                          source: 'hamro_ai_reply',
+                          title: activePersonaConfig.labelEn,
+                          prompt: msg.text,
+                          lang: language,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-colors ${
+                          isDark
+                            ? 'border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                            : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+                        }`}
+                      >
+                        <span>Studio</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
 
                       {msg.suggestedActions?.map((act, i) => (
                         <button
@@ -864,9 +892,7 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
 
           {isGenerating && (
             <div className="flex items-center gap-3 mr-auto">
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-sky-500 text-white flex items-center justify-center">
-                <Bot className="h-4 w-4 animate-spin" />
-              </div>
+              <HamroAIAvatar size="sm" className="animate-pulse" />
               <div className={`px-3.5 py-2.5 rounded-2xl border text-xs font-mono ${
                 isDark ? 'border-white/15 bg-white/[0.04] text-cyan-300' : 'border-slate-200 bg-slate-100 text-cyan-800'
               }`}>
@@ -916,12 +942,12 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
 
         {/* Input Bar */}
         <div className={`p-3 sm:p-4 border-t ${
-          isDark ? 'border-white/10 bg-[#06080e]' : 'border-slate-200 bg-white'
+          isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-white'
         }`}>
           {/* Live Transliteration Preview Bar when typing in Romanized */}
           {inputMode === 'romanized' && inputText.trim().length > 1 && (
             <div className={`mb-2 px-3 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-              isDark ? 'border-cyan-500/35 bg-cyan-500/10 text-cyan-200' : 'border-cyan-300 bg-cyan-50 text-cyan-950'
+              isDark ? 'border-sky-400/35 bg-sky-500/10 text-sky-200' : 'border-sky-300 bg-sky-50 text-sky-950'
             }`}>
               <div className="flex items-center gap-1.5 truncate">
                 <span className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>देवनागरी:</span>
@@ -932,7 +958,7 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInputText(transliterateRomanToDevanagari(inputText))}
-                className="shrink-0 text-xs px-2.5 py-0.5 rounded bg-cyan-600 text-white font-bold hover:bg-cyan-500 cursor-pointer"
+                className="shrink-0 text-xs px-2.5 py-0.5 rounded bg-sky-700 text-white font-bold hover:bg-sky-600 cursor-pointer"
               >
                 Apply नेपाली
               </button>
@@ -965,10 +991,10 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
                     ? 'शुद्ध देवनागरीमा लेख्नुहोस् (उदा: नमस्ते, नेपालमा एआई कन्सल्टिङ...)'
                     : 'Ask in English about sovereign AI, NRB compliance, pricing in NPR/USD...'
                 }
-                className={`w-full p-3 rounded-xl border text-sm resize-none focus:outline-hidden focus:ring-2 focus:ring-cyan-500 transition-colors ${
+                className={`w-full p-3 rounded-xl border text-sm resize-none focus:outline-hidden focus:ring-2 focus:ring-sky-500 transition-colors ${
                   isDark
                     ? 'border-white/15 bg-white/[0.05] text-white placeholder:text-slate-400'
-                    : 'border-slate-300 bg-slate-50 text-slate-950 placeholder:text-slate-500'
+                    : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder:text-slate-500'
                 }`}
               />
             </div>
@@ -978,8 +1004,8 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
               disabled={!inputText.trim() || isGenerating}
               className={`p-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center cursor-pointer ${
                 inputText.trim() && !isGenerating
-                  ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
-                  : isDark ? 'bg-white/10 text-slate-400 cursor-not-allowed' : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  ? 'bg-sky-700 hover:bg-sky-600 text-white shadow-md'
+                  : isDark ? 'bg-white/10 text-slate-400 cursor-not-allowed' : 'bg-stone-200 text-slate-500 cursor-not-allowed'
               }`}
               aria-label="Send message to Hamro AI"
             >
@@ -987,15 +1013,15 @@ export const HamroAIChatModal: React.FC<HamroAIChatModalProps> = ({
             </button>
           </form>
 
-          <div className={`flex items-center justify-between mt-2 text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <div className={`flex flex-wrap items-center justify-between gap-2 mt-2 text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <span>Enter to send • Shift+Enter new line</span>
             <a
-              href="https://studio.nepalai.tech"
+              href={studioHeaderHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-cyan-400 transition-colors"
+              className="inline-flex items-center gap-1.5 font-semibold text-sky-700 dark:text-sky-300 hover:underline transition-colors"
             >
-              <span>studio.nepalai.tech</span>
+              <span>{language === 'ne' ? 'नेपालएआई स्टुडियोमा खोल्नुहोस् (studio.nepalai.tech)' : 'Continue in Studio · studio.nepalai.tech'}</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>

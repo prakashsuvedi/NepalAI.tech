@@ -63,16 +63,20 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   return (
     <section
       id="about"
-      className={`py-14 sm:py-20 border-t transition-colors duration-200 ${
-        isDark ? 'border-white/[0.08] bg-[#0B0E14]' : 'border-stone-200/90 bg-[#FAF9F6]'
+      className={`py-14 sm:py-18 border-t transition-colors duration-200 ${
+        isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="about-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 mb-6 border-b border-stone-200 dark:border-white/[0.08]">
-          <div className="max-w-xl">
-            <div className="text-xs font-medium text-sky-700 dark:text-sky-400 mb-1.5">
-              {isNepali ? 'नेपालएआई निर्माण र नेतृत्व' : 'ARCHITECTURE & LEADERSHIP'}
+      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
+        <div
+          className={`flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 mb-6 border-b ${
+            isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+          }`}
+        >
+          <div className="max-w-2xl">
+            <div className="text-xs font-semibold text-sky-700 dark:text-sky-400 mb-1.5">
+              {isNepali ? 'संरचना र नेतृत्व' : 'ARCHITECTURE & LEADERSHIP'}
             </div>
 
             <h2
@@ -82,7 +86,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               }`}
             >
               {isNepali
-                ? 'नेपालको भाषा र आवश्यकताका लागि निर्मित'
+                ? 'नेपालको भाषा, व्यवसाय र सिकाइका लागि निर्मित'
                 : 'Built for Nepal’s Language & Practical Needs'}
             </h2>
 
@@ -92,7 +96,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               }`}
             >
               {isNepali
-                ? 'सरल नेपाली सिकाइ, देवनागरी प्रविधि र संस्थागत एआई इन्जिनियरिङ एउटै मञ्चमा।'
+                ? 'सरल नेपाली सिकाइ, देवनागरी प्रविधि र संस्थागत एआई इन्जिनियरिङ एउटै विश्वासिलो मञ्चमा।'
                 : 'Combining accessible Nepali AI education, Devanagari tools, and enterprise engineering.'}
             </p>
           </div>
@@ -107,7 +111,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                     : 'Enterprise AI Architecture Advisory'
                 )
               }
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] whitespace-nowrap shrink-0"
             >
               <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{isNepali ? 'परामर्श बुक गर्नुहोस्' : 'Book Consultation'}</span>
@@ -130,7 +134,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 <div
                   key={pillar.num}
                   className={`p-4 rounded-xl border flex flex-col justify-between transition-colors ${
-                    isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200/90 bg-white'
+                    isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
                   }`}
                 >
                   <div>
@@ -150,12 +154,14 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
         <div
           className={`rounded-2xl border p-6 transition-colors ${
-            isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200/90 bg-white'
+            isDark
+              ? 'border-white/[0.09] bg-[#0E1420]'
+              : 'border-[#E4E2DC] bg-white shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="text-xs font-medium text-sky-700 dark:text-sky-400">
+              <div className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                 {isNepali ? 'इन्जिनियरिङ र नेतृत्व' : 'Engineering & Leadership'}
               </div>
               <div className={`text-sm sm:text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -175,10 +181,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 href="https://prakashsuvedi.com.np"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap shrink-0 ${
                   isDark
                     ? 'border-white/12 bg-white/[0.04] text-slate-100 hover:border-white/30'
-                    : 'border-stone-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-stone-400'
+                    : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-slate-400'
                 }`}
               >
                 <span>prakashsuvedi.com.np</span>
@@ -189,10 +195,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 href="https://scamspike.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap shrink-0 ${
                   isDark
                     ? 'border-white/12 bg-white/[0.04] text-slate-100 hover:border-white/30'
-                    : 'border-stone-200 bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-stone-400'
+                    : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900 hover:bg-white hover:border-slate-400'
                 }`}
               >
                 <span>scamspike.com</span>

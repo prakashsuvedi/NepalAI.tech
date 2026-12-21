@@ -39,8 +39,8 @@ export const ToolCardSkeleton: React.FC<{ theme?: ThemeMode }> = ({ theme = 'dar
       transition={{ duration: 0.3 }}
       className={`relative p-5 rounded-2xl border transition-all overflow-hidden flex flex-col justify-between h-[280px] sm:h-[300px] ${
         isDark
-          ? 'bg-[#090d16]/70 border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.4)]'
-          : 'bg-white border-slate-200/90 shadow-sm'
+          ? 'bg-[#0E1420] border-white/[0.09]'
+          : 'bg-white border-[#E4E2DC]'
       }`}
     >
       {/* Top Row: Icon + Category Badge + Dollar Badge */}
@@ -109,8 +109,8 @@ export const FreeToolCardSkeleton: React.FC<{ theme?: ThemeMode }> = ({ theme = 
       transition={{ duration: 0.3 }}
       className={`relative p-5 rounded-2xl border transition-all overflow-hidden flex flex-col justify-between h-[320px] ${
         isDark
-          ? 'bg-[#090d16]/70 border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.4)]'
-          : 'bg-white border-slate-200/90 shadow-sm'
+          ? 'bg-[#0E1420] border-white/[0.09]'
+          : 'bg-white border-[#E4E2DC]'
       }`}
     >
       <div className="space-y-3.5">
@@ -164,8 +164,8 @@ export const DailyToolCardSkeleton: React.FC<{ theme?: ThemeMode }> = ({ theme =
       transition={{ duration: 0.3 }}
       className={`relative p-5 rounded-2xl border transition-all overflow-hidden flex flex-col justify-between h-[290px] ${
         isDark
-          ? 'bg-[#090d16]/70 border-white/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.4)]'
-          : 'bg-white border-slate-200/90 shadow-sm'
+          ? 'bg-[#0E1420] border-white/[0.09]'
+          : 'bg-white border-[#E4E2DC]'
       }`}
     >
       <div className="space-y-3.5">
@@ -214,8 +214,8 @@ export const ConsultingCardSkeleton: React.FC<{ theme?: ThemeMode }> = ({ theme 
       transition={{ duration: 0.3 }}
       className={`relative p-6 sm:p-7 rounded-3xl border transition-all overflow-hidden flex flex-col justify-between h-[420px] ${
         isDark
-          ? 'bg-[#090d16]/70 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.5)]'
-          : 'bg-white border-slate-200/90 shadow-sm'
+          ? 'bg-[#0E1420] border-white/[0.09] shadow-[0_4px_24px_rgba(0,0,0,0.45)]'
+          : 'bg-white border-[#E4E2DC] shadow-sm'
       }`}
     >
       <div className="space-y-4">
@@ -230,7 +230,7 @@ export const ConsultingCardSkeleton: React.FC<{ theme?: ThemeMode }> = ({ theme 
         {/* Large Pricing Skeleton Block */}
         <div
           className={`p-4 rounded-2xl border ${
-            isDark ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'
+            isDark ? 'bg-[#070A12] border-white/[0.08]' : 'bg-[#FAF9F6] border-[#E4E2DC]'
           } space-y-2`}
         >
           <ShimmerBlock isDark={isDark} className="h-7 w-32 rounded" />

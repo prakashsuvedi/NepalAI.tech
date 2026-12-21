@@ -30,8 +30,19 @@ export interface PublicCohortMember {
   certifiedAt: string | null;
 }
 
+export interface PublicCertificateRecord {
+  certificateId: string;
+  recipientName: string;
+  courseId: string;
+  courseTitle: string;
+  examScore: number;
+  totalModules: number;
+  issuedAt: string;
+}
+
 interface AcademyStoreFile {
   users: Record<string, AcademyUserProgressRecord>;
+  certificates?: Record<string, PublicCertificateRecord>;
 }
 
 const STORE_PATH = path.resolve(process.cwd(), 'data-academy.json');
@@ -112,13 +123,19 @@ function readStore(): AcademyStoreFile {
       const raw = fs.readFileSync(STORE_PATH, 'utf-8');
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && parsed.users) {
-        return parsed as AcademyStoreFile;
+        return {
+          users: parsed.users,
+          certificates:
+            parsed.certificates && typeof parsed.certificates === 'object'
+              ? (parsed.certificates as Record<string, PublicCertificateRecord>)
+              : {},
+        };
       }
     }
   } catch (err) {
     console.warn('[AcademyStore] Failed to read data-academy.json, initializing fresh store:', err);
   }
-  return { users: {} };
+  return { users: {}, certificates: {} };
 }
 
 function writeStore(data: AcademyStoreFile): void {
@@ -263,8 +280,126 @@ export function saveAcademyProgressForUser(
   };
 
   store.users[authenticatedUid] = nextRecord;
+
+  if (nextRecord.examPassed && nextRecord.certificateId && nextRecord.examScore >= 80) {
+    if (!store.certificates) store.certificates = {};
+    if (!store.certificates[nextRecord.certificateId]) {
+      store.certificates[nextRecord.certificateId] = {
+        certificateId: nextRecord.certificateId,
+        recipientName: nextRecord.displayName || 'NepalAI Graduate',
+        courseId: 'course-mastery-all',
+        courseTitle: 'Complete Sovereign AI Mastery (Nepal)',
+        examScore: nextRecord.examScore,
+        totalModules: TOTAL_CHAPTERS,
+        issuedAt: nextRecord.certifiedAt || now,
+      };
+    }
+  }
+
   writeStore(store);
   return nextRecord;
+}
+
+const VALID_CERT_ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
+
+/**
+ * Registers a zero-PII verified certificate record for public verification lookup.
+ * Enforces >= 80% passing score and immutability once issued.
+ */
+export function registerPublicCertificate(
+  input: PublicCertificateRecord
+): PublicCertificateRecord {
+  const cleanId = typeof input.certificateId === 'string' ? input.certificateId.trim() : '';
+  if (!VALID_CERT_ID_RE.test(cleanId)) {
+    throw new Error('Invalid certificateId format.');
+  }
+  const cleanScore = Number.isFinite(input.examScore)
+    ? Math.max(0, Math.min(100, Math.round(input.examScore)))
+    : 0;
+  if (cleanScore < 80) {
+    throw new Error('Certificates require a passing score of at least 80%.');
+  }
+
+  const store = readStore();
+  if (!store.certificates) store.certificates = {};
+
+  // Preserve original issued certificate record immutably if already present
+  if (store.certificates[cleanId]) {
+    return store.certificates[cleanId];
+  }
+
+  const parsedDate =
+    typeof input.issuedAt === 'string' && !Number.isNaN(Date.parse(input.issuedAt))
+      ? new Date(input.issuedAt).toISOString()
+      : new Date().toISOString();
+
+  const record: PublicCertificateRecord = {
+    certificateId: cleanId,
+    recipientName:
+      typeof input.recipientName === 'string' && input.recipientName.trim().length > 0
+        ? input.recipientName.trim().slice(0, 80)
+        : 'NepalAI Graduate',
+    courseId:
+      typeof input.courseId === 'string' && input.courseId.trim().length > 0
+        ? input.courseId.trim().slice(0, 80)
+        : 'course-mastery-all',
+    courseTitle:
+      typeof input.courseTitle === 'string' && input.courseTitle.trim().length > 0
+        ? input.courseTitle.trim().slice(0, 140)
+        : 'Complete Sovereign AI Mastery (Nepal)',
+    examScore: cleanScore,
+    totalModules: Number.isFinite(input.totalModules)
+      ? Math.max(1, Math.min(24, Math.round(input.totalModules)))
+      : TOTAL_CHAPTERS,
+    issuedAt: parsedDate,
+  };
+
+  store.certificates[cleanId] = record;
+  writeStore(store);
+  return record;
+}
+
+/**
+ * Public zero-PII lookup by Certificate ID.
+ * Never exposes Firebase UID, emails, quiz answers, or private project notes.
+ */
+export function verifyAcademyCertificateById(
+  certificateId: string
+): PublicCertificateRecord | null {
+  const cleanId = typeof certificateId === 'string' ? certificateId.trim() : '';
+  if (!VALID_CERT_ID_RE.test(cleanId)) {
+    return null;
+  }
+
+  const store = readStore();
+  const certs = store.certificates || {};
+  if (certs[cleanId]) {
+    return certs[cleanId];
+  }
+
+  const targetUpper = cleanId.toUpperCase();
+  for (const [idKey, cert] of Object.entries(certs)) {
+    if (idKey.toUpperCase() === targetUpper) {
+      return cert;
+    }
+  }
+
+  // Fallback to legacy user progress projection (strictly sanitized, zero PII)
+  for (const u of Object.values(store.users)) {
+    if (u.examPassed && u.certificateId && u.certificateId.toUpperCase() === targetUpper) {
+      return {
+        certificateId: u.certificateId,
+        recipientName: u.displayName || 'NepalAI Graduate',
+        courseId: 'course-mastery-all',
+        courseTitle: 'Complete Sovereign AI Mastery (Nepal)',
+        examScore: u.examScore,
+        totalModules: TOTAL_CHAPTERS,
+        issuedAt: u.certifiedAt || u.updatedAt,
+      };
+    }
+  }
+
+  return null;
 }
 
 /**

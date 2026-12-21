@@ -54,14 +54,14 @@ export const NepaliHeritageArt: React.FC<NepaliHeritageArtProps> = ({
           {/* Gradients for Mountain Ridge 1 (Far peaks - Everest / Lhotse) */}
           <linearGradient id="farMountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor={isDark ? '#312e81' : '#cbd5e1'} stopOpacity={isDark ? '0.35' : '0.45'} />
-            <stop offset="100%" stopColor={isDark ? '#07090e' : '#f8fafc'} stopOpacity="0.0" />
+            <stop offset="100%" stopColor={isDark ? '#070A12' : '#FAF9F6'} stopOpacity="0.0" />
           </linearGradient>
 
           {/* Gradients for Mountain Ridge 2 (Mid peaks - Machapuchare / Fishtail & Annapurna) */}
           <linearGradient id="midMountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor={isDark ? '#065f46' : '#94a3b8'} stopOpacity={isDark ? '0.3' : '0.55'} />
             <stop offset="60%" stopColor={isDark ? '#042f2e' : '#cbd5e1'} stopOpacity={isDark ? '0.2' : '0.35'} />
-            <stop offset="100%" stopColor={isDark ? '#07090e' : '#f8fafc'} stopOpacity="0.0" />
+            <stop offset="100%" stopColor={isDark ? '#070A12' : '#FAF9F6'} stopOpacity="0.0" />
           </linearGradient>
 
           {/* Snow Cap Highlights */}
@@ -73,7 +73,7 @@ export const NepaliHeritageArt: React.FC<NepaliHeritageArtProps> = ({
           {/* Mandir Pagoda Roof Fill */}
           <linearGradient id="mandirGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor={isDark ? '#f59e0b' : '#b45309'} stopOpacity={isDark ? '0.4' : '0.5'} />
-            <stop offset="100%" stopColor={isDark ? '#07090e' : '#f8fafc'} stopOpacity="0.0" />
+            <stop offset="100%" stopColor={isDark ? '#070A12' : '#FAF9F6'} stopOpacity="0.0" />
           </linearGradient>
 
           <filter id="mistBlur" x="-10%" y="-10%" width="120%" height="120%">
@@ -111,7 +111,7 @@ export const NepaliHeritageArt: React.FC<NepaliHeritageArtProps> = ({
               y="270"
               width="1440"
               height="80"
-              fill={isDark ? '#07090e' : '#f8fafc'}
+              fill={isDark ? '#070A12' : '#FAF9F6'}
               opacity={isDark ? '0.6' : '0.7'}
               filter="url(#mistBlur)"
             />

@@ -7,8 +7,11 @@ import {
 import {
   getAcademyProgressForUser,
   getPublicCohortDirectory,
+  registerPublicCertificate,
   saveAcademyProgressForUser,
+  verifyAcademyCertificateById,
 } from '../services/academyStore';
+import { buildStudioUrl } from '../utils/studioLink';
 import {
   ACADEMY_COURSES,
   LMS_BOUNDS,
@@ -138,6 +141,55 @@ try {
   assert(!serializedRow.includes('CONFIDENTIAL_ALPHA_SECRET_NOTE'), 'Cohort roster must NEVER leak private project notes');
   assert(!serializedRow.includes('quizScores'), 'Cohort roster must NEVER expose quizScores');
   assert(alphaCohortRow!.completedCount === 2 && alphaCohortRow!.examPassed === true, 'Cohort roster exposes sanitized completion count & badge only');
+
+  // Verify public certificate lookup works cleanly with ZERO PII/UID leakage
+  assert(Boolean(savedA.certificateId), 'savedA certificateId must exist');
+  const lookedUpFromUser = verifyAcademyCertificateById(savedA.certificateId!.toLowerCase());
+  assert(Boolean(lookedUpFromUser), 'verifyAcademyCertificateById must resolve user-minted certificate case-insensitively');
+  assert(lookedUpFromUser!.recipientName === 'Alpha Learner', 'Verified certificate must carry sanitized recipientName');
+  const lookedUpJson = JSON.stringify(lookedUpFromUser);
+  assert(!lookedUpJson.includes(uidA) && !lookedUpJson.includes('CONFIDENTIAL_ALPHA_SECRET_NOTE'), 'Verified certificate must NEVER expose userUid or private notes');
+
+  const registeredCert = registerPublicCertificate({
+    certificateId: 'NAI-TEST-990122',
+    recipientName: 'Kiran Thapa',
+    courseId: 'course-mastery-all',
+    courseTitle: 'Complete Sovereign AI Mastery (Nepal)',
+    examScore: 95,
+    totalModules: 12,
+    issuedAt: '2026-12-01T10:00:00.000Z',
+  });
+  assert(registeredCert.certificateId === 'NAI-TEST-990122', 'registerPublicCertificate persists valid certificate');
+
+  // Immutability check: registering same ID does not overwrite original recipient
+  const duplicateAttempt = registerPublicCertificate({
+    certificateId: 'NAI-TEST-990122',
+    recipientName: 'Overwritten Name',
+    courseId: 'course-mastery-all',
+    courseTitle: 'Tampered Title',
+    examScore: 100,
+    totalModules: 12,
+    issuedAt: '2026-12-02T10:00:00.000Z',
+  });
+  assert(duplicateAttempt.recipientName === 'Kiran Thapa', 'Existing verified certificateId must remain immutable');
+
+  let rejectedLowScore = false;
+  try {
+    registerPublicCertificate({
+      certificateId: 'NAI-FAIL-100001',
+      recipientName: 'Low Score',
+      courseId: 'course-mastery-all',
+      courseTitle: 'Complete Sovereign AI Mastery (Nepal)',
+      examScore: 65,
+      totalModules: 12,
+      issuedAt: '2026-12-01T10:00:00.000Z',
+    });
+  } catch {
+    rejectedLowScore = true;
+  }
+  assert(rejectedLowScore, 'registerPublicCertificate must reject scores below 80%');
+  assert(verifyAcademyCertificateById('NAI-DOES-NOT-EXIST') === null, 'Unknown certificateId must return null');
+  assert(verifyAcademyCertificateById('bad/id?xx') === null, 'Malformed certificateId must return null');
 } finally {
   // Clean up test mutations so data-academy.json remains untouched
   if (hadExistingStore && previousStoreContent !== null) {
@@ -176,6 +228,24 @@ const lmsServiceText = fs.readFileSync(path.resolve(process.cwd(), 'src/services
 assert(lmsServiceText.includes("where('userId', '==', safeUid)"), 'academyFirestoreService must filter subcollection queries by userId to satisfy Firestore list rules');
 assert(lmsServiceText.includes("where('xpPoints', '>=', 0)"), 'academyFirestoreService cohort query must match academyCohort list rule');
 
+// 4. Deep Studio URL Builder Tests
+const builtStudio = new URL(
+  buildStudioUrl({
+    source: 'academy_lab',
+    tool: 'ir_rag_lab',
+    title: '  Nepali Citizen Charter RAG  ',
+    lang: 'ne',
+    prompt: 'P'.repeat(1200),
+  })
+);
+assert(builtStudio.origin === 'https://studio.nepalai.tech', 'buildStudioUrl targets studio.nepalai.tech');
+assert(builtStudio.searchParams.get('source') === 'academy_lab', 'buildStudioUrl encodes source');
+assert(builtStudio.searchParams.get('tool') === 'ir_rag_lab', 'buildStudioUrl encodes tool');
+assert(builtStudio.searchParams.get('title') === 'Nepali Citizen Charter RAG', 'buildStudioUrl trims title');
+assert(builtStudio.searchParams.get('lang') === 'ne', 'buildStudioUrl encodes lang');
+assert(builtStudio.searchParams.get('prompt')?.length === 900, 'buildStudioUrl truncates long prompt at 900 chars');
+
+const minimalStudio = new URL(buildStudioUrl({ source: '  ', prompt: '' }));
+assert(!minimalStudio.searchParams.has('source') && !minimalStudio.searchParams.has('prompt'), 'buildStudioUrl omits blank params');
+
 console.log('✅ ALL NEPALAI ACADEMY CURRICULUM, FIREBASE LMS & USER ISOLATION TESTS PASSED');
-
-

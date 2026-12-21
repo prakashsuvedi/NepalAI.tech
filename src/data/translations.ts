@@ -202,6 +202,7 @@ export interface Translations {
     studioPlatform: string;
     contactUs: string;
     nepalLocations: string;
+    privacyPolicy: string;
   };
   backToTop: {
     label: string;
@@ -244,10 +245,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       backendStack: 'Verified Local Rails',
     },
     about: {
-      badge: 'Sovereign Infrastructure',
+      badge: 'Nepal-First Architecture',
       title: 'Engineered for Nepal’s Daily Workflows',
       subtitle:
-        'Local payment settlement, native Devanagari models, and regulatory compliance on local infrastructure.',
+        'Local payment settlement, native Devanagari models, and regulatory compliance on reliable infrastructure.',
       missionHeading: 'Our Mission',
       missionBody:
         'Building reliable AI systems that preserve Nepali languages, citizen privacy, and institutional compliance.',
@@ -264,11 +265,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       pillar3Title: 'Regulatory Grounding',
       pillar3Desc:
         'Grounded in Nepal Rastra Bank foreign exchange directives and IRD tax rules.',
-      pillar4Title: 'Data Sovereignty',
+      pillar4Title: 'Data Privacy & Control',
       pillar4Desc:
-        'Locally hosted infrastructure in Kathmandu with strict data privacy and zero vendor lock-in.',
+        'Clear privacy isolation with zero vendor lock-in for learners and organizations.',
       stats: {
-        stat1Val: '13+',
+        stat1Val: '21+',
         stat1Label: 'Verified Tools',
         stat2Val: 'NRB',
         stat2Label: 'Live Forex',
@@ -425,12 +426,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     footer: {
       tagline:
-        "Nepal's sovereign AI hub, enterprise workbench, and technical consulting platform. Engineered for local languages, payment infrastructure, and data residency.",
-      rights: 'All rights reserved. Sovereign AI Infrastructure for Nepal.',
+        'Nepal’s bilingual AI academy, everyday utility suite, and technical advisory platform — built for local languages, payments, and privacy.',
+      rights: 'All rights reserved. Built for Nepal by Scamspike Solutions.',
       quickLinks: 'Navigation',
       studioPlatform: 'NepalAI Platform',
       contactUs: 'Direct Inquiries',
       nepalLocations: 'Kathmandu, Lalitpur & Pokhara, Nepal',
+      privacyPolicy: 'Privacy Policy',
     },
     backToTop: {
       label: 'Back to top',
@@ -471,31 +473,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       backendStack: 'स्थानीय पूर्वाधार',
     },
     about: {
-      badge: 'सार्वभौम पूर्वाधार',
-      title: 'नेपालको दैनिक आवश्यकता अनुसार निर्मित',
+      badge: 'नेपाल अनुकूल प्रविधि',
+      title: 'नेपालको भाषा र दैनिक काम अनुसार निर्मित',
       subtitle:
-        'स्थानीय भुक्तानी प्रणाली, मौलिक देवनागरी मोडल, र राष्ट्र बैंक नियम अनुकूल प्रविधि।',
+        'स्थानीय भुक्तानी प्रणाली, देवनागरी भाषा प्रविधि र राष्ट्र बैंक नियम अनुकूल भरपर्दो संरचना।',
       missionHeading: 'हाम्रो उद्देश्य',
       missionBody:
-        'नेपाली भाषा, संस्थागत गोपनीयता र राष्ट्रिय नियमनको सम्मान गर्दै स्थानीय पूर्वाधारमा भरपर्दो एआई निर्माण।',
-      visionHeading: 'इन्टरप्राइज कार्यान्वयन',
+        'नेपाली भाषा, प्रयोगकर्ताको गोपनीयता र संस्थागत नियमको सम्मान गर्दै सरल र भरपर्दो एआई प्रणाली निर्माण गर्नु।',
+      visionHeading: 'संस्थागत कार्यान्वयन',
       visionBody:
-        'बैंक, वित्तीय संस्था र नेपाली व्यवसायहरूका लागि कानुनी रूपमा सुरक्षित एआई प्रणाली।',
+        'बैंक, वित्तीय संस्था र नेपाली व्यवसायहरूका लागि सुरक्षित र व्यावहारिक एआई प्रणाली।',
       pillarsTitle: '४ मुख्य आधारहरू',
       pillar1Title: 'देवनागरी भाषा प्रविधि',
       pillar1Desc:
-        'नेपाली भाषा मोडल, देवनागरी ओसीआर र २४kHz प्राकृतिक न्युरल आवाज।',
+        'नेपाली भाषा मोडल, देवनागरी कागजात OCR र प्राकृतिक नेपाली आवाज।',
       pillar2Title: 'स्थानीय भुक्तानी (NPR)',
       pillar2Desc:
         'eSewa, Khalti र FonePay मार्फत सिधै रुपैयाँमा भ्याट बिलिङ।',
-      pillar3Title: 'नियमन र राष्ट्र बैंक अनुपालन',
+      pillar3Title: 'नियमन र कर अनुपालन',
       pillar3Desc:
-        'नेपाल राष्ट्र बैंकको विदेशी मुद्रा तथा आयकर नियमहरूसँग प्रत्यक्ष मेल खाने प्रणाली।',
-      pillar4Title: 'डेटा स्वायत्तता',
+        'नेपाल राष्ट्र बैंकको विदेशी मुद्रा दर र आन्तरिक राजस्व कर नियमसँग मिल्ने प्रणाली।',
+      pillar4Title: 'निजी डेटा सुरक्षा',
       pillar4Desc:
-        'काठमाडौंमा स्थानीय होस्टिङ, पूर्ण डेटा सुरक्षा र शून्य गोपनीयता जोखिम।',
+        'प्रत्येक प्रयोगकर्ता र संस्थाको डेटा पूर्ण सुरक्षा र गोपनीयता नियन्त्रणमा।',
       stats: {
-        stat1Val: '१३+',
+        stat1Val: '२१+',
         stat1Label: 'प्रमाणित टुल्स',
         stat2Val: 'NRB',
         stat2Label: 'विदेशी मुद्रा दर',
@@ -510,60 +512,60 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       badge: 'मल्टिमोडल स्टुडियो',
       title: 'रचनात्मक तथा व्यावसायिक स्टुडियो',
       subtitle:
-        'भिडियो, न्युरल आवाज, र कागजात ओसीआर — नेपाली सिर्जनाकर्ता र उद्यमहरूका लागि।',
+        'भिडियो, नेपाली आवाज र कागजात OCR — नेपाली सिर्जनाकर्ता र व्यवसायहरूका लागि।',
       openStudio: 'स्टुडियो सुरु गर्नुहोस्',
       exploreAll: 'सबै टुल्स',
       features: {
         videoTitle: 'सोरा-२ भिडियो स्टुडियो',
-        videoDesc: 'प्रम्प्टमा आधारित सिनेमाटिक भिडियो उत्पादन।',
+        videoDesc: 'प्रम्प्टमा आधारित उच्च गुणस्तरीय भिडियो निर्माण।',
         voiceTitle: 'देवनागरी न्युरल आवाज',
-        voiceDesc: '२४kHz प्राकृतिक नेपाली आवाज र टेक्स्ट-टु-स्पीच।',
+        voiceDesc: 'प्राकृतिक नेपाली आवाज र टेक्स्ट-टु-स्पीच।',
         chatTitle: 'हाम्रो एआई सहायक',
-        chatDesc: 'नेपाली कानुनी र वित्तीय नियम बुझ्ने द्विभाषिक सहायक।',
-        ocrTitle: 'कागजात ओसीआर',
-        ocrDesc: 'नागरिकता, लालपुर्जा र बिलहरूको स्वचालित डिजिटल विवरण।',
+        chatDesc: 'नेपाली कानुनी र कर नियम बुझ्ने द्विभाषिक सहायक।',
+        ocrTitle: 'कागजात OCR',
+        ocrDesc: 'नागरिकता, लालपुर्जा र बिलको स्वचालित डिजिटल विवरण।',
       },
     },
     caseStudies: {
-      badge: 'केस स्टडीज',
-      title: 'सफल कार्यान्वयनहरू',
+      badge: 'सफल परियोजनाहरू',
+      title: 'व्यावहारिक कार्यान्वयनहरू',
       subtitle:
-        'वाणिज्य बैंक, सरकारी निकाय, र उद्योगहरूमा प्रत्यक्ष रूपमा सञ्चालित प्रणालीहरू।',
+        'बैंक, सरकारी निकाय र व्यवसायहरूमा प्रत्यक्ष रूपमा प्रयोगमा रहेका प्रणालीहरू।',
       filterAll: 'सबै क्षेत्र',
       viewDetails: 'विवरण हेर्नुहोस्',
-      keyMetric: 'उपलब्धि',
+      keyMetric: 'प्रमुख नतिजा',
       clientLabel: 'क्षेत्र',
-      durationLabel: 'समय',
+      durationLabel: 'अवधि',
     },
     consulting: {
-      badge: 'इन्टरप्राइज परामर्श',
-      title: 'एआई परामर्श तथा आर्किटेक्चर सेवा',
+      badge: 'NPR र USD मा परामर्श',
+      title: 'संस्थागत एआई परामर्श र निर्माण सेवा',
       subtitle:
-        'काठमाडौंस्थित वरिष्ठ इन्जिनियरहरूसँग प्रत्यक्ष प्राविधिक सहकार्य र पूर्ण आईपी हस्तान्तरण।',
+        'काठमाडौंस्थित अनुभवी इन्जिनियरहरूसँग प्रत्यक्ष प्राविधिक सहकार्य र पूर्ण कोड स्वामित्व।',
       bookAdvisory: 'परामर्श बुक गर्नुहोस्',
-      deliverablesLabel: 'डेलिभरेबल्स',
-      idealForLabel: 'उपयुक्त',
-      startingFrom: 'सुरुवाती मूल्य',
-      durationLabel: 'समय',
-      popularBadge: 'लोकप्रिय',
+      deliverablesLabel: 'मुख्य नतिजाहरू',
+      idealForLabel: 'कसका लागि उपयुक्त',
+      startingFrom: 'सुरुवाती शुल्क',
+      durationLabel: 'समयावधि',
+      popularBadge: 'सबैभन्दा लोकप्रिय',
     },
     tools: {
-      badge: 'नेपाली इकोसिस्टम डाइरेक्टरी',
-      title: 'प्रमाणित एआई टुल्स र भुक्तानी गाइड',
+      badge: 'नेपाल पहुँच र भुक्तानी गाइड',
+      title: 'प्रमाणित एआई टुल्स डाइरेक्टरी',
       subtitle:
-        'नेपाली आईपी जडान, ईसेवा/खल्ती भुक्तानी र डलर कार्ड सीमा अनुकूलित प्रमाणित एआई उपकरणहरूको सूची।',
-      searchPlaceholder: 'टुल्सको नाम, कार्य वा भुक्तानी विधिबाट खोज्नुहोस्...',
-      allCategories: 'सबै वर्गहरू',
-      paymentFilterLabel: 'भुक्तानी अनुकूलता',
-      allPayments: 'सबै भुक्तानी विधिहरू',
+        'नेपालबाट सिधै चल्ने, eSewa/Khalti समर्थन र डलर कार्ड बिना वा $५०० सीमाभित्र चल्ने प्रमुख एआई टुल्सको तुलना।',
+      searchPlaceholder: 'टुलको नाम, काम वा भुक्तानी विधिबाट खोज्नुहोस्...',
+      allCategories: 'सबै श्रेणी',
+      paymentFilterLabel: 'भुक्तानी सुविधा',
+      allPayments: 'सबै विधि',
       esewaKhalti: 'eSewa / Khalti समर्थित',
       dollarCard: 'नेपाल $५०० डलर कार्ड',
-      freeTier: 'निःशुल्क प्रयोग उपलब्ध',
+      freeTier: 'निःशुल्क चल्ने',
       worksDirectly: 'नेपालबाट सिधै चल्ने',
       needsVpn: 'भीपीएन आवश्यक',
       addToStack: 'स्ट्याकमा थप्नुहोस्',
-      inStack: 'स्ट्याकमा छ',
-      viewStack: 'स्ट्याक समीक्षा गर्नुहोस्',
+      inStack: 'छानिएको छ',
+      viewStack: 'मेरो स्ट्याक हेर्नुहोस्',
       visitOfficial: 'आधिकारिक साइट',
       toolsFound: 'टुल्स उपलब्ध',
     },
@@ -652,12 +654,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     footer: {
       tagline:
-        'नेपालको आफ्नै एआई हब, अनलाइन स्टुडियो, र उद्यम परामर्श प्लेटफर्म। स्थानीय भाषा, डेटा, र पूर्वाधार अनुकूलित।',
-      rights: 'सर्वाधिकार सुरक्षित। नेपालको लागि निर्मित सार्वभौम AI पूर्वाधार।',
-      quickLinks: 'नेभिगेसन',
-      studioPlatform: 'नेपालएआई प्लेटफर्म',
-      contactUs: 'सम्पर्क',
+        'नेपालको सरल एआई सिकाइ मञ्च, दैनिक उपकरण र संस्थागत परामर्श केन्द्र — नेपाली भाषा, स्थानीय भुक्तानी र गोपनीयता मैत्री।',
+      rights: 'सर्वाधिकार सुरक्षित। स्क्यामस्पाइक सोलुसन्सद्वारा नेपालका लागि निर्मित।',
+      quickLinks: 'मुख्य खण्डहरू',
+      studioPlatform: 'नेपालएआई मञ्च',
+      contactUs: 'सिधा सम्पर्क',
       nepalLocations: 'काठमाडौं, ललितपुर र पोखरा, नेपाल',
+      privacyPolicy: 'गोपनीयता नीति',
     },
     backToTop: {
       label: 'माथि जानुहोस्',

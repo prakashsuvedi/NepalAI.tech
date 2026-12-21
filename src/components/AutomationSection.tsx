@@ -268,7 +268,7 @@ export const AutomationSection: React.FC<AutomationSectionProps> = ({
     <section
       id="automation"
       className={`py-16 md:py-24 relative border-t transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#05070d]' : 'border-slate-200 bg-[#f8fafc]'
+        isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="automation-heading"
     >
@@ -321,16 +321,16 @@ export const AutomationSection: React.FC<AutomationSectionProps> = ({
 
         {/* Hugging Face n8n Live Connection Bar */}
         <div className={`mt-6 p-4 rounded-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-3 ${
-          isDark ? 'border-cyan-500/30 bg-cyan-950/20' : 'border-cyan-200 bg-cyan-50/80'
+          isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white shadow-xs'
         }`}>
           <div className="flex items-center gap-2.5">
             <div className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${
-              isDark ? 'bg-cyan-500/20 border-cyan-500/40' : 'bg-cyan-100 border-cyan-300'
+              isDark ? 'bg-sky-500/15 border-sky-500/30' : 'bg-sky-50 border-sky-200'
             }`}>
-              <Radio className={`h-4 w-4 ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`} />
+              <Radio className={`h-4 w-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
             </div>
             <div>
-              <span className={`text-xs font-bold block ${isDark ? 'text-cyan-200' : 'text-cyan-950'}`}>
+              <span className={`text-xs font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 Connect Hugging Face n8n Instance
               </span>
               <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -449,7 +449,7 @@ export const AutomationSection: React.FC<AutomationSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenConsultation && onOpenConsultation('Custom n8n Hugging Face Integration')}
-                  className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shrink-0 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-sky-400 dark:hover:bg-sky-300 dark:text-slate-950 text-xs font-bold shrink-0 transition-colors cursor-pointer"
                 >
                   Consult Team
                 </button>
@@ -460,17 +460,17 @@ export const AutomationSection: React.FC<AutomationSectionProps> = ({
           {/* Right Column: Visual Node Flow & Live Execution Sandbox */}
           <div className="lg:col-span-7">
             <div className={`h-full rounded-2xl border p-5 sm:p-6 flex flex-col justify-between ${
-              isDark ? 'border-white/15 bg-[#090d16]' : 'border-slate-200 bg-white shadow-xs'
+              isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white shadow-xs'
             }`}>
               
               <div>
                 {/* Visual Pipeline Header */}
                 <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b ${
-                  isDark ? 'border-white/10' : 'border-slate-200'
+                  isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
                 }`}>
                   <div>
                     <span className={`text-xs font-mono uppercase font-bold tracking-wider ${
-                      isDark ? 'text-cyan-300' : 'text-cyan-800'
+                      isDark ? 'text-sky-400' : 'text-sky-700'
                     }`}>
                       Hugging Face n8n Execution Graph
                     </span>

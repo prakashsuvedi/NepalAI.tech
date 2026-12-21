@@ -10,13 +10,13 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`rounded-2xl border bg-white dark:bg-[#0c1324] transition-colors duration-200 ${
+        className={`rounded-2xl border bg-white dark:bg-[#0E1420] transition-colors duration-200 ${
           selected
-            ? 'border-cyan-600 dark:border-cyan-400 ring-2 ring-cyan-500/30 shadow-md shadow-cyan-500/10'
-            : 'border-slate-200 dark:border-white/15 shadow-xs'
+            ? 'border-sky-700 dark:border-sky-400 ring-2 ring-sky-500/25 shadow-sm'
+            : 'border-[#E4E2DC] dark:border-white/[0.09] shadow-2xs'
         } ${
           hoverable
-            ? 'hover:border-cyan-600/70 dark:hover:border-cyan-400/70 hover:shadow-md hover:shadow-cyan-500/10'
+            ? 'hover:border-stone-400 dark:hover:border-white/25 hover:shadow-sm'
             : ''
         } ${className}`}
         {...props}
@@ -30,7 +30,7 @@ Card.displayName = 'Card';
 
 export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ children, className = '', ...props }, ref) => (
-    <div ref={ref} className={`px-5 py-4 border-b border-slate-200/80 dark:border-white/10 ${className}`} {...props}>
+    <div ref={ref} className={`px-5 py-4 border-b border-[#E4E2DC] dark:border-white/[0.08] ${className}`} {...props}>
       {children}
     </div>
   )
@@ -76,7 +76,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
   ({ children, className = '', ...props }, ref) => (
     <div
       ref={ref}
-      className={`px-5 py-3.5 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] rounded-b-xl flex items-center justify-between gap-3 ${className}`}
+      className={`px-5 py-3.5 border-t border-[#E4E2DC] dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-white/[0.02] rounded-b-2xl flex items-center justify-between gap-3 ${className}`}
       {...props}
     >
       {children}

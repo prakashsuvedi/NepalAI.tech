@@ -32,6 +32,14 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
   const isNepali = language === 'ne';
 
   const industries = ['Banking & Fintech', 'E-Commerce', 'Tourism & Treks', 'Healthcare', 'Legal & Gov', 'Tech Startups'];
+  const industryLabelsNe: Record<string, string> = {
+    'Banking & Fintech': 'बैंकिङ र फिनटेक',
+    'E-Commerce': 'ई-कमर्स र व्यापार',
+    'Tourism & Treks': 'पर्यटन र ट्रेकिङ',
+    'Healthcare': 'स्वास्थ्य क्षेत्र',
+    'Legal & Gov': 'कानुन र सरकारी',
+    'Tech Startups': 'प्रविधि स्टार्टअप',
+  };
 
   const objectivesByIndustry: Record<string, { en: string; ne: string; price: string }[]> = {
     'Banking & Fintech': [
@@ -76,12 +84,12 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
   return (
     <section
       id="consulting"
-      className={`py-16 md:py-24 border-t relative transition-colors duration-500 ${
-        isDark ? 'border-white/10 bg-[#06070c]' : 'border-slate-200 bg-white'
+      className={`py-16 md:py-24 border-t relative transition-colors duration-300 ${
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="consulting-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-4">
@@ -100,17 +108,13 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.5 }}
           className={`flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b ${
-            isDark ? 'border-white/10' : 'border-slate-200'
+            isDark ? 'border-white/[0.08]' : 'border-[#E4E2DC]'
           }`}
         >
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs text-cyan-700 dark:text-cyan-400 mb-2.5">
+            <div className="flex items-center gap-2 text-xs text-sky-700 dark:text-sky-400 mb-2.5">
               <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="font-semibold">
-                {isNepali ? 'संस्थागत एआई परामर्श' : 'Enterprise AI Advisory'}
-              </span>
-              <span className={isDark ? 'text-slate-500' : 'text-slate-400'} aria-hidden="true">•</span>
-              <span className={`font-mono uppercase tracking-wider text-xs ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                 {t.consulting.badge}
               </span>
             </div>
@@ -130,10 +134,10 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
               {t.consulting.subtitle}
             </p>
 
-            <div className="mt-2.5 flex items-center gap-2 text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-300">
-              <span>NPR (रू) & USD ($) Billing</span>
+            <div className="mt-2.5 flex items-center gap-2 text-xs font-mono font-semibold text-sky-700 dark:text-sky-300">
+              <span>{isNepali ? 'रू (NPR) र डलर ($) भुक्तानी' : 'NPR (रू) & USD ($) Billing'}</span>
               <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>•</span>
-              <span>100% IP Ownership</span>
+              <span>{isNepali ? '१००% कोड स्वामित्व' : '100% IP Ownership'}</span>
             </div>
           </div>
 
@@ -143,10 +147,10 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
               onClick={() => onOpenConsultation('General Enterprise Advisory')}
               data-cursor="Book"
               aria-label="Schedule a general enterprise AI advisory session"
-              className={`min-h-[44px] px-6 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+              className={`min-h-[44px] px-6 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 whitespace-nowrap ${
                 isDark 
-                  ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400' 
-                  : 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-cyan-600/20'
+                  ? 'bg-sky-400 text-slate-950 hover:bg-sky-300' 
+                  : 'bg-slate-950 text-white hover:bg-slate-800'
               }`}
             >
               <span>
@@ -157,7 +161,7 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
           </div>
         </motion.div>
 
-        {/* Apple-Style Bento 3-Column Grid of Offerings with Staggered Framer Motion Animation */}
+        {/* Bento 3-Column Grid of Offerings */}
         <AnimatePresence mode="wait">
           {isHydrating ? (
             <div key="consulting-skeleton" className="mt-8">
@@ -181,23 +185,23 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                   transition={{ duration: 0.4, delay: 0.06 * idx }}
                   data-cursor="Scope"
                   onClick={() => onOpenConsultation(offering.title)}
-                  className={`flex flex-col justify-between rounded-2xl border p-6 transition-colors duration-200 group shadow-xs cursor-pointer ${
+                  className={`flex flex-col justify-between rounded-2xl border p-6 transition-colors duration-200 group shadow-2xs cursor-pointer ${
                     isDark
-                      ? 'border-slate-700/80 bg-[#0c1324] hover:border-cyan-400'
-                      : 'border-slate-200 bg-white hover:border-cyan-600 hover:shadow-md'
+                      ? 'border-white/[0.09] bg-[#0E1420] hover:border-white/25'
+                      : 'border-[#E4E2DC] bg-white hover:border-stone-400 hover:shadow-xs'
                   }`}
                 >
                   <div>
                     {/* Header Tag */}
                     <div className="flex items-center justify-between text-xs mb-3">
-                      <span className="font-mono text-cyan-700 dark:text-cyan-300 font-bold tracking-wide">
+                      <span className="font-mono text-sky-700 dark:text-sky-300 font-bold tracking-wide">
                         {offering.tier} • {offering.duration}
                       </span>
                       {offering.badge && (
                         <span className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold ${
                           isDark
                             ? 'bg-white/[0.06] border-white/15 text-slate-200'
-                            : 'bg-slate-100 border-slate-300 text-slate-800'
+                            : 'bg-[#FAF9F6] border-[#E4E2DC] text-slate-800'
                         }`}>
                           {offering.badge}
                         </span>
@@ -205,7 +209,7 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                     </div>
 
                     {/* Title */}
-                    <h3 className={`text-lg font-bold font-display transition-colors leading-snug group-hover:text-cyan-600 dark:group-hover:text-cyan-300 ${
+                    <h3 className={`text-lg font-bold font-display transition-colors leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 ${
                       isDark ? 'text-white' : 'text-slate-950'
                     }`}>
                       {offering.title}
@@ -217,15 +221,15 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                       {offering.subtitle}
                     </p>
 
-                    {/* Pricing Pill with Dual NPR (रू) and USD ($) */}
+                    {/* Pricing Strip with Dual NPR (रू) and USD ($) */}
                     <div className={`rounded-xl border p-3.5 mb-4 flex items-center justify-between text-xs ${
-                      isDark ? 'bg-black/40 border-slate-700' : 'bg-slate-50 border-slate-200'
+                      isDark ? 'bg-[#070A12] border-white/[0.08]' : 'bg-[#FAF9F6] border-[#E4E2DC]'
                     }`}>
                       <span className={`text-xs font-mono font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                         {isNepali ? 'सुरुवाती लागत' : t.consulting.startingFrom}:
                       </span>
                       <div className="text-right">
-                        <span className="font-bold text-cyan-700 dark:text-cyan-300 font-mono text-xs sm:text-sm">
+                        <span className="font-bold text-sky-700 dark:text-sky-300 font-mono text-xs sm:text-sm">
                           {offering.startingPriceNpr || 'Custom Scoped'}
                         </span>
                         {offering.startingPriceUsd && (
@@ -240,7 +244,7 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                     <div className="space-y-2 mb-5">
                       {offering.deliverables.slice(0, 3).map((item, dIdx) => (
                         <div key={dIdx} className="flex items-start gap-2 text-xs sm:text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          <CheckCircle2 className="h-4 w-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
                           <span className={`line-clamp-1 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                             {item}
                           </span>
@@ -250,12 +254,12 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                   </div>
 
                   {/* Action */}
-                  <div className={`pt-4 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <div className={`pt-4 border-t ${isDark ? 'border-white/[0.08]' : 'border-[#E4E2DC]'}`}>
                     <div
                       className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
                         isDark
-                          ? 'bg-white/[0.06] border-slate-700 group-hover:bg-cyan-500 group-hover:text-slate-950 text-white'
-                          : 'bg-slate-50 border-slate-300 group-hover:bg-cyan-600 group-hover:text-white text-slate-900'
+                          ? 'bg-white/[0.05] border-white/15 group-hover:bg-sky-400 group-hover:text-slate-950 group-hover:border-sky-400 text-white'
+                          : 'bg-[#FAF9F6] border-[#E4E2DC] group-hover:bg-slate-950 group-hover:text-white group-hover:border-slate-950 text-slate-900'
                       }`}
                     >
                       <span className={isNepali ? "font-['Noto_Sans_Devanagari']" : ''}>
@@ -274,8 +278,8 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
         <div className="mt-8">
           <CollapsibleSection
             title={isNepali ? 'उद्योग अनुसार सिफारिस गरिएको सेवा र लागत' : 'Recommended Solutions by Industry'}
-            meta={selectedIndustry}
-            icon={<Sparkles className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />}
+            meta={isNepali ? (industryLabelsNe[selectedIndustry] || selectedIndustry) : selectedIndustry}
+            icon={<Sparkles className="h-4 w-4 text-sky-700 dark:text-sky-400" aria-hidden="true" />}
             defaultOpen={false}
             isDark={isDark}
           >
@@ -293,17 +297,17 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                   aria-label={`Select industry: ${ind}`}
                   onClick={() => handleIndustryChange(ind)}
                   data-cursor="Industry"
-                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center justify-center cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center justify-center cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     selectedIndustry === ind
                       ? isDark 
-                        ? 'bg-cyan-500 text-slate-950 font-bold shadow-xs' 
-                        : 'bg-cyan-600 text-white font-bold shadow-xs'
+                        ? 'bg-sky-400 text-slate-950 font-bold' 
+                        : 'bg-slate-950 text-white font-bold'
                       : isDark
-                      ? 'bg-white/[0.06] text-slate-200 hover:text-white border border-slate-700'
-                      : 'bg-white border border-slate-300 text-slate-800 hover:border-cyan-600'
+                      ? 'bg-[#070A12] text-slate-200 hover:text-white border border-white/10'
+                      : 'bg-white border border-[#E4E2DC] text-slate-800 hover:border-stone-400'
                   }`}
                 >
-                  {ind}
+                  {isNepali ? (industryLabelsNe[ind] || ind) : ind}
                 </button>
               ))}
             </div>
@@ -319,18 +323,18 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                   }}
                   data-cursor="Inquire"
                   aria-label={`Consult about: ${item.en}`}
-                  className={`p-3.5 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between group cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                  className={`p-3.5 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between group cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     selectedObjective === item.en
-                      ? isDark ? 'border-cyan-400 bg-cyan-950/40 text-white' : 'border-cyan-600 bg-cyan-50 text-slate-950'
-                      : isDark ? 'border-slate-700 bg-white/[0.03] text-slate-100 hover:border-cyan-400/70' : 'border-slate-200 bg-white text-slate-800 hover:border-cyan-600 shadow-2xs'
+                      ? isDark ? 'border-sky-400 bg-sky-500/10 text-white' : 'border-sky-700 bg-sky-50 text-slate-950'
+                      : isDark ? 'border-white/[0.09] bg-[#070A12] text-slate-100 hover:border-white/25' : 'border-[#E4E2DC] bg-white text-slate-800 hover:border-stone-400'
                   }`}
                 >
                   <div className="font-bold text-sm line-clamp-1">{isNepali ? item.ne : item.en}</div>
                   <div className={`mt-2.5 pt-2 border-t flex items-center justify-between ${
-                    isDark ? 'border-slate-700' : 'border-slate-200'
+                    isDark ? 'border-white/[0.08]' : 'border-[#E4E2DC]'
                   }`}>
-                    <span className="font-mono text-cyan-700 dark:text-cyan-300 font-bold text-xs">{item.price}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0 ml-2" aria-hidden="true" />
+                    <span className="font-mono text-sky-700 dark:text-sky-300 font-bold text-xs">{item.price}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0 ml-2" aria-hidden="true" />
                   </div>
                 </button>
               ))}

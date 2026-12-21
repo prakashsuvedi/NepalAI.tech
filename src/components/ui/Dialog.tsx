@@ -76,12 +76,12 @@ export const Dialog: React.FC<DialogProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full ${maxWidthClass} rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-slate-100 shadow-2xl my-8 overflow-hidden z-10`}
+            className={`relative w-full ${maxWidthClass} rounded-2xl border border-[#E4E2DC] dark:border-white/[0.12] bg-[#FAF9F6] dark:bg-[#0E1420] text-slate-900 dark:text-slate-100 shadow-2xl my-8 overflow-hidden z-10`}
           >
             {/* Header */}
-            <div className="flex items-start justify-between p-5 border-b border-slate-100 dark:border-white/10">
+            <div className="flex items-start justify-between p-5 border-b border-[#E4E2DC] dark:border-white/[0.09] bg-white dark:bg-[#070A12]/60">
               <div>
-                <h2 id="dialog-title" className="text-lg font-bold font-display tracking-tight text-slate-900 dark:text-slate-100">
+                <h2 id="dialog-title" className="text-lg font-bold font-display tracking-tight text-slate-950 dark:text-slate-100">
                   {title}
                 </h2>
                 {description && (
@@ -93,7 +93,7 @@ export const Dialog: React.FC<DialogProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-white/[0.08] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ export const Dialog: React.FC<DialogProps> = ({
 
             {/* Footer */}
             {footer && (
-              <div className="flex items-center justify-end gap-3 p-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02]">
+              <div className="flex items-center justify-end gap-3 p-4 border-t border-[#E4E2DC] dark:border-white/[0.09] bg-white dark:bg-white/[0.02]">
                 {footer}
               </div>
             )}

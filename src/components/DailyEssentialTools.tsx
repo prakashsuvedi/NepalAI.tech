@@ -51,8 +51,7 @@ import {
   Receipt,
   ShieldAlert,
   HeartPulse,
-  Building2,
-  ChevronDown
+  Building2
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import {
@@ -80,6 +79,7 @@ import { exportFxAuditPdf, exportTaxComputationPdf, exportOfficialLetterPdf } fr
 import { LETTER_STARTER_PROMPTS, VOICE_SAMPLE_SCENARIOS, buildSovereignLetterDraft } from '../utils/letterDrafter';
 import { apiFetch } from '../utils/apiClient';
 import { fetchSharedJson, fetchNrbOpenApiDirect } from '../utils/officialFeedsClient';
+import { HamroAIAvatar } from './HamroAIAvatar';
 
 interface DailyEssentialToolsProps {
   theme?: ThemeMode;
@@ -1536,7 +1536,6 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
 
   const [utilitySearch, setUtilitySearch] = useState('');
   const [utilityCategoryFilter, setUtilityCategoryFilter] = useState<'all' | 'ai' | 'financial' | 'mobility' | 'legal' | 'linguistic' | 'agri'>('all');
-  const [showAllTools, setShowAllTools] = useState(false);
 
   const filteredDailyTools = DAILY_UTILITIES_DIRECTORY.filter((tool) => {
     const matchesCat =
@@ -1555,10 +1554,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
     return matchesCat && matchesSearch;
   });
 
-  const isFilteringTools = utilityCategoryFilter !== 'all' || utilitySearch.trim().length > 0;
-  const activeIsSecondary = DAILY_UTILITIES_DIRECTORY.slice(7).some((t) => t.id === activeTab);
-  const toolsExpanded = isFilteringTools || showAllTools || activeIsSecondary;
-  const displayedDailyTools = toolsExpanded ? filteredDailyTools : filteredDailyTools.slice(0, 7);
+  const displayedDailyTools = filteredDailyTools;
 
   const activeToolMeta = DAILY_UTILITIES_DIRECTORY.find((t) => t.id === activeTab) || DAILY_UTILITIES_DIRECTORY[0];
 
@@ -1566,31 +1562,31 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
     <section
       id="daily-tools"
       className={`py-10 sm:py-14 relative border-t transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#070a12]' : 'border-slate-200 bg-slate-50/70'
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="daily-tools-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-3">
           <Breadcrumbs
             items={[
               { label: isNe ? 'गृहपृष्ठ' : 'Home', onClick: onNavigateHome },
-              { label: isNe ? 'दैनिक एआई टुल्स' : 'AI Copilots & Tools' },
+              { label: isNe ? 'दैनिक एआई सहयात्री र टुल्स' : 'AI Copilots & Tools' },
               { label: isNe ? activeToolMeta.labelNe : activeToolMeta.labelEn, isCurrent: true },
             ]}
           />
         </div>
 
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-500/20">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#E4E2DC] dark:border-white/[0.08]">
           <div className="max-w-2xl">
             <div className={`flex items-center gap-2 text-xs mb-1.5 font-mono uppercase tracking-wider font-semibold ${
-              isDark ? 'text-cyan-400' : 'text-cyan-700'
+              isDark ? 'text-sky-400' : 'text-sky-700'
             }`}>
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{isNe ? '७ एआई सहयात्री · ७ नेपाल टुल्स' : '7 AI COPILOTS · 7 NEPAL CALCULATORS'}</span>
+              <span>{isNe ? '७ एआई सहयात्री · ७ दैनिक नेपाल टुल्स' : '7 AI COPILOTS · 7 NEPAL CALCULATORS'}</span>
             </div>
             
             <h2
@@ -1599,14 +1595,14 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              {isNe ? 'नेपाली एआई सहयात्री र दैनिक टुल्स' : 'Nepali AI Copilots & Daily Tools'}
+              {isNe ? 'दैनिक नेपाली एआई सहयात्री र उपकरणहरू' : 'Nepali AI Copilots & Daily Tools'}
             </h2>
 
             <p className={`mt-1 text-sm ${
               isDark ? 'text-slate-300' : 'text-slate-700'
             }`}>
               {isNe 
-                ? 'बिल स्क्यान, तमसुक जाँच, औषधि गाइड, सरकारी काम र प्रत्यक्ष राष्ट्र बैंक/कर हिसाब।' 
+                ? 'उधारो खाता स्क्यान, तमसुक जाँच, औषधि गाइड, सरकारी काम र प्रत्यक्ष राष्ट्र बैंक/कर हिसाब — एउटै छिटो डेस्कमा।' 
                 : 'Scan bills, audit contracts, guide parents’ Rx, navigate govt desks, or compute Nepal taxes.'}
             </p>
           </div>
@@ -1616,13 +1612,13 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               <button
                 type="button"
                 onClick={onOpenHamroAI}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                   isDark
                     ? 'bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-white'
-                    : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-900 shadow-xs'
+                    : 'bg-white hover:bg-stone-100 border-[#E4E2DC] text-slate-950 shadow-2xs'
                 }`}
               >
-                <Sparkles className="h-4 w-4 text-cyan-500" />
+                <HamroAIAvatar size="xs" />
                 <span>{isNe ? 'हाम्रो एआईलाई सोध्नुहोस्' : 'Ask HamroAI'}</span>
               </button>
             )}
@@ -1633,7 +1629,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
         <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Category Filter Tabs */}
           <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl border ${
-            isDark ? 'bg-white/[0.04] border-white/10' : 'bg-slate-100 border-slate-200'
+            isDark ? 'bg-[#0E1420] border-white/[0.09]' : 'bg-white border-[#E4E2DC]'
           }`}>
             {[
               { id: 'all', labelEn: 'All Tools', labelNe: 'सबै', count: DAILY_UTILITIES_DIRECTORY.length },
@@ -1653,11 +1649,11 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
                     isSelected
                       ? isDark
-                        ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
-                        : 'bg-cyan-700 text-white shadow-xs'
+                        ? 'bg-sky-400 text-slate-950 font-bold'
+                        : 'bg-slate-950 text-white font-bold'
                       : isDark
                         ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                        : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/70'
+                        : 'text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                   }`}
                 >
                   <span>{isNe ? cat.labelNe : cat.labelEn}</span>
@@ -1675,10 +1671,10 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               value={utilitySearch}
               onChange={(e) => setUtilitySearch(e.target.value)}
               placeholder={isNe ? 'सेवा खोज्नुहोस् (उदा: खाता, तमसुक, कर)...' : 'Filter tools (khata, contract, 95ka, ev)...'}
-              className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm border focus:outline-hidden focus:ring-2 focus:ring-cyan-500/50 min-h-[44px] ${
+              className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm border focus:outline-hidden focus:ring-2 focus:ring-sky-500/40 min-h-[44px] ${
                 isDark
-                  ? 'border-white/15 bg-[#0c101d] text-slate-100 placeholder:text-slate-400'
-                  : 'border-slate-300 bg-white text-slate-950 placeholder:text-slate-500'
+                  ? 'border-white/15 bg-[#0E1420] text-slate-100 placeholder:text-slate-400'
+                  : 'border-[#E4E2DC] bg-white text-slate-950 placeholder:text-slate-500'
               }`}
             />
             {utilitySearch && (
@@ -1734,11 +1730,11 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                     className={`relative min-h-[46px] p-2 sm:p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       isActive
                         ? isDark
-                          ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                          : 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
+                          ? 'bg-sky-400 text-slate-950 border-sky-400 font-bold'
+                          : 'bg-slate-950 text-white border-slate-950 font-bold'
                         : isDark
-                          ? 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                          : 'border-slate-300 bg-white text-slate-700 hover:text-slate-950 hover:border-slate-400'
+                          ? 'border-white/[0.09] bg-[#0E1420] text-slate-300 hover:text-white hover:border-white/25'
+                          : 'border-[#E4E2DC] bg-white text-slate-700 hover:text-slate-950 hover:border-stone-400'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1747,8 +1743,8 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                       <span
                         className={`text-[9px] font-mono font-extrabold px-1 rounded shrink-0 ${
                           isActive
-                            ? isDark ? 'bg-emerald-400/25 text-emerald-200' : 'bg-white/20 text-white'
-                            : isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-100 text-emerald-800'
+                            ? isDark ? 'bg-slate-950/15 text-slate-950' : 'bg-white/20 text-white'
+                            : isDark ? 'bg-sky-500/15 text-sky-300' : 'bg-sky-100 text-sky-800'
                         }`}
                       >
                         AI
@@ -1758,34 +1754,6 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                 );
               })}
             </div>
-
-            {!isFilteringTools && filteredDailyTools.length > 7 && (
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowAllTools((prev) => !prev)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                    isDark
-                      ? 'border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-slate-300'
-                      : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <span>
-                    {toolsExpanded
-                      ? isNe
-                        ? 'क्याल्कुलेटरहरू लुकाउनुहोस्'
-                        : 'Show Fewer Tools (7)'
-                      : isNe
-                        ? `थप ७ नेपाल क्याल्कुलेटर देखाउनुहोस् (NRB · NEPSE · कर · EV)`
-                        : `Show 7 More Calculators (NRB Forex · NEPSE · Tax · EV)`}
-                  </span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${toolsExpanded ? 'rotate-180' : ''}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-            )}
           </div>
         )}
 
@@ -1808,10 +1776,10 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2 }}
-              className={`mt-6 rounded-3xl border p-5 sm:p-7 transition-all ${
+              className={`mt-6 rounded-2xl border p-5 sm:p-7 transition-all ${
                 isDark
-                  ? 'border-white/[0.08] bg-[#090d16]'
-                  : 'border-slate-200 bg-white shadow-xs'
+                  ? 'border-white/[0.09] bg-[#0E1420]'
+                  : 'border-[#E4E2DC] bg-white shadow-xs'
               }`}
             >
               

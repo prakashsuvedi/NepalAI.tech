@@ -120,11 +120,11 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
     <section
       id="tools-directory"
       className={`py-16 md:py-24 relative border-t transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08]' : 'border-slate-200 bg-slate-50/50'
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="tools-directory-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-4">
@@ -137,15 +137,15 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
         </div>
 
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-500/20">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E4E2DC] dark:border-white/[0.08]">
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs text-cyan-500 mb-2 font-semibold">
+            <div className="flex items-center gap-2 text-xs text-sky-700 dark:text-sky-400 mb-2 font-semibold">
               <span className="font-['Noto_Sans_Devanagari']">
                 {language === 'ne' ? 'स्थानीय पहुँच तथा भुक्तानी' : 'Verified Nepal Ecosystem'}
               </span>
               <span className={isDark ? 'text-slate-600' : 'text-slate-300'} aria-hidden="true">•</span>
               <span className={`font-mono uppercase tracking-wider text-[11px] ${
-                isDark ? 'text-cyan-400/90' : 'text-cyan-700'
+                isDark ? 'text-sky-400' : 'text-sky-700'
               }`}>
                 {t.tools.badge}
               </span>
@@ -170,13 +170,13 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
               type="button"
               onClick={onOpenStackCalculator}
               aria-label={`Open AI Stack Calculator with ${selectedStack.length} tools selected`}
-              className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
                 isDark
-                  ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300 hover:text-white hover:bg-cyan-500/20 hover:border-cyan-400 shadow-sm shadow-cyan-500/10'
-                  : 'bg-white border-cyan-200 text-cyan-800 hover:text-cyan-950 hover:border-cyan-400 shadow-xs'
+                  ? 'bg-[#0E1420] border-white/15 text-sky-300 hover:text-white hover:border-white/30'
+                  : 'bg-white border-[#E4E2DC] text-slate-900 hover:border-stone-400 shadow-2xs'
               }`}
             >
-              <Layers className="h-4 w-4 text-cyan-500 shrink-0" aria-hidden="true" />
+              <Layers className="h-4 w-4 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
               <span className={language === 'ne' ? "font-['Noto_Sans_Devanagari']" : ''}>
                 {t.nav.stackCalculator} ({selectedStack.length})
               </span>
@@ -197,10 +197,10 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
               placeholder={t.tools.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={`w-full min-h-[44px] rounded-xl border pl-10 pr-3.5 py-2.5 text-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 transition-colors ${
+              className={`w-full min-h-[44px] rounded-xl border pl-10 pr-3.5 py-2.5 text-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors ${
                 isDark
-                  ? 'border-white/10 bg-[#0c1324] text-white placeholder-slate-400 focus:border-cyan-500'
-                  : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-cyan-500 shadow-xs'
+                  ? 'border-white/15 bg-[#0E1420] text-white placeholder-slate-400 focus:border-sky-400'
+                  : 'border-[#E4E2DC] bg-white text-slate-900 placeholder-slate-400 focus:border-sky-700 shadow-2xs'
               }`}
             />
           </div>
@@ -225,12 +225,14 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                 type="button"
                 aria-pressed={filterType === f.id}
                 onClick={() => setFilterType(f.id as any)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-colors text-xs font-semibold flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-colors text-xs font-semibold flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
                   filterType === f.id
-                    ? 'bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 text-white font-bold shadow-xs border-transparent'
+                    ? isDark
+                      ? 'bg-sky-400 text-slate-950 font-bold border border-sky-400'
+                      : 'bg-slate-950 text-white font-bold border border-slate-950'
                     : isDark
-                    ? 'bg-white/[0.06] border border-slate-700 text-slate-200 hover:text-white hover:border-cyan-400'
-                    : 'bg-white border border-slate-300 text-slate-800 hover:text-slate-950 hover:border-cyan-600 shadow-2xs'
+                    ? 'bg-[#0E1420] border border-white/[0.1] text-slate-200 hover:text-white hover:border-white/25'
+                    : 'bg-white border border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:border-stone-400 shadow-2xs'
                 }`}
               >
                 {f.label}
@@ -252,17 +254,17 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
               type="button"
               aria-pressed={category === c}
               onClick={() => setCategory(c)}
-              className={`min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl whitespace-nowrap transition-colors flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer font-semibold ${
+              className={`min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl whitespace-nowrap transition-colors flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer font-semibold ${
                 category === c
                   ? isDark
-                    ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400 font-bold'
-                    : 'bg-cyan-50 text-cyan-950 border border-cyan-500 font-bold shadow-xs'
+                    ? 'bg-sky-400 text-slate-950 border border-sky-400 font-bold'
+                    : 'bg-slate-950 text-white border border-slate-950 font-bold'
                   : isDark
-                  ? 'bg-black/40 border border-slate-800 text-slate-200 hover:text-white hover:border-slate-600'
-                  : 'bg-white text-slate-800 border border-slate-300 hover:text-slate-950 hover:border-cyan-600'
+                  ? 'bg-[#0E1420] border border-white/[0.09] text-slate-200 hover:text-white hover:border-white/25'
+                  : 'bg-white text-slate-800 border border-[#E4E2DC] hover:text-slate-950 hover:border-stone-400'
               }`}
             >
-              {c === 'All' ? t.tools.allCategories : c === 'Nepal Sovereign AI' ? (language === 'ne' ? '🇳🇵 स्वदेशी एआई (Nepal Sovereign)' : '🇳🇵 Nepal Sovereign AI') : c}
+              {c === 'All' ? t.tools.allCategories : c === 'Nepal Sovereign AI' ? (language === 'ne' ? 'स्वदेशी एआई (Nepal Sovereign)' : 'Nepal Sovereign AI') : c}
             </button>
           ))}
         </div>
@@ -288,7 +290,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                   : 'All links on nepalai.tech point strictly to official portals. Never install unverified third-party APKs, fake trading/NEPSE clones flagged by Nepal Police CIB, or grant remote access (AnyDesk/TeamViewer).'}
               </p>
               <div className="flex items-center gap-3 shrink-0 text-[11px] font-mono">
-                <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-300 font-semibold">
+                <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 font-semibold">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   100% Official URLs
                 </span>
@@ -304,7 +306,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
         {/* Tooltip Overlay Indicator & Live Sync Trigger */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
             <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
               {language === 'ne' 
                 ? 'विस्तृत विवरण र भुक्तानी गाइड हेर्न कुनै पनि टुलमा क्लिक गर्नुहोस्' 
@@ -318,15 +320,15 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
               onClick={handleRefreshDirectory}
               disabled={isFetchingData || isHydrating}
               aria-label={language === 'ne' ? 'टुल्स डाटा पुनः सिंक गर्नुहोस्' : 'Sync directory data'}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-mono font-semibold transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-mono font-semibold transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 isDark
-                  ? 'border-slate-700 bg-white/[0.06] text-slate-100 hover:border-cyan-400'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-cyan-600'
+                  ? 'border-white/15 bg-[#0E1420] text-slate-100 hover:border-white/30'
+                  : 'border-[#E4E2DC] bg-white text-slate-800 hover:border-stone-400'
               }`}
               title={language === 'ne' ? 'टुल्स डाटा पुनः लोड गर्नुहोस्' : 'Refresh tools directory'}
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0 ${
+                className={`h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0 ${
                   isFetchingData || isHydrating ? 'animate-spin' : ''
                 }`}
                 aria-hidden="true"
@@ -376,7 +378,6 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                 );
 
                 const adoption = tool.localAdoptionPercent || 85;
-                const isHighValue = adoption >= 90;
 
                 return (
                   <motion.article
@@ -387,27 +388,27 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                 transition={{ duration: 0.35, delay: (idx % 6) * 0.04 }}
                 onMouseEnter={(e) => handleMouseEnterTool(tool, e)}
                 onMouseLeave={handleMouseLeaveTool}
-                className={`group relative flex flex-col justify-between rounded-2xl border p-5 transition-colors duration-200 focus-within:ring-2 focus-within:ring-cyan-500 cursor-default ${
+                className={`group relative flex flex-col justify-between rounded-2xl border p-5 transition-colors duration-200 focus-within:ring-2 focus-within:ring-sky-500 cursor-default ${
                   isSelected
                     ? isDark
-                      ? 'border-cyan-400 bg-[#0d182d] ring-1 ring-cyan-400/40'
-                      : 'border-cyan-600 bg-cyan-50/70 shadow-sm'
+                      ? 'border-sky-400 bg-[#0E1420] ring-1 ring-sky-400/40'
+                      : 'border-sky-700 bg-sky-50/40 shadow-xs'
                     : isDark
-                    ? 'border-slate-700/80 bg-[#0c1324] hover:border-cyan-400/80'
-                    : 'border-slate-200 bg-white hover:border-cyan-600 hover:shadow-md'
+                    ? 'border-white/[0.09] bg-[#0E1420] hover:border-white/25'
+                    : 'border-[#E4E2DC] bg-white hover:border-stone-400 shadow-2xs'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between text-xs mb-2.5 gap-2">
                     <span className={`font-semibold px-2.5 py-0.5 rounded-md text-xs ${
-                      isDark ? 'bg-white/[0.08] text-slate-200' : 'bg-slate-100 text-slate-800'
+                      isDark ? 'bg-white/[0.08] text-slate-200' : 'bg-[#FAF9F6] border border-[#E4E2DC] text-slate-800'
                     }`}>
                       {tool.category}
                     </span>
 
                     <div className="flex items-center gap-2">
                       {tool.worksInNepal === 'direct' ? (
-                        <span className="flex items-center gap-1 text-cyan-700 dark:text-cyan-300 font-semibold text-xs">
+                        <span className="flex items-center gap-1 text-sky-700 dark:text-sky-300 font-semibold text-xs">
                           <CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{t.tools.worksDirectly}</span>
                         </span>
@@ -426,12 +427,12 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                         }}
                         aria-label={`View bilingual description and specs for ${tool.name}`}
                         title="Click to toggle specs tooltip"
-                        className={`min-w-[38px] min-h-[38px] flex items-center justify-center -mr-1 rounded-xl transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                        className={`min-w-[38px] min-h-[38px] flex items-center justify-center -mr-1 rounded-xl transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                           isTooltipActive
-                            ? 'bg-cyan-600 text-white'
+                            ? 'bg-sky-700 text-white'
                             : isDark
                             ? 'text-slate-300 hover:text-white hover:bg-white/[0.08]'
-                            : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+                            : 'text-slate-600 hover:text-slate-950 hover:bg-stone-100'
                         }`}
                       >
                         <Info className="h-4 w-4" aria-hidden="true" />
@@ -440,7 +441,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                   </div>
 
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className={`text-base font-bold leading-snug group-hover:text-cyan-700 dark:group-hover:text-cyan-300 transition-colors ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <h3 className={`text-base font-bold leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors ${isDark ? 'text-white' : 'text-slate-950'}`}>
                       {tool.name}
                     </h3>
                     {supportsQuickPay && (
@@ -448,8 +449,8 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                         id={`quick-pay-badge-${tool.id}`}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0 ${
                           isDark
-                            ? 'bg-cyan-950/70 border-cyan-500/40 text-cyan-300'
-                            : 'bg-cyan-50 border-cyan-300 text-cyan-900'
+                            ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
+                            : 'bg-sky-50 border-sky-200 text-sky-800'
                         }`}
                       >
                         {tool.quickPayProvider || 'eSewa / Khalti'}
@@ -465,7 +466,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
 
                   {/* Standout Capability Line */}
                   <div className={`mt-2.5 flex items-center gap-1.5 text-xs font-semibold ${
-                    isDark ? 'text-cyan-300' : 'text-cyan-800'
+                    isDark ? 'text-sky-300' : 'text-sky-800'
                   }`}>
                     <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{tool.keyCapability}</span>
@@ -473,13 +474,13 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
 
                   {/* Clean Compact Cost & Adoption Summary */}
                   <div className={`mt-3.5 pt-3 border-t space-y-1.5 text-xs ${
-                    isDark ? 'border-slate-800' : 'border-slate-200'
+                    isDark ? 'border-white/[0.08]' : 'border-[#E4E2DC]'
                   }`}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`font-bold tabular-nums font-mono ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
+                      <span className={`font-bold tabular-nums font-mono ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>
                         {tool.monthlyPriceUsd > 0 ? `$${tool.monthlyPriceUsd}/mo (~रू ${npr.toLocaleString()})` : 'Free Tier'}
                       </span>
-                      <span className="flex items-center gap-1 font-mono font-semibold text-cyan-700 dark:text-cyan-300 shrink-0">
+                      <span className="flex items-center gap-1 font-mono font-semibold text-sky-700 dark:text-sky-300 shrink-0">
                         <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                         {adoption}% NP
                       </span>
@@ -491,13 +492,13 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                 </div>
 
                 {/* Bottom Card Actions with clear touch targets */}
-                <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="mt-4 pt-3 border-t border-[#E4E2DC] dark:border-white/[0.08] flex items-center justify-between gap-2">
                   <a
                     href={tool.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Visit official website for ${tool.name} (opens in new tab)`}
-                    className={`min-h-[44px] px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-xl transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 rounded-xl transition-colors cursor-pointer ${
                       isDark ? 'text-slate-200 hover:text-white' : 'text-slate-800 hover:text-slate-950'
                     }`}
                   >
@@ -510,12 +511,14 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                     onClick={() => onToggleStack(tool.id)}
                     aria-label={isSelected ? `Remove ${tool.name} from stack` : `Add ${tool.name} to stack`}
                     aria-pressed={isSelected}
-                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer ${
+                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
                       isSelected
-                        ? 'bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 text-white font-bold shadow-xs border-transparent'
+                        ? isDark
+                          ? 'bg-sky-400 text-slate-950 font-bold border border-sky-400'
+                          : 'bg-slate-950 text-white font-bold border border-slate-950'
                         : isDark
-                        ? 'bg-white/[0.08] text-slate-100 hover:bg-cyan-500/20 hover:text-cyan-200 border border-slate-700'
-                        : 'bg-slate-100 text-slate-900 hover:bg-slate-200 border border-slate-300'
+                        ? 'bg-white/[0.08] text-slate-100 hover:bg-white/[0.14] border border-white/15'
+                        : 'bg-[#FAF9F6] text-slate-900 hover:bg-stone-100 border border-[#E4E2DC]'
                     }`}
                   >
                     {isSelected ? (

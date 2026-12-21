@@ -142,17 +142,17 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
         aria-labelledby="consultation-modal-title"
         className={`relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh] my-auto transition-colors ${
           isDark
-            ? 'border-white/10 bg-[#090d16] text-slate-100 shadow-black/80'
-            : 'border-slate-200 bg-white text-slate-900 shadow-xl'
+            ? 'border-white/[0.12] bg-[#0E1420] text-slate-100 shadow-black/80'
+            : 'border-[#E4E2DC] bg-white text-slate-950 shadow-xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className={`px-5 py-4 border-b flex items-center justify-between shrink-0 ${
-          isDark ? 'border-white/10 bg-white/[0.02]' : 'border-slate-200 bg-slate-50/70'
+          isDark ? 'border-white/[0.09] bg-[#070A12]/80' : 'border-[#E4E2DC] bg-[#FAF9F6]'
         }`}>
           <div>
-            <div className="text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider mb-0.5">
+            <div className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-400 uppercase tracking-wider mb-0.5">
               {isNepali ? 'परामर्श तथा इन्जिनियरिङ' : 'Advisory & Engineering'}
             </div>
             <h2 id="consultation-modal-title" className="text-base sm:text-lg font-bold font-display">

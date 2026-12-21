@@ -17,7 +17,8 @@ import { AuthProvider } from './context/AuthContext';
 import { ConsultingOffering, HeroConfig, ThemeMode, Language, AppPage } from './types';
 import { CONSULTING_OFFERINGS } from './data/consultingOfferings';
 import { DEFAULT_HERO_CONFIG } from './data/defaultHeroConfig';
-import { Bot, X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
+import { HamroAIAvatar } from './components/HamroAIAvatar';
 import {
   resolveToolFromUrl,
   getToolSeoByTab,
@@ -55,9 +56,9 @@ const HamroAIChatModal = lazy(() => import('./components/HamroAIChatModal').then
 const AuthModal = lazy(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
 
 const PageLoadingFallback: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
+  <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-16">
     <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${
-      isDark ? 'border-white/10 bg-[#0F131C]' : 'border-stone-200 bg-white'
+      isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
     }`}>
       <div className={`h-6 w-48 rounded ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
       <div className={`h-4 w-80 rounded ${isDark ? 'bg-white/5' : 'bg-stone-200/70'}`} />
@@ -290,9 +291,14 @@ export default function App() {
       return undefined;
     }
   });
+  const [academyInitialChapterId, setAcademyInitialChapterId] = useState<string | undefined>(undefined);
 
   const [currentPage, setCurrentPage] = useState<AppPage>(() => {
     try {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('cert')) {
+        return 'learn';
+      }
       const trendsFromPath = resolveTrendsRouteFromPath(window.location.pathname);
       if (trendsFromPath) {
         return 'trends';
@@ -488,7 +494,7 @@ export default function App() {
         <div
           className={`min-h-screen flex flex-col transition-colors duration-300 relative ${
             isDark
-              ? 'bg-[#080A0F] text-slate-50 selection:bg-sky-500/25 selection:text-sky-100'
+              ? 'bg-[#070A12] text-slate-50 selection:bg-sky-500/25 selection:text-sky-100'
               : 'bg-[#FAF9F6] text-slate-950 selection:bg-sky-500/15 selection:text-slate-950'
           }`}
         >
@@ -498,6 +504,7 @@ export default function App() {
             language={language}
             currentPage={currentPage}
             onSelectPage={handleSelectPage}
+            onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
             onToggleTheme={handleToggleTheme}
             onToggleLanguage={handleToggleLanguage}
             onSelectLanguage={handleSelectLanguage}
@@ -526,7 +533,7 @@ export default function App() {
                 transition={{ duration: 0.2 }}
                 className="space-y-0"
               >
-                {/* 1. Editorial Split Hero + Live Nepal Pulse */}
+                {/* 1. Interactive AI Hero + Studio Showcase */}
                 <Hero
                   config={heroConfig}
                   theme={theme}
@@ -540,7 +547,7 @@ export default function App() {
                   onOpenTrendDetail={(slug) => handleOpenTrendsRoute(`/trending/nepal/${slug}`)}
                 />
 
-                {/* 2. Mind-Blown AI Ideas, Live AI News & Instant AI Tools */}
+                {/* 2. Practical AI Blueprints, Live News & Instant Tools */}
                 <AiIntelligenceShowcase
                   theme={theme}
                   language={language}
@@ -549,7 +556,20 @@ export default function App() {
                   onRunInHamroAI={handleRunInHamroAI}
                 />
 
-                {/* 3. Live Nepal Pulse Broadsheet (Trending + Card-Free AI Radar) */}
+                {/* 3. Masterclass Academy Spotlight & Essential Nepal Utilities Dock */}
+                <BentoPortalHub
+                  onSelectPage={handleSelectPage}
+                  onSelectAcademyChapter={(chapterId) => {
+                    setAcademyInitialChapterId(chapterId);
+                    handleSelectPage('learn');
+                  }}
+                  onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                  onOpenTrendsRoute={handleOpenTrendsRoute}
+                  theme={theme}
+                  language={language}
+                />
+
+                {/* 4. Trends Pulse & Card-Free AI Models Radar */}
                 <TrendingHomepageStrip
                   theme={theme}
                   language={language}
@@ -559,15 +579,7 @@ export default function App() {
                   onSelectPage={handleSelectPage}
                 />
 
-                {/* 4. Asymmetric Marquee Bento Hub */}
-                <BentoPortalHub
-                  onSelectPage={handleSelectPage}
-                  onOpenTrendsRoute={handleOpenTrendsRoute}
-                  theme={theme}
-                  language={language}
-                />
-
-                {/* 5. Sovereign Proof & Enterprise Consultation */}
+                {/* 5. Architecture Proof & Enterprise Consultation */}
                 <AboutSection
                   theme={theme}
                   language={language}
@@ -761,6 +773,7 @@ export default function App() {
                 <AiLearningAcademy
                   theme={theme}
                   language={language}
+                  initialChapterId={academyInitialChapterId}
                   onSelectLanguage={handleSelectLanguage}
                   onNavigateHome={() => handleSelectPage('home')}
                   onNavigatePage={(page) => handleSelectPage(page as AppPage)}
@@ -795,41 +808,60 @@ export default function App() {
           onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
         />
 
-        {/* Floating Quick Action Button & Back to Top */}
-        <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2 pointer-events-none">
+        {/* Floating Quick Action Dock (HamroAI Gunyo Choli Avatar + studio.nepalai.tech link) & Back to Top */}
+        <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-col items-end gap-2">
-            <motion.button
-              type="button"
-              onClick={() => setIsHamroAIOpen((prev) => !prev)}
-              initial={{ opacity: 0, scale: 0.85, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              whileHover={{ scale: 1.04, y: -2 }}
-              whileTap={{ scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl font-semibold text-xs shadow-lg transition-colors cursor-pointer min-h-[44px] border ${
+            <div
+              className={`flex items-center rounded-2xl shadow-lg border overflow-hidden transition-colors ${
                 isHamroAIOpen
-                  ? 'bg-slate-900 hover:bg-slate-800 text-white border-white/15'
-                  : 'bg-slate-950 hover:bg-slate-800 text-white border-white/15 dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 dark:border-stone-200'
+                  ? 'bg-slate-900 text-white border-white/15'
+                  : 'bg-slate-950 text-white border-white/15 dark:bg-[#0E1420] dark:border-white/15'
               }`}
-              aria-expanded={isHamroAIOpen}
-              aria-label={
-                isHamroAIOpen
-                  ? language === 'ne' ? 'हाम्रो AI च्याट बन्द गर्नुहोस्' : 'Close Hamro AI Chat'
-                  : language === 'ne' ? 'हाम्रो AI च्याट खोल्नुहोस्' : 'Open Hamro AI Chat'
-              }
-              title={language === 'ne' ? 'हाम्रो AI च्याट' : 'Hamro AI Chat'}
             >
-              {isHamroAIOpen ? (
-                <X className="h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {isHamroAIOpen
-                  ? language === 'ne' ? 'च्याट बन्द' : 'Close Chat'
-                  : language === 'ne' ? 'हाम्रो AI च्याट' : 'Hamro AI Chat'}
-              </span>
-            </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => setIsHamroAIOpen((prev) => !prev)}
+                initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 26 }}
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 font-semibold text-xs hover:bg-white/10 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
+                aria-expanded={isHamroAIOpen}
+                aria-label={
+                  isHamroAIOpen
+                    ? language === 'ne' ? 'हाम्रो AI च्याट बन्द गर्नुहोस्' : 'Close Hamro AI Chat'
+                    : language === 'ne' ? 'हाम्रो AI च्याट खोल्नुहोस्' : 'Open Hamro AI Chat'
+                }
+                title={language === 'ne' ? 'हाम्रो AI च्याट' : 'Hamro AI Chat'}
+              >
+                {isHamroAIOpen ? (
+                  <span className="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                    <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <HamroAIAvatar size="sm" />
+                )}
+                <span>
+                  {isHamroAIOpen
+                    ? language === 'ne' ? 'च्याट बन्द' : 'Close Chat'
+                    : language === 'ne' ? 'हाम्रो AI च्याट' : 'HamroAI Chat'}
+                </span>
+              </motion.button>
+
+              <span className="h-5 w-px bg-white/15 shrink-0" aria-hidden="true" />
+
+              <a
+                href="https://studio.nepalai.tech"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open NepalAI Studio (studio.nepalai.tech)"
+                aria-label="Open NepalAI Studio at studio.nepalai.tech"
+                className="flex items-center gap-1 px-2.5 py-1.5 min-h-[42px] text-[11px] font-mono font-semibold text-sky-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+              >
+                <span className="hidden sm:inline">Studio</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
             <BackToTop theme={theme} language={language} className="static" />
           </div>
         </div>
@@ -887,10 +919,42 @@ export default function App() {
               theme={theme}
               language={language}
               onSelectPage={handleSelectPage}
+              onNavigateSection={(targetId) => {
+                if (targetId.startsWith('daily:')) {
+                  handleNavigateWithTab('daily', targetId.slice('daily:'.length));
+                  return;
+                }
+                if (targetId.startsWith('academy:')) {
+                  setAcademyInitialChapterId(targetId.slice('academy:'.length));
+                  handleSelectPage('learn');
+                  return;
+                }
+                const sectionMap: Record<string, AppPage> = {
+                  hero: 'home',
+                  about: 'home',
+                  'studio-bento': 'command-center',
+                  consulting: 'consulting',
+                  'tools-directory': 'directory',
+                  'free-ai-tools': 'free',
+                  automation: 'free',
+                  'daily-tools': 'daily',
+                  'case-studies': 'consulting',
+                  faq: 'compliance',
+                  contact: 'compliance',
+                  learn: 'learn',
+                  commerce: 'commerce',
+                };
+                const mapped = sectionMap[targetId];
+                if (mapped) {
+                  handleSelectPage(mapped);
+                }
+              }}
               onOpenTrendsRoute={handleOpenTrendsRoute}
               onOpenConsultation={handleOpenConsultation}
               onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
               onOpenHamroAI={() => setIsHamroAIOpen(true)}
+              onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
+              onSelectLanguage={handleSelectLanguage}
             />
           )}
 

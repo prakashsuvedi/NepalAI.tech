@@ -327,15 +327,15 @@ export const StackCalculatorModal: React.FC<StackCalculatorModalProps> = ({
                     value={toolSearch}
                     onChange={(e) => setToolSearch(e.target.value)}
                     placeholder="Search & add more AI tools (e.g. ChatGPT, Perplexity, ElevenLabs)..."
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                       isDark
-                        ? 'border-white/15 bg-[#070912] text-white placeholder-slate-400'
-                        : 'border-slate-300 bg-white text-slate-950 placeholder-slate-500'
+                        ? 'border-white/[0.12] bg-[#070A12] text-white placeholder-slate-400'
+                        : 'border-[#E4E2DC] bg-white text-slate-950 placeholder-slate-500'
                     }`}
                   />
                   {filteredUnselectedTools.length > 0 && (
                     <div className={`absolute top-full left-0 right-0 mt-1 rounded-xl border shadow-xl z-20 overflow-hidden divide-y ${
-                      isDark ? 'border-white/15 bg-slate-900 divide-white/10' : 'border-slate-200 bg-white divide-slate-100 shadow-md'
+                      isDark ? 'border-white/[0.12] bg-[#0E1420] divide-white/[0.08]' : 'border-[#E4E2DC] bg-white divide-[#E4E2DC] shadow-md'
                     }`}>
                       {filteredUnselectedTools.map((t) => (
                         <div
@@ -345,11 +345,11 @@ export const StackCalculatorModal: React.FC<StackCalculatorModalProps> = ({
                             setToolSearch('');
                           }}
                           className={`p-2.5 cursor-pointer flex items-center justify-between text-xs transition-colors ${
-                            isDark ? 'hover:bg-cyan-500/15' : 'hover:bg-cyan-50'
+                            isDark ? 'hover:bg-sky-500/15' : 'hover:bg-sky-50'
                           }`}
                         >
                           <span className={`font-medium ${isDark ? 'text-white' : 'text-slate-950'}`}>{t.name}</span>
-                          <span className="text-cyan-700 dark:text-cyan-300 font-mono text-xs font-semibold">
+                          <span className="text-sky-700 dark:text-sky-400 font-mono text-xs font-semibold">
                             ${t.monthlyPriceUsd}/mo • + Add
                           </span>
                         </div>

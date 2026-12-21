@@ -14,7 +14,6 @@ import {
   Cpu, 
   Database, 
   Layers, 
-  Bot, 
   RefreshCw, 
   Search, 
   CheckCircle2, 
@@ -31,7 +30,9 @@ import {
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { CollapsibleSection } from './ui/CollapsibleSection';
+import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch } from '../utils/apiClient';
+import { buildStudioUrl } from '../utils/studioLink';
 import { AiNewsCategory, fetchLiveAiNewsFeed, LiveAiNewsItem } from '../utils/openAiNewsApi';
 import { BLOWN_AI_IDEAS } from '../data/blownAiIdeas';
 
@@ -60,18 +61,18 @@ interface FreeServiceProvider {
 const FREE_AI_PROVIDERS: FreeServiceProvider[] = [
   {
     id: 'google-ai-studio',
-    name: 'Google AI Studio (Gemini 3.8 Flash)',
+    name: 'Google AI Studio (Gemini 2.5 Flash)',
     category: 'LLM, Vision OCR, Code & Audio',
     badge: '100% Free Developer Tier',
     cost: '$0 / Month (No Credit Card Required)',
     limits: '15 Requests/Min, 1 Million Tokens/Min, 1,500 Requests/Day',
     howToUse: {
       en: '1. Visit aistudio.google.com and sign in with any Google account.\n2. Click "Get API key" and create a key in one click.\n3. Make direct REST calls or use @google/genai SDK for instant structured JSON extraction.',
-      ne: '१. aistudio.google.com मा गएर आफ्नो जिमेलबाट साइन इन गर्नुहोस्।\n२. "Get API key" मा थिचेर १ सेकेन्डमै नि:शुल्क एपीआई की पाउनुहोस्।\n३. देवनागरी ओसीआर, नागरिकता विवरण निष्कर्षण र च्याटबटका लागि प्रयोग गर्नुहोस्।'
+      ne: '१. aistudio.google.com मा गएर आफ्नो जिमेलबाट साइन इन गर्नुहोस्।\n२. "Get API key" मा थिचेर १ सेकेन्डमै नि:शुल्क एपीआई की पाउनुहोस्।\n३. देवनागरी OCR, नागरिकता विवरण र च्याटबटका लागि सिधै प्रयोग गर्नुहोस्।'
     },
     bestFor: {
       en: 'Nepali Devanagari OCR, structured document JSON extraction, multimodal vision & translation.',
-      ne: 'देवनागरी ओसीआर, नागरिकता तथा बिलबाट जेसन डेटा निकाल्न र अनुवाद।'
+      ne: 'देवनागरी OCR, नागरिकता तथा बिलबाट डेटा निकाल्न र नेपाली अनुवाद।'
     },
     website: 'https://aistudio.google.com',
     docsUrl: 'https://ai.google.dev/gemini-api/docs',
@@ -80,7 +81,7 @@ import { GoogleGenAI } from "@google/genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const response = await ai.models.generateContent({
-  model: "gemini-3.8-flash",
+  model: "gemini-2.5-flash",
   contents: "Extract JSON from Nepali document: " + docText,
   config: { responseMimeType: "application/json" }
 });
@@ -320,7 +321,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         const data = await res.json();
         setExtractedResult(data.extractedData);
         setExtractionMode(data.mode || 'local_sovereign');
-        setExtractedEngine(data.engine || 'Gemini 3.8 Flash / Sovereign NLP');
+        setExtractedEngine(data.engine || 'Gemini 2.5 Flash · Nepali NLP');
       } else {
         throw new Error('Server extraction failed');
       }
@@ -420,18 +421,18 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
     <section
       id="free-ai-tools"
       className={`relative border-t py-20 transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#070912]' : 'border-slate-200 bg-slate-50/70'
+        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
       }`}
       aria-labelledby="free-ai-tools-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14">
         
         {/* Breadcrumbs */}
         <div className="mb-6">
           <Breadcrumbs
             items={[
               { label: isNepali ? 'गृहपृष्ठ' : 'Home', onClick: onNavigateHome },
-              { label: isNepali ? 'निःशुल्क एआई' : 'Free AI Hub', isCurrent: true },
+              { label: isNepali ? 'निःशुल्क एआई हब' : 'Free AI Hub', isCurrent: true },
             ]}
           />
         </div>
@@ -439,27 +440,27 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center space-y-2.5 mb-12">
           <div className="inline-flex items-center gap-1.5 text-xs font-medium">
-            <Zap className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-            <span className={`${isDark ? 'text-amber-400' : 'text-amber-700'} ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}>
-              {isNepali ? 'निःशुल्क एआई टुल्स, एपीआई तथा डेटा निष्कर्षण' : 'Free AI Tools, APIs & Data Extraction'}
+            <Zap className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <span className={`${isDark ? 'text-sky-400' : 'text-sky-700'} font-mono font-semibold ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}>
+              {isNepali ? 'निःशुल्क एआई एपीआई र कागजात स्क्यानर' : 'Free AI APIs, Data Extractor & Live News'}
             </span>
           </div>
 
           <h2
             id="free-ai-tools-heading"
             className={`text-xl sm:text-2xl font-bold tracking-tight font-display ${
-              isDark ? 'text-white' : 'text-slate-900'
+              isDark ? 'text-white' : 'text-slate-950'
             }`}
           >
-            {isNepali ? 'निःशुल्क एआई सेवाहरू र डेटा निष्कर्षण' : 'Free AI Tools & Structured Data Extraction'}
+            {isNepali ? 'डलर कार्ड बिना चल्ने एआई र कागजात स्क्यानर' : 'Card-Free AI Services & Document Extractor'}
           </h2>
 
           <p className={`text-sm leading-relaxed ${
             isDark ? 'text-slate-300' : 'text-slate-700'
           }`}>
             {isNepali
-              ? 'डलर कार्ड नचाहिने $०/महिना एआई एपीआईहरू र लाइभ देवनागरी डेटा निष्कर्षण इन्जिन।'
-              : 'Enterprise $0/month AI APIs with zero dollar card needed, plus live Devanagari document extraction.'}
+              ? 'डलर कार्ड बिना $० मै चल्ने भरपर्दा एआई मोडलहरू, कागजात डेटा स्क्यान र ताजा एआई खबर एउटै ठाउँमा।'
+              : 'Reliable $0/month AI APIs with zero dollar card needed, plus live Devanagari document extraction.'}
           </p>
         </div>
 
@@ -470,45 +471,47 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
           <div
             className={`rounded-2xl border p-6 sm:p-8 transition-all ${
               isDark
-                ? 'border-cyan-500/20 bg-[#0c1324] text-slate-100 shadow-2xl shadow-cyan-950/20'
-                : 'border-cyan-200 bg-white text-slate-900 shadow-md'
+                ? 'border-white/[0.1] bg-[#0E1420] text-slate-100'
+                : 'border-[#E4E2DC] bg-white text-slate-900 shadow-xs'
             }`}
           >
             {/* Box Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-500/15">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E4E2DC] dark:border-white/[0.09]">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-cyan-400" aria-hidden="true" />
+                  <Sparkles className="h-5 w-5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
                   <h3 className={`text-lg sm:text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                    {isNepali ? 'लाइभ एआई डेटा निष्कर्षण इन्जिन (Live Data Extractor)' : 'Live Multimodal AI Data Extractor'}
+                    {isNepali ? 'कागजातबाट डेटा निकाल्ने एआई (Document Extractor)' : 'Live Multimodal AI Data Extractor'}
                   </h3>
                 </div>
                 <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Powered by Gemini 3.8 Flash & Sovereign Devanagari NLP Engine.
+                  {isNepali
+                    ? 'Gemini 2.5 Flash र नेपाली भाषा प्रविधिद्वारा सञ्चालित।'
+                    : 'Powered by Gemini 2.5 Flash & Nepali Document Engine.'}
                 </p>
               </div>
 
               {/* Preset Selector Buttons */}
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sample document presets">
-                {Object.entries(PRESET_SAMPLE_DATA).map(([key, item]) => (
+                {Object.entries(PRESET_SAMPLE_DATA).map(([key]) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => handleSelectPreset(key)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
                       selectedPreset === key
-                        ? 'bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 text-white font-bold shadow-sm shadow-cyan-500/25'
+                        ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
                         : isDark
-                        ? 'bg-white/[0.04] text-slate-200 hover:text-white hover:bg-white/[0.08]'
-                        : 'bg-slate-100 text-slate-800 hover:text-slate-950 hover:bg-slate-200'
+                        ? 'bg-white/[0.05] text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                        : 'bg-[#FAF9F6] border border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:bg-stone-100'
                     }`}
                   >
-                    {key === 'nagarikta' && '🪪 नागरिकता (ID)'}
-                    {key === 'vat_bill' && '🧾 भ्याट बिल (Invoice)'}
-                    {key === 'lalpurja' && '📜 लालपुर्जा (Land)'}
-                    {key === 'minutes' && '📝 माइन्युट (Minutes)'}
-                    {key === 'study_notes' && '🎓 Study Notes'}
-                    {key === 'budget_marketing' && '🏠 Budget & Offer'}
+                    {key === 'nagarikta' && (isNepali ? 'नागरिकता' : 'Citizenship')}
+                    {key === 'vat_bill' && (isNepali ? 'भ्याट बिल' : 'VAT Bill')}
+                    {key === 'lalpurja' && (isNepali ? 'लालपुर्जा' : 'Lalpurja')}
+                    {key === 'minutes' && (isNepali ? 'बैठक माइन्युट' : 'Minutes')}
+                    {key === 'study_notes' && (isNepali ? 'अध्ययन नोट' : 'Study Notes')}
+                    {key === 'budget_marketing' && (isNepali ? 'घरखर्च र अफर' : 'Budget & Offer')}
                   </button>
                 ))}
               </div>
@@ -521,11 +524,15 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               <div className="lg:col-span-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <label htmlFor="extractor-raw-input" className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                    <FileText className={`h-4 w-4 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                    <span>Raw Devanagari / English Text or Scanned Document Content</span>
+                    <FileText className={`h-4 w-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
+                    <span>
+                      {isNepali
+                        ? 'नेपाली वा अंग्रेजी कागजातको पाठ यहाँ राख्नुहोस्'
+                        : 'Raw Devanagari / English Text or Scanned Content'}
+                    </span>
                   </label>
                   <span className={`text-[11px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                    {inputText.length} chars
+                    {inputText.length} {isNepali ? 'अक्षर' : 'chars'}
                   </span>
                 </div>
 
@@ -534,31 +541,37 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                   rows={10}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Paste any Devanagari text, citizen card OCR output, VAT receipt, or meeting notes here..."
-                  className={`w-full rounded-xl border p-3.5 text-xs font-mono transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 leading-relaxed ${
+                  placeholder={
+                    isNepali
+                      ? 'नागरिकता, भ्याट बिल, लालपुर्जा वा बैठकको टिपोट यहाँ टाँस्नुहोस्...'
+                      : 'Paste any Devanagari text, citizenship scan, VAT receipt, or meeting notes here...'
+                  }
+                  className={`w-full rounded-xl border p-3.5 text-xs font-mono transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 leading-relaxed ${
                     isDark
-                      ? 'border-white/15 bg-[#070b14] text-slate-100 placeholder-slate-400 focus:border-cyan-500/50'
-                      : 'border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-500 focus:border-cyan-500 focus:bg-white'
+                      ? 'border-white/15 bg-[#070A12] text-slate-100 placeholder-slate-400 focus:border-sky-500/50'
+                      : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-500 focus:border-sky-600 focus:bg-white'
                   }`}
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Extraction Target:</span>
+                    <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {isNepali ? 'कागजातको प्रकार:' : 'Document Type:'}
+                    </span>
                     <select
                       id="extractor-type-select"
                       aria-label="Extraction Target Type"
                       value={extractionType}
                       onChange={(e) => setExtractionType(e.target.value)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                        isDark ? 'border-white/10 bg-[#070b14] text-white' : 'border-slate-300 bg-white text-slate-900'
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                        isDark ? 'border-white/15 bg-[#070A12] text-white' : 'border-[#E4E2DC] bg-white text-slate-900'
                       }`}
                     >
-                      <option value="nagarikta">Nepali Citizenship Card</option>
-                      <option value="vat_bill">VAT & Tax Invoice</option>
-                      <option value="lalpurja">Land Ownership Lalpurja</option>
-                      <option value="minutes">Board Meeting Minutes</option>
-                      <option value="general">General Entity & Summary</option>
+                      <option value="nagarikta">{isNepali ? 'नेपाली नागरिकता प्रमाणपत्र' : 'Nepali Citizenship Card'}</option>
+                      <option value="vat_bill">{isNepali ? 'भ्याट / प्यान कर बिल' : 'VAT & Tax Invoice'}</option>
+                      <option value="lalpurja">{isNepali ? 'जग्गाधनी लालपुर्जा' : 'Land Ownership Lalpurja'}</option>
+                      <option value="minutes">{isNepali ? 'बैठक माइन्युट तथा निर्णय' : 'Board Meeting Minutes'}</option>
+                      <option value="general">{isNepali ? 'अध्ययन नोट वा सामान्य पाठ' : 'General Notes & Summary'}</option>
                     </select>
                   </div>
 
@@ -566,17 +579,17 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     type="button"
                     onClick={handleExtractData}
                     disabled={isExtracting || !inputText.trim()}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-2.5 px-5 text-xs transition-all shadow-md shadow-cyan-500/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50 cursor-pointer"
+                    className="flex items-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-bold py-2.5 px-5 text-xs transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     {isExtracting ? (
                       <>
                         <RefreshCw className="h-4 w-4 animate-spin" />
-                        <span>Extracting Structured Data...</span>
+                        <span>{isNepali ? 'डेटा निकालिँदैछ...' : 'Extracting Data...'}</span>
                       </>
                     ) : (
                       <>
                         <Zap className="h-4 w-4" />
-                        <span>Run AI Data Extraction</span>
+                        <span>{isNepali ? 'डेटा निकाल्नुहोस्' : 'Extract Structured Data'}</span>
                       </>
                     )}
                   </button>
@@ -587,8 +600,10 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               <div className="lg:col-span-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Database className={`h-4 w-4 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                    <span className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Verified Structured JSON Output</span>
+                    <Database className={`h-4 w-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
+                    <span className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {isNepali ? 'संरचित नतिजा (Structured JSON)' : 'Verified Structured JSON Output'}
+                    </span>
                   </div>
 
                   {extractedResult && (
@@ -597,18 +612,20 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         type="button"
                         onClick={() => setViewMode(viewMode === 'visual' ? 'json' : 'visual')}
                         className={`px-2 py-1 rounded-md text-[11px] font-mono border transition-colors cursor-pointer ${
-                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-slate-300 text-slate-800 hover:bg-slate-100'
+                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-[#E4E2DC] text-slate-800 hover:bg-stone-100'
                         }`}
                       >
-                        {viewMode === 'visual' ? 'View Raw JSON' : 'View Visual Cards'}
+                        {viewMode === 'visual'
+                          ? isNepali ? 'JSON कोड हेर्नुहोस्' : 'View Raw JSON'
+                          : isNepali ? 'कार्ड रूपमा हेर्नुहोस्' : 'View Visual Cards'}
                       </button>
                       <button
                         type="button"
                         onClick={copyExtractedJson}
                         className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
-                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-slate-300 text-slate-700 hover:text-slate-950 hover:bg-slate-100'
+                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-[#E4E2DC] text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                         }`}
-                        title="Copy JSON to clipboard"
+                        title={isNepali ? 'JSON कपी गर्नुहोस्' : 'Copy JSON to clipboard'}
                         aria-label="Copy extracted JSON"
                       >
                         {copiedResult ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -617,12 +634,12 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         type="button"
                         onClick={downloadJsonFile}
                         className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
-                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-slate-300 text-slate-700 hover:text-slate-950 hover:bg-slate-100'
+                          isDark ? 'border-white/15 text-slate-200 hover:text-white hover:bg-white/5' : 'border-[#E4E2DC] text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                         }`}
-                        title="Download .json file"
+                        title={isNepali ? '.json फाइल डाउनलोड' : 'Download .json file'}
                         aria-label="Download JSON file"
                       >
-                        <Download className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
+                        <Download className={`h-3.5 w-3.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
                       </button>
                     </div>
                   )}
@@ -631,22 +648,26 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 <div
                   className={`rounded-xl border p-4 min-h-[260px] max-h-[340px] overflow-y-auto font-mono text-xs transition-all ${
                     isDark
-                      ? 'border-white/10 bg-[#070b14] text-cyan-300'
-                      : 'border-slate-200 bg-slate-900 text-cyan-400'
+                      ? 'border-white/10 bg-[#070A12] text-sky-300'
+                      : 'border-[#E4E2DC] bg-[#0B111E] text-sky-300'
                   }`}
                 >
                   {isExtracting ? (
                     <div className="h-full flex flex-col items-center justify-center py-16 text-slate-400 space-y-3">
-                      <RefreshCw className="h-7 w-7 animate-spin text-cyan-400" />
-                      <p className="text-xs">Parsing Devanagari entities, numerals and verifying fields...</p>
+                      <RefreshCw className="h-7 w-7 animate-spin text-sky-400" />
+                      <p className="text-xs font-sans">
+                        {isNepali ? 'नेपाली शब्द र अंकहरू जाँच गरी डेटा तयार पारिँदैछ...' : 'Parsing Devanagari entities, numerals and verifying fields...'}
+                      </p>
                     </div>
                   ) : extractedResult ? (
                     viewMode === 'visual' ? (
                       <div className="space-y-2 text-xs">
-                        <div className="flex items-center justify-between pb-2 border-b border-cyan-500/20 text-slate-400">
-                          <span className="text-cyan-400 font-bold">Document: {extractedResult.document_type || 'STRUCTURED_ENTITY'}</span>
-                          <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded border border-cyan-500/30 font-bold">
-                            {extractedEngine || 'Gemini 3.8 Flash'}
+                        <div className="flex items-center justify-between pb-2 border-b border-sky-500/20 text-slate-400">
+                          <span className="text-sky-400 font-bold">
+                            {isNepali ? 'कागजात:' : 'Document:'} {extractedResult.document_type || 'STRUCTURED_ENTITY'}
+                          </span>
+                          <span className="text-[10px] bg-sky-500/10 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30 font-bold">
+                            {extractedEngine || 'Gemini 2.5 Flash'}
                           </span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -676,20 +697,45 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                       </pre>
                     )
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center py-16 text-slate-500 space-y-2">
-                      <Code2 className="h-8 w-8 text-slate-600" />
-                      <p className="text-xs">Click "Run AI Data Extraction" or select a preset to extract structured JSON.</p>
+                    <div className="h-full flex flex-col items-center justify-center py-16 text-slate-400 space-y-2 text-center px-4">
+                      <Code2 className="h-8 w-8 text-slate-500" />
+                      <p className="text-xs font-sans">
+                        {isNepali
+                          ? 'माथिको नमुना छान्नुहोस् र "डेटा निकाल्नुहोस्" बटन थिच्नुहोस्।'
+                          : 'Select a sample preset above and click "Extract Structured Data" to view JSON output.'}
+                      </p>
                     </div>
                   )}
                 </div>
 
                 {extractedResult && (
-                  <div className={`flex items-center justify-between text-[11px] pt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    <span className={`flex items-center gap-1.5 font-semibold ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
-                      <CheckCircle2 className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                      <span>Zero hallucination • Ready for Database / API Sync</span>
+                  <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    <span className={`flex items-center gap-1.5 font-semibold ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>
+                      <CheckCircle2 className={`h-3.5 w-3.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
+                      <span>
+                        {isNepali
+                          ? 'सटीक डेटा • Excel वा सफ्टवेयरमा प्रयोग गर्न तयार'
+                          : 'Verified structure • Ready for spreadsheet or API sync'}
+                      </span>
                     </span>
-                    <span className={`font-mono ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>{extractionMode}</span>
+                    <div className="flex items-center gap-3">
+                      <span className={`font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{extractionMode}</span>
+                      <a
+                        href={buildStudioUrl({
+                          source: 'free_extractor',
+                          tool: extractionType,
+                          title: 'Document JSON Follow-up',
+                          prompt: `Analyze and summarize this extracted ${extractionType} JSON into clear action items:\n${JSON.stringify(extractedResult).slice(0, 750)}`,
+                          lang: language,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono font-bold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap"
+                      >
+                        <span>{isNepali ? 'Studio मा लैजानुहोस्' : 'Open in Studio'}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>
@@ -706,18 +752,22 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className={`text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                Top Free AI Services & Integration Guides for Nepal
+                {isNepali
+                  ? 'नेपालमा डलर कार्ड बिना निःशुल्क चल्ने एआई सेवाहरू'
+                  : 'Top Free AI Services & Integration Guides for Nepal'}
               </h3>
               <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                Every service below offers a permanent $0/month tier without demanding international credit cards.
+                {isNepali
+                  ? 'अन्तर्राष्ट्रिय क्रेडिट कार्ड बिना नै $०/महिना मै सुरु गर्न सकिने भरपर्दा एआई प्लेटफर्महरू।'
+                  : 'Every service below offers a permanent $0/month tier without demanding international credit cards.'}
               </p>
             </div>
             
             <div className={`flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-xl border shrink-0 font-semibold ${
-              isDark ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25' : 'text-cyan-800 bg-cyan-50 border-cyan-300'
+              isDark ? 'text-sky-300 bg-sky-500/10 border-sky-500/25' : 'text-sky-800 bg-sky-50 border-sky-200'
             }`}>
-              <ShieldCheck className={`h-4 w-4 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-              <span>Tested & Verified in Nepal</span>
+              <ShieldCheck className={`h-4 w-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />
+              <span>{isNepali ? 'नेपालमा परीक्षित र चालु' : 'Tested & Verified in Nepal'}</span>
             </div>
           </div>
 
@@ -727,8 +777,8 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 key={provider.id}
                 className={`rounded-2xl border p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 ${
                   isDark
-                    ? 'border-white/[0.1] bg-[#0c1324] text-slate-100 hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-950/20'
-                    : 'border-slate-200 bg-white text-slate-900 shadow-sm hover:border-cyan-500 hover:shadow-md'
+                    ? 'border-white/[0.1] bg-[#0E1420] text-slate-100 hover:border-white/25'
+                    : 'border-[#E4E2DC] bg-white text-slate-900 shadow-xs hover:border-stone-400'
                 }`}
               >
                 <div className="space-y-4">
@@ -736,7 +786,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <span className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-mono font-bold mb-1.5 ${
-                        isDark ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25' : 'bg-cyan-50 text-cyan-800 border-cyan-300'
+                        isDark ? 'bg-sky-500/10 text-sky-300 border-sky-500/25' : 'bg-sky-50 text-sky-800 border-sky-200'
                       }`}>
                         {provider.badge}
                       </span>
@@ -752,8 +802,8 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                       rel="noopener noreferrer"
                       className={`p-2 rounded-xl border transition-colors shrink-0 ${
                         isDark
-                          ? 'border-white/15 text-slate-300 hover:text-white hover:bg-slate-800'
-                          : 'border-slate-300 text-slate-700 hover:text-slate-950 hover:bg-slate-100'
+                          ? 'border-white/15 text-slate-300 hover:text-white hover:bg-white/5'
+                          : 'border-[#E4E2DC] text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                       }`}
                       aria-label={`Visit official site for ${provider.name}`}
                     >
@@ -763,14 +813,14 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
 
                   {/* Free Limits & Cost */}
                   <div className={`p-3 rounded-xl border text-xs space-y-1 ${
-                    isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-slate-200 bg-slate-50'
+                    isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
                     <div className="flex items-center justify-between">
-                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Pricing:</span>
-                      <span className={`font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>{provider.cost}</span>
+                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{isNepali ? 'शुल्क:' : 'Pricing:'}</span>
+                      <span className={`font-bold ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>{provider.cost}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Free Limits:</span>
+                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{isNepali ? 'निःशुल्क सीमा:' : 'Free Limits:'}</span>
                       <span className={`font-mono text-[11px] text-right ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{provider.limits}</span>
                     </div>
                   </div>
@@ -787,7 +837,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                   <CollapsibleSection
                     title={isNepali ? 'प्रयोग र कोड गाइड' : 'Setup Guide & Code Snippet'}
                     meta="REST / SDK"
-                    icon={<Terminal className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />}
+                    icon={<Terminal className={`h-3.5 w-3.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} />}
                     defaultOpen={false}
                     isDark={isDark}
                     actions={
@@ -795,19 +845,19 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         type="button"
                         onClick={() => copySnippet(provider.id, provider.codeSnippet)}
                         className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
-                          isDark ? 'text-cyan-300 hover:bg-white/10' : 'text-cyan-700 hover:bg-slate-100'
+                          isDark ? 'text-sky-300 hover:bg-white/10' : 'text-sky-700 hover:bg-stone-100'
                         }`}
                         aria-label={`Copy code snippet for ${provider.name}`}
                       >
                         {copiedCode === provider.id ? (
                           <>
                             <Check className="h-3 w-3" />
-                            <span>Copied</span>
+                            <span>{isNepali ? 'कपी भयो' : 'Copied'}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="h-3 w-3" />
-                            <span>Copy</span>
+                            <span>{isNepali ? 'कपी' : 'Copy'}</span>
                           </>
                         )}
                       </button>
@@ -820,7 +870,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         {isNepali ? provider.howToUse.ne : provider.howToUse.en}
                       </p>
                       <pre className={`p-3 rounded-lg border text-[11px] font-mono overflow-x-auto leading-relaxed ${
-                        isDark ? 'border-white/10 bg-[#070b14] text-cyan-300' : 'border-slate-300 bg-slate-900 text-cyan-400'
+                        isDark ? 'border-white/10 bg-[#070A12] text-sky-300' : 'border-[#E4E2DC] bg-[#0B111E] text-sky-300'
                       }`}>
                         {provider.codeSnippet}
                       </pre>
@@ -830,16 +880,16 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 </div>
 
                 {/* Footer Action */}
-                <div className="pt-4 mt-4 border-t border-slate-500/15 flex items-center justify-between text-xs">
+                <div className="pt-4 mt-4 border-t border-[#E4E2DC] dark:border-white/[0.08] flex items-center justify-between text-xs">
                   <a
                     href={provider.docsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`hover:underline flex items-center gap-1 font-semibold ${
-                      isDark ? 'text-cyan-400 hover:text-cyan-300' : 'text-cyan-700 hover:text-cyan-900'
+                      isDark ? 'text-sky-400 hover:text-sky-300' : 'text-sky-700 hover:text-sky-900'
                     }`}
                   >
-                    <span>Read API Documentation</span>
+                    <span>{isNepali ? 'API गाइड पढ्नुहोस्' : 'Read API Documentation'}</span>
                     <ArrowRight className="h-3 w-3" />
                   </a>
 
@@ -851,7 +901,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-950'
                       }`}
                     >
-                      Need custom setup?
+                      {isNepali ? 'सेटअप मद्दत चाहिन्छ?' : 'Need custom setup?'}
                     </button>
                   )}
                 </div>
@@ -865,18 +915,21 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         {/* ---------------------------------------------------- */}
         {/* PART 3: LIVE GLOBAL & NEPAL AI NEWS WIRE             */}
         {/* ---------------------------------------------------- */}
-        <div className="space-y-6 pt-8 mt-8 border-t border-slate-500/20">
+        <div className="space-y-6 pt-8 mt-8 border-t border-[#E4E2DC] dark:border-white/[0.08]">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 mb-1">
+              <div className="text-xs font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 mb-1">
                 {language === 'ne' ? 'प्रत्यक्ष एआई समाचार तथा विकास' : 'LIVE AI INTELLIGENCE WIRE'}
-                {lastNewsUpdated ? ` · Synced ${lastNewsUpdated}` : ''}
+                {lastNewsUpdated ? ` · ${lastNewsUpdated}` : ''}
               </div>
               <h3 className={`text-xl sm:text-2xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 {language === 'ne' ? 'विश्व र नेपालको ताजा एआई समाचार र विश्लेषण' : 'Global AI Breakthroughs & Nepal Ecosystem News'}
               </h3>
               <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                {newsSourcesLabel || 'Aggregating Open AI feeds (Hacker News AI, Hugging Face, MIT Tech Review) & Nepal AI updates.'}
+                {newsSourcesLabel ||
+                  (isNepali
+                    ? 'विश्वसनीय प्रविधि फिड र नेपालको एआई क्षेत्रका ताजा खबरहरूको संगालो।'
+                    : 'Aggregating Open AI feeds (Hacker News AI, Hugging Face, MIT Tech Review) & Nepal AI updates.')}
               </p>
             </div>
 
@@ -885,14 +938,18 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 type="button"
                 onClick={() => fetchNewsData(selectedNewsCategory, newsSearchQuery, true)}
                 disabled={isLoadingNews}
-                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer whitespace-nowrap ${
                   isDark
-                    ? 'bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
-                    : 'bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border-cyan-300'
+                    ? 'bg-white/[0.05] hover:bg-white/[0.1] text-sky-300 border-white/15'
+                    : 'bg-white hover:bg-stone-100 text-slate-800 border-[#E4E2DC]'
                 }`}
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-cyan-400 ${isLoadingNews ? 'animate-spin' : ''}`} />
-                <span>{isLoadingNews ? 'Syncing News...' : 'Refresh Live Feed'}</span>
+                <RefreshCw className={`h-3.5 w-3.5 text-sky-700 dark:text-sky-400 ${isLoadingNews ? 'animate-spin' : ''}`} />
+                <span>
+                  {isLoadingNews
+                    ? isNepali ? 'ताजा हुँदै...' : 'Syncing News...'
+                    : isNepali ? 'समाचार ताजा पार्नुहोस्' : 'Refresh Live Feed'}
+                </span>
               </button>
             </div>
           </div>
@@ -904,7 +961,11 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search AI headlines (e.g. LLM, agent, OCR, NRB, Gemini, Llama, Whisper)..."
+                  placeholder={
+                    isNepali
+                      ? 'एआई समाचार खोज्नुहोस् (उदा: LLM, एजेन्ट, OCR, Gemini, Llama)...'
+                      : 'Search AI headlines (e.g. LLM, agent, OCR, NRB, Gemini, Llama, Whisper)...'
+                  }
                   value={newsSearchQuery}
                   onChange={(e) => setNewsSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -912,10 +973,10 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                       fetchNewsData(selectedNewsCategory, newsSearchQuery);
                     }
                   }}
-                  className={`w-full min-h-[42px] pl-10 pr-20 text-xs rounded-xl border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                  className={`w-full min-h-[42px] pl-10 pr-20 text-xs rounded-xl border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isDark
-                      ? 'bg-black/50 border-white/10 text-white placeholder-slate-500'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 shadow-xs'
+                      ? 'bg-[#0E1420] border-white/15 text-white placeholder-slate-400'
+                      : 'bg-white border-[#E4E2DC] text-slate-900 placeholder-slate-400 shadow-xs'
                   }`}
                 />
                 {newsSearchQuery && (
@@ -926,10 +987,10 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                       fetchNewsData(selectedNewsCategory, '');
                     }}
                     className={`absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 text-[10px] rounded cursor-pointer font-semibold ${
-                      isDark ? 'text-slate-200 hover:text-white bg-slate-800' : 'text-slate-700 hover:text-slate-950 bg-slate-200'
+                      isDark ? 'text-slate-200 hover:text-white bg-slate-800' : 'text-slate-700 hover:text-slate-950 bg-stone-200'
                     }`}
                   >
-                    Clear
+                    {isNepali ? 'हटाउनुहोस्' : 'Clear'}
                   </button>
                 )}
               </div>
@@ -937,21 +998,21 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               <button
                 type="button"
                 onClick={() => fetchNewsData(selectedNewsCategory, newsSearchQuery)}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Search className="h-3.5 w-3.5" />
-                <span>Search</span>
+                <span>{isNepali ? 'खोज्नुहोस्' : 'Search'}</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 border-b border-[#E4E2DC] dark:border-white/[0.08] overflow-x-auto no-scrollbar">
               {(
                 [
-                  { id: 'all', label: 'All AI News' },
-                  { id: 'Models & LLMs', label: 'Models & LLMs' },
-                  { id: 'AI Tools & Agents', label: 'AI Tools & Agents' },
-                  { id: 'Nepal AI Ecosystem', label: 'Nepal AI Ecosystem' },
-                  { id: 'Research & Open Source', label: 'Research & Open Source' },
+                  { id: 'all', labelEn: 'All AI News', labelNe: 'सबै समाचार' },
+                  { id: 'Models & LLMs', labelEn: 'Models & LLMs', labelNe: 'मोडल र LLM' },
+                  { id: 'AI Tools & Agents', labelEn: 'AI Tools & Agents', labelNe: 'एजेन्ट र टुल्स' },
+                  { id: 'Nepal AI Ecosystem', labelEn: 'Nepal AI Ecosystem', labelNe: 'नेपाल एआई' },
+                  { id: 'Research & Open Source', labelEn: 'Research & Open Source', labelNe: 'ओपन सोर्स' },
                 ] as const
               ).map((cat) => {
                 const isActive = selectedNewsCategory === cat.id;
@@ -965,17 +1026,17 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     className={`relative px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       isActive
                         ? isDark
-                          ? 'text-cyan-300'
-                          : 'text-cyan-800'
+                          ? 'text-sky-300'
+                          : 'text-sky-800'
                         : isDark
                           ? 'text-slate-400 hover:text-slate-200'
                           : 'text-slate-600 hover:text-slate-950'
                     }`}
                   >
-                    <span>{cat.label}</span>
+                    <span>{isNepali ? cat.labelNe : cat.labelEn}</span>
                     {isActive && (
                       <span
-                        className="absolute inset-x-1 bottom-0 h-[2px] bg-cyan-600 dark:bg-cyan-400"
+                        className="absolute inset-x-1 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400"
                         aria-hidden="true"
                       />
                     )}
@@ -1014,13 +1075,13 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     key={item.id}
                     className={`rounded-2xl border p-5 flex flex-col justify-between transition-colors duration-200 ${
                       isDark
-                        ? 'border-slate-800 bg-[#0c1324] text-slate-100 hover:border-cyan-500/60'
-                        : 'border-slate-200 bg-white text-slate-800 shadow-xs hover:border-cyan-600'
+                        ? 'border-white/[0.1] bg-[#0E1420] text-slate-100 hover:border-white/25'
+                        : 'border-[#E4E2DC] bg-white text-slate-800 shadow-xs hover:border-stone-400'
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-cyan-700 dark:text-cyan-400 truncate">
+                        <span className="font-semibold text-sky-700 dark:text-sky-400 truncate">
                           {item.category}
                           {item.scoreLabel ? ` · ${item.scoreLabel}` : ''}
                         </span>
@@ -1041,13 +1102,15 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
 
                       {item.impactForNepal && (
                         <p className={`text-xs pt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                          <span className="font-bold text-cyan-700 dark:text-cyan-300">Takeaway: </span>
+                          <span className="font-bold text-sky-700 dark:text-sky-300">
+                            {isNepali ? 'मुख्य बुँदा: ' : 'Takeaway: '}
+                          </span>
                           <span>{item.impactForNepal}</span>
                         </p>
                       )}
                     </div>
 
-                    <div className="pt-3.5 mt-3.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <div className="pt-3.5 mt-3.5 border-t border-[#E4E2DC] dark:border-white/[0.08] flex items-center justify-between text-xs">
                       <span className={`truncate max-w-[220px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                         {item.source}
                       </span>
@@ -1056,9 +1119,9 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                         href={item.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-cyan-700 dark:text-cyan-300 text-xs font-bold flex items-center gap-1 shrink-0 hover:underline"
+                        className="text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center gap-1 shrink-0 hover:underline"
                       >
-                        <span>Read Source</span>
+                        <span>{isNepali ? 'पूरा समाचार' : 'Read Source'}</span>
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
@@ -1069,11 +1132,13 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
 
           {!isLoadingNews && newsList.length === 0 && (
             <div className={`p-8 rounded-2xl border text-center ${
-              isDark ? 'border-white/10 bg-black/20' : 'border-slate-200 bg-slate-50'
+              isDark ? 'border-white/10 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
             }`}>
               <Newspaper className="h-8 w-8 text-slate-500 mx-auto mb-2" />
               <p className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                No AI news updates found matching "{newsSearchQuery}".
+                {isNepali
+                  ? `"${newsSearchQuery}" सँग मिल्ने एआई समाचार फेला परेन।`
+                  : `No AI news updates found matching "${newsSearchQuery}".`}
               </p>
               <button
                 type="button"
@@ -1083,10 +1148,10 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                   fetchNewsData('all', '');
                 }}
                 className={`mt-3 px-3 py-1.5 text-xs font-semibold hover:underline cursor-pointer ${
-                  isDark ? 'text-cyan-400' : 'text-cyan-700'
+                  isDark ? 'text-sky-400' : 'text-sky-700'
                 }`}
               >
-                Reset Search & View All News
+                {isNepali ? 'खोजी हटाएर सबै समाचार हेर्नुहोस्' : 'Reset Search & View All News'}
               </button>
             </div>
           )}
@@ -1095,20 +1160,20 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
         {/* ---------------------------------------------------- */}
         {/* PART 4: MIND-BLOWN AI IDEAS & READY PROMPTS          */}
         {/* ---------------------------------------------------- */}
-        <div className="pt-8 mt-8 border-t border-slate-500/20">
+        <div className="pt-8 mt-8 border-t border-[#E4E2DC] dark:border-white/[0.08]">
           <CollapsibleSection
             isDark={isDark}
             defaultOpen={true}
-            icon={<Lightbulb className="h-4 w-4 text-amber-500" />}
-            title={isNepali ? 'रचनात्मक एआई आइडिया र तयारी प्रम्प्ट (Mind-Blown Prompts)' : 'Mind-Blown AI Ideas & Ready-to-Run Prompts'}
-            meta={`${BLOWN_AI_IDEAS.length} blueprints`}
+            icon={<Lightbulb className="h-4 w-4 text-sky-700 dark:text-sky-400" />}
+            title={isNepali ? 'रचनात्मक एआई आइडिया र तयारी प्रम्प्ट' : 'Mind-Blown AI Ideas & Ready-to-Run Prompts'}
+            meta={isNepali ? `${BLOWN_AI_IDEAS.length} आइडिया` : `${BLOWN_AI_IDEAS.length} blueprints`}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {BLOWN_AI_IDEAS.slice(0, 6).map((idea) => (
                 <div
                   key={idea.id}
                   className={`rounded-xl border p-4 flex flex-col justify-between ${
-                    isDark ? 'border-slate-800 bg-[#070b14]' : 'border-slate-200 bg-[#FAF9F6]'
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}
                 >
                   <div>
@@ -1122,25 +1187,45 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                       {isNepali ? idea.hookNe : idea.hookEn}
                     </p>
                   </div>
-                  <div className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                  <div className="mt-3 pt-2.5 border-t border-[#E4E2DC] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
                     {onRunInHamroAI && (
                       <button
                         type="button"
                         onClick={() => onRunInHamroAI(idea.prompt)}
-                        className="inline-flex items-center gap-1 font-bold text-cyan-700 dark:text-cyan-300 hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 font-bold text-slate-950 dark:text-white hover:underline cursor-pointer whitespace-nowrap"
                       >
-                        <Bot className="h-3.5 w-3.5" />
+                        <HamroAIAvatar size="xs" />
                         <span>{isNepali ? 'HamroAI मा चलाउनुहोस्' : 'Run in HamroAI'}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => copySnippet(`idea-${idea.id}`, idea.prompt)}
-                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white cursor-pointer"
-                    >
-                      {copiedCode === `idea-${idea.id}` ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
-                      <span>{copiedCode === `idea-${idea.id}` ? 'Copied' : 'Copy Prompt'}</span>
-                    </button>
+                    <div className="flex items-center gap-2.5 ml-auto">
+                      <a
+                        href={buildStudioUrl({
+                          source: 'free_ai_ideas',
+                          title: isNepali ? idea.titleNe : idea.titleEn,
+                          prompt: idea.prompt,
+                          lang: language,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap"
+                      >
+                        <span>Studio</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => copySnippet(`idea-${idea.id}`, idea.prompt)}
+                        className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white cursor-pointer whitespace-nowrap"
+                      >
+                        {copiedCode === `idea-${idea.id}` ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                        <span>
+                          {copiedCode === `idea-${idea.id}`
+                            ? isNepali ? 'कपी भयो' : 'Copied'
+                            : isNepali ? 'प्रम्प्ट कपी' : 'Copy'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}

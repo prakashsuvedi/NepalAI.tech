@@ -188,13 +188,13 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
 
   return (
     <div className={`min-h-screen pb-20 transition-colors duration-300 ${
-      isDark ? 'bg-[#080d1a] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
+      isDark ? 'bg-[#070A12] text-slate-100' : 'bg-[#FAF9F6] text-slate-950'
     }`}>
       {/* Store Navigation Bar */}
       <nav className={`sticky top-0 z-40 border-b backdrop-blur-xl ${
-        isDark ? 'border-cyan-950/40 bg-[#080d1a]/90' : 'border-slate-200 bg-white/90'
+        isDark ? 'border-white/[0.09] bg-[#070A12]/90' : 'border-[#E4E2DC] bg-white/95'
       }`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-14">
           <div className="flex items-center gap-3">
             {onNavigateBack && (
               <button
@@ -233,7 +233,7 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
       <div className={`border-b ${
         isDark ? 'border-cyan-950/60 bg-[#0d1527]' : 'border-slate-200 bg-white'
       }`}>
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-10 xl:px-14 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="min-w-0">
             <div className={`flex flex-wrap items-center gap-2 text-xs font-mono mb-1 ${
               isDark ? 'text-cyan-300' : 'text-cyan-700'
@@ -262,7 +262,7 @@ export const TenantStorefront: React.FC<TenantStorefrontProps> = ({
       </div>
 
       {/* Main Catalog View */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
         {/* Search and Category Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div className="flex flex-wrap items-center gap-2">

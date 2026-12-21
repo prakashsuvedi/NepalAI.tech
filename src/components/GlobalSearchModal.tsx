@@ -17,7 +17,6 @@ import {
   Globe2,
   Cpu,
   FileText,
-  Bot,
   TrendingUp
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -27,6 +26,9 @@ import { CONSULTING_OFFERINGS } from '../data/consultingOfferings';
 import { FAQ_ITEMS } from '../data/faqData';
 import { TRANSLATIONS } from '../data/translations';
 import { fetchLiveNepalTrendsWithOpenFallback } from '../utils/openTrendsApi';
+import { TOOL_SEO_REGISTRY } from '../utils/toolSeo';
+import { ACADEMY_CHAPTERS } from '../data/aiAcademyCurriculum';
+import { HamroAIAvatar } from './HamroAIAvatar';
 
 export type SearchCategory = 'all' | 'trends' | 'tools' | 'consulting' | 'sections' | 'faqs';
 
@@ -67,7 +69,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onClose,
   theme = 'dark',
   language = 'en',
-  onSelectPage: _onSelectPage,
+  onSelectPage,
   onNavigateSection,
   onOpenTrendsRoute,
   onOpenConsultation,
@@ -333,6 +335,38 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     ];
     items.push(...sections);
 
+    // 1B. AI Learning Academy Chapters
+    ACADEMY_CHAPTERS.forEach((ch, idx) => {
+      items.push({
+        id: `academy-mod-${ch.id}`,
+        category: 'section',
+        titleEn: `Academy ${ch.number}: ${ch.titleEn}`,
+        titleNe: `एकेडेमी पाठ ${ch.number}: ${ch.titleNe}`,
+        descriptionEn: ch.subtitleEn,
+        descriptionNe: ch.subtitleNe,
+        badge: idx < 2 ? 'Free Preview' : 'Academy',
+        keywords: [ch.titleEn.toLowerCase(), ch.titleNe.toLowerCase(), 'academy', 'lesson', 'module', `lesson ${ch.number}`],
+        actionType: 'navigate',
+        targetId: `academy:${ch.id}`,
+      });
+    });
+
+    // 1C. All 14 Daily Nepal Utilities
+    TOOL_SEO_REGISTRY.forEach((toolSeo) => {
+      items.push({
+        id: `daily-util-${toolSeo.tab}`,
+        category: 'section',
+        titleEn: toolSeo.name,
+        titleNe: toolSeo.name,
+        descriptionEn: toolSeo.description,
+        descriptionNe: toolSeo.ogDescription,
+        badge: 'Daily Tool',
+        keywords: toolSeo.keywords.split(',').map((k) => k.trim().toLowerCase()),
+        actionType: 'navigate',
+        targetId: `daily:${toolSeo.tab}`,
+      });
+    });
+
     // 2. AI Tools from Directory
     NEPAL_AI_TOOLS.forEach((tool) => {
       items.push({
@@ -512,6 +546,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       if (item.targetId) {
         if (onNavigateSection) {
           onNavigateSection(item.targetId);
+        } else if (onSelectPage) {
+          const fallbackMap: Record<string, string> = {
+            hero: 'home',
+            about: 'home',
+            'studio-bento': 'command-center',
+            consulting: 'consulting',
+            'tools-directory': 'directory',
+            'free-ai-tools': 'free',
+            automation: 'free',
+            'daily-tools': 'daily',
+            'case-studies': 'consulting',
+            faq: 'compliance',
+            contact: 'compliance',
+          };
+          onSelectPage(fallbackMap[item.targetId] || 'home');
         } else {
           const el = document.getElementById(item.targetId);
           if (el) {
@@ -726,16 +775,30 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 onClose();
                 onOpenHamroAI();
               }}
-              className={`px-2.5 py-1 rounded-lg border transition-colors font-semibold flex items-center gap-1 shrink-0 cursor-pointer shadow-xs ${
+              className={`px-2.5 py-1 rounded-lg border transition-colors font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs ${
                 isDark
                   ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/30'
                   : 'bg-cyan-600 border-cyan-700 text-white hover:bg-cyan-700'
               }`}
             >
-              <Bot className="h-3.5 w-3.5" />
+              <HamroAIAvatar size="xs" />
               <span>{isNepali ? 'हाम्रो एआई च्याट' : 'Hamro AI Chat'}</span>
             </button>
           )}
+
+          <a
+            href="https://studio.nepalai.tech"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`px-2.5 py-1 rounded-lg border transition-colors font-mono font-semibold flex items-center gap-1 shrink-0 ${
+              isDark
+                ? 'bg-white/[0.05] border-white/15 text-sky-300 hover:text-white hover:bg-white/[0.1]'
+                : 'bg-white border-slate-300 text-sky-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
+            }`}
+          >
+            <span>studio.nepalai.tech</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
 
           <a
             href={`https://www.perplexity.ai/search?q=${encodeURIComponent(query ? query + ' in Nepal context' : 'Nepal AI sovereign tools NRB compliance')}`}

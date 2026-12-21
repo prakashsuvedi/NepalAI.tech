@@ -36,14 +36,14 @@ export const Footer: React.FC<FooterProps> = ({
   return (
     <footer
       className={`border-t text-xs transition-colors duration-300 ${
-        isDark ? 'border-white/10 bg-[#080A0F] text-slate-300' : 'border-stone-200 bg-[#FAF9F6] text-slate-700'
+        isDark ? 'border-white/[0.09] bg-[#070A12] text-slate-300' : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-700'
       }`}
       role="contentinfo"
       aria-label="Site footer"
     >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1600px] px-4 pt-12 pb-24 sm:pb-16 sm:px-6 lg:px-10">
         
-        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b ${isDark ? 'border-white/10' : 'border-stone-200'}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b ${isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'}`}>
           
           {/* Brand & Provenance */}
           <div className="md:col-span-5 space-y-3.5">
@@ -55,9 +55,9 @@ export const Footer: React.FC<FooterProps> = ({
               {t.footer.tagline}
             </p>
 
-            {/* Authoritative Single Provenance Card */}
+            {/* Authoritative Single Provenance Block */}
             <div className={`p-4 rounded-xl border text-xs max-w-md ${
-              isDark ? 'bg-[#0F131C] border-white/10 text-slate-200' : 'bg-white border-stone-200 text-slate-800'
+              isDark ? 'bg-[#0E1420] border-white/[0.09] text-slate-200' : 'bg-white border-[#E4E2DC] text-slate-800'
             }`}>
               <div className="font-semibold text-sky-700 dark:text-sky-400 flex items-center gap-1.5 mb-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -73,9 +73,9 @@ export const Footer: React.FC<FooterProps> = ({
                       rel="noopener noreferrer"
                       className="font-semibold underline decoration-stone-300 dark:decoration-white/20 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
                     >
-                      स्क्यामस्पाइक सोलुसन्स प्रा. लि. (Scamspike Solutions Pvt. Ltd.)
+                      स्क्यामस्पाइक सोलुसन्स प्रा. लि.
                     </a>
-                    {' '}• संस्थापक:{' '}
+                    {' '}· संस्थापक:{' '}
                     <a
                       href="https://prakashsuvedi.com.np"
                       target="_blank"
@@ -87,7 +87,7 @@ export const Footer: React.FC<FooterProps> = ({
                   </>
                 ) : (
                   <>
-                    Platform designed and created by{' '}
+                    Platform designed and engineered by{' '}
                     <a
                       href="https://scamspike.com"
                       target="_blank"
@@ -96,7 +96,7 @@ export const Footer: React.FC<FooterProps> = ({
                     >
                       Scamspike Solutions Pvt. Ltd.
                     </a>
-                    {' '}(Founder:{' '}
+                    {' '}· Founder:{' '}
                     <a
                       href="https://prakashsuvedi.com.np"
                       target="_blank"
@@ -105,7 +105,7 @@ export const Footer: React.FC<FooterProps> = ({
                     >
                       Prakash Suvedi
                     </a>
-                    ).
+                    .
                   </>
                 )}
               </p>
@@ -129,7 +129,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'home')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  {isNepali ? 'गृहपृष्ठ (Home)' : 'Home Overview'}
+                  {isNepali ? 'गृहपृष्ठ' : 'Home Overview'}
                 </button>
               </li>
               <li>
@@ -138,34 +138,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'learn')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left font-medium"
                 >
-                  {isNepali ? 'एआई सिकाइ एकेडेमी (Academy)' : 'AI Learning Academy'}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={(e) => handlePageClick(e, 'command-center')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
-                >
-                  {isNepali ? 'कमान्ड सेन्टर (Command Center)' : 'Command Center'}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={(e) => handlePageClick(e, 'trends')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
-                >
-                  {isNepali ? 'नेपाल एआई + ट्रेन्ड्स (Trends)' : 'Nepal AI + Trends'}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={(e) => handlePageClick(e, 'directory')}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
-                >
-                  {isNepali ? 'टुल्स डाइरेक्टरी (Tools Directory)' : 'AI Tools Directory'}
+                  {isNepali ? 'एआई सिकाइ एकेडेमी' : 'AI Learning Academy'}
                 </button>
               </li>
               <li>
@@ -174,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'daily')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  {isNepali ? 'दैनिक एआई (Daily Tools)' : 'Daily Essential Tools'}
+                  {isNepali ? 'दैनिक एआई सहयात्री र टुल्स' : 'Daily AI Suite & Tools'}
                 </button>
               </li>
               <li>
@@ -183,7 +156,34 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'free')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  {isNepali ? 'निःशुल्क एआई र समाचार (Free AI)' : 'Free APIs & Intelligence'}
+                  {isNepali ? 'निःशुल्क एआई हब र समाचार' : 'Free AI Hub & News'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={(e) => handlePageClick(e, 'command-center')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
+                >
+                  {isNepali ? 'कमान्ड सेन्टर' : 'Command Center'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={(e) => handlePageClick(e, 'trends')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
+                >
+                  {isNepali ? 'नेपाल ट्रेन्ड्स हब' : 'Nepal Trends Hub'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={(e) => handlePageClick(e, 'directory')}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
+                >
+                  {isNepali ? 'एआई टुल्स डाइरेक्टरी' : 'AI Tools Directory'}
                 </button>
               </li>
               <li>
@@ -192,7 +192,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'consulting')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  {isNepali ? 'परामर्श सेवा (Consulting)' : 'Enterprise Consulting'}
+                  {isNepali ? 'संस्थागत परामर्श सेवा' : 'Enterprise Consulting'}
                 </button>
               </li>
               <li>
@@ -201,7 +201,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => handlePageClick(e, 'compliance')}
                   className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  {isNepali ? 'नियम तथा मद्दत (Compliance & FAQ)' : 'Compliance & FAQ'}
+                  {isNepali ? 'नियम, गोपनीयता र मद्दत' : 'Compliance & FAQ'}
                 </button>
               </li>
             </ul>
@@ -288,31 +288,20 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Clean Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 pr-2 sm:pr-44 text-xs text-slate-600 dark:text-slate-400">
           <div>
-            © {new Date().getFullYear()} nepalai.tech. {isNepali ? 'सर्वाधिकार सुरक्षित।' : 'All rights reserved.'}{' '}
-            Scamspike Solutions Pvt. Ltd. (Prakash Suvedi).
+            © {new Date().getFullYear()} nepalai.tech · Scamspike Solutions Pvt. Ltd. (Prakash Suvedi).
           </div>
 
           <div className="flex items-center gap-4">
-            <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" className="hover:underline">
-              Sitemap
-            </a>
-            <span>•</span>
-            <a href="/robots.txt" target="_blank" rel="noopener noreferrer" className="hover:underline">
-              Robots.txt
-            </a>
             {onOpenAdminPanel && (
-              <>
-                <span>•</span>
-                <button
-                  type="button"
-                  onClick={onOpenAdminPanel}
-                  className="text-sky-700 dark:text-sky-400 hover:underline cursor-pointer"
-                >
-                  Admin
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onOpenAdminPanel}
+                className="text-sky-700 dark:text-sky-400 hover:underline cursor-pointer font-semibold whitespace-nowrap shrink-0"
+              >
+                Admin Studio
+              </button>
             )}
           </div>
         </div>

@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Sparkles,
   ArrowUpRight,
   Menu,
   X,
@@ -8,8 +7,6 @@ import {
   Moon,
   Search,
   Layers,
-  Grid,
-  Wrench,
   Briefcase,
   ShieldCheck,
   LayoutDashboard,
@@ -20,12 +17,25 @@ import {
   Check,
   ShoppingBag,
   TrendingUp,
-  Bot,
   GraduationCap,
+  Calculator,
+  ScanText,
+  Scale,
+  Compass,
+  Coins,
+  Cpu,
+  HeartPulse,
+  Mic,
+  FileEdit,
+  ArrowRightLeft,
+  FileCheck2,
+  Zap,
+  Scan,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ThemeMode, Language, AppPage } from '../types';
 import { NepalAILogo } from './NepalAILogo';
+import { HamroAIAvatar } from './HamroAIAvatar';
 import { TRANSLATIONS } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
 import { PWAInstallButton } from './pwa/PWAInstallButton';
@@ -35,6 +45,7 @@ export interface NavbarProps {
   language: Language;
   currentPage: AppPage;
   onSelectPage: (page: AppPage) => void;
+  onOpenDailyTab?: (tab: string) => void;
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
   onSelectLanguage: (lang: Language) => void;
@@ -54,6 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   language,
   currentPage,
   onSelectPage,
+  onOpenDailyTab,
   onToggleTheme,
   onSelectLanguage,
   onOpenConsultation,
@@ -64,9 +76,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedStackCount,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [hamroMenuOpen, setHamroMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const hamroRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -76,18 +92,47 @@ export const Navbar: React.FC<NavbarProps> = ({
   const t = TRANSLATIONS[language] || TRANSLATIONS.ne;
   const isNe = language === 'ne';
 
-  const primaryPages: { id: AppPage; labelEn: string; labelNe: string; icon: React.ElementType }[] = [
-    { id: 'learn', labelEn: 'Academy', labelNe: 'एकेडेमी', icon: GraduationCap },
-    { id: 'free', labelEn: 'AI Hub', labelNe: 'एआई हब', icon: Sparkles },
-    { id: 'daily', labelEn: 'Tools', labelNe: 'टुल्स', icon: Wrench },
-    { id: 'directory', labelEn: 'Directory', labelNe: 'डाइरेक्टरी', icon: Grid },
-    { id: 'consulting', labelEn: 'Consulting', labelNe: 'परामर्श', icon: Briefcase },
+  const dailyToolGroups = [
+    {
+      headingEn: 'Devanagari AI Suites',
+      headingNe: 'देवनागरी एआई सेवाहरू',
+      items: [
+        { tab: 'khata', labelEn: 'Khata & Bill OCR', labelNe: 'खाता र बिल स्क्यानर', icon: ScanText },
+        { tab: 'contract', labelEn: 'Tamasuk & Risk Check', labelNe: 'तमसुक र सम्झौता जाँच', icon: Scale },
+        { tab: 'health', labelEn: 'Lab & Rx Translator', labelNe: 'ल्याब र औषधि गाइड', icon: HeartPulse },
+        { tab: 'voice', labelEn: 'Nepali Voice & Script', labelNe: 'नेपाली आवाज र बोली', icon: Mic },
+        { tab: 'ocr', labelEn: 'Nagarikta & Lalpurja OCR', labelNe: 'नागरिकता र लालपुर्जा OCR', icon: Scan },
+      ],
+    },
+    {
+      headingEn: 'Nepal Finance & Tax',
+      headingNe: 'नेपाली कर, सेयर र बजार',
+      items: [
+        { tab: 'tax', labelEn: 'IRD Income Tax & Salary', labelNe: 'आयकर र तलब टीडीएस', icon: Calculator },
+        { tab: 'it_export', labelEn: 'IT Export 5% Sec 95Ka', labelNe: 'दफा ९५(क) निर्यात कर', icon: FileCheck2 },
+        { tab: 'nepse', labelEn: 'NEPSE Commission & CGT', labelNe: 'नेप्से कमिसन र लाभकर', icon: TrendingUp },
+        { tab: 'bullion', labelEn: 'Gold & Silver Tola Audit', labelNe: 'सुनचाँदी तोला र ज्याला', icon: Coins },
+        { tab: 'fx', labelEn: 'NRB Forex & $500 Card', labelNe: 'राष्ट्र बैंक मुद्रा र डलर कार्ड', icon: ArrowRightLeft },
+      ],
+    },
+    {
+      headingEn: 'Gov, Mobility & Land',
+      headingNe: 'सरकारी, सवारी र जग्गा',
+      items: [
+        { tab: 'sarkari', labelEn: 'Sarkari Counter Guide', labelNe: 'सरकारी काम गाइड', icon: Building2 },
+        { tab: 'ev', labelEn: 'EV Tax & NEA Charging', labelNe: 'ईभी कर र चार्जिङ हिसाब', icon: Zap },
+        { tab: 'letter', labelEn: 'Roman Letter & Preeti PDF', labelNe: 'वडा निवेदन र प्रीति PDF', icon: FileEdit },
+        { tab: 'market', labelEn: 'Kalimati & Ropani/Bigha', labelNe: 'कालिमाटी दर र जग्गा नाप', icon: Compass },
+      ],
+    },
   ];
 
   const secondaryPages: { id: AppPage; labelEn: string; labelNe: string; icon: React.ElementType }[] = [
-    { id: 'command-center', labelEn: 'Command Center', labelNe: 'कमान्ड सेन्टर', icon: LayoutDashboard },
-    { id: 'trends', labelEn: 'Nepal Trends Hub', labelNe: 'नेपाल ट्रेन्ड्स', icon: TrendingUp },
-    { id: 'commerce', labelEn: 'NepalAI Commerce', labelNe: 'नेपालएआई कमर्स', icon: ShoppingBag },
+    { id: 'trends', labelEn: 'Nepal Trends Hub', labelNe: 'नेपाल खोज प्रवृत्ति', icon: TrendingUp },
+    { id: 'directory', labelEn: '40+ AI Tools Directory', labelNe: '४०+ एआई डाइरेक्टरी', icon: Cpu },
+    { id: 'command-center', labelEn: 'Command Center', labelNe: 'मेरो कार्यस्थल', icon: LayoutDashboard },
+    { id: 'commerce', labelEn: 'NepalAI Commerce', labelNe: 'अनलाइन कमर्स पोर्टल', icon: ShoppingBag },
+    { id: 'consulting', labelEn: 'Enterprise Advisory', labelNe: 'संस्थागत परामर्श', icon: Briefcase },
     { id: 'compliance', labelEn: 'Compliance & FAQ', labelNe: 'नियम तथा मद्दत', icon: ShieldCheck },
   ];
 
@@ -95,6 +140,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsMenuOpen(false);
+      }
+      if (hamroRef.current && !hamroRef.current.contains(e.target as Node)) {
+        setHamroMenuOpen(false);
+      }
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
         setMoreOpen(false);
       }
@@ -111,109 +162,297 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handlePageSelect = (page: AppPage) => {
     onSelectPage(page);
     setMobileOpen(false);
+    setToolsMenuOpen(false);
+    setHamroMenuOpen(false);
     setMoreOpen(false);
     setUserMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleToolJump = (tab: string) => {
+    setToolsMenuOpen(false);
+    setMobileOpen(false);
+    if (onOpenDailyTab) {
+      onOpenDailyTab(tab);
+    } else {
+      onSelectPage('daily');
+    }
+  };
+
+  const navLinkClass = (active: boolean) =>
+    `relative h-16 px-1 text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+      active
+        ? isDark
+          ? 'text-white font-semibold'
+          : 'text-slate-950 font-semibold'
+        : isDark
+          ? 'text-slate-400 hover:text-white'
+          : 'text-slate-600 hover:text-slate-950'
+    }`;
+
   return (
     <header
-      className={`sticky top-0 z-50 w-full border-b transition-colors duration-200 backdrop-blur-xl ${
+      className={`sticky top-0 z-50 w-full h-16 border-b transition-colors duration-200 backdrop-blur-xl ${
         isDark
-          ? 'border-white/[0.08] bg-[#080A0F]/88 text-slate-100'
-          : 'border-stone-200/80 bg-[#FAF9F6]/88 text-slate-950'
+          ? 'border-white/[0.08] bg-[#070A12]/90 text-slate-100'
+          : 'border-[#E4E2DC] bg-[#FAF9F6]/92 text-slate-950'
       }`}
       role="banner"
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 lg:gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Clean Single-Line Brand Mark */}
+      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 lg:gap-6 px-4 sm:px-6 lg:px-10 xl:px-12">
+        {/* Zone 1: Clean Single-Line Brand Lockup */}
         <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={() => handlePageSelect('home')}
-            className="flex items-center rounded-lg cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 whitespace-nowrap shrink-0"
+            className="flex items-center rounded-lg cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-600 whitespace-nowrap shrink-0"
             aria-label="NepalAI Home"
           >
             <NepalAILogo theme={theme} size="md" showDevanagariTag={false} />
           </button>
         </div>
 
-        {/* Zone 2: Clean Editorial Text Links (Zero Pill Noise) */}
+        {/* Zone 2: Complete Single-Line Navigation Bar */}
         <nav
-          className="hidden lg:flex items-center gap-6 xl:gap-7 shrink min-w-0"
+          className="hidden lg:flex items-center gap-5 xl:gap-7 shrink min-w-0"
           role="navigation"
-          aria-label="Main page navigation"
+          aria-label="Primary site navigation"
         >
-          {primaryPages.map((page) => {
-            const isActive = currentPage === page.id;
-            const label = isNe ? page.labelNe : page.labelEn;
-            return (
-              <button
-                key={page.id}
-                type="button"
-                onClick={() => handlePageSelect(page.id)}
-                className={`relative py-2 text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center ${
-                  isActive
-                    ? isDark
-                      ? 'text-white font-semibold'
-                      : 'text-slate-950 font-semibold'
-                    : isDark
-                      ? 'text-slate-400 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-950'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <span>{label}</span>
-                {isActive && (
-                  <span
-                    className="absolute inset-x-0 -bottom-[15px] h-[2px] bg-slate-950 dark:bg-white"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => handlePageSelect('home')}
+            className={navLinkClass(currentPage === 'home')}
+            aria-current={currentPage === 'home' ? 'page' : undefined}
+          >
+            <span>{isNe ? 'गृहपृष्ठ' : 'Home'}</span>
+            {currentPage === 'home' && (
+              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
+            )}
+          </button>
 
-          {/* Subtle "More" Popover */}
+          <button
+            type="button"
+            onClick={() => handlePageSelect('learn')}
+            className={navLinkClass(currentPage === 'learn')}
+            aria-current={currentPage === 'learn' ? 'page' : undefined}
+          >
+            <span>{isNe ? 'एआई एकेडेमी' : 'Academy'}</span>
+            {currentPage === 'learn' && (
+              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
+            )}
+          </button>
+
+          {/* Daily Services Mega Submenu (All 14 Utilities) */}
+          <div className="relative" ref={toolsRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setToolsMenuOpen((v) => !v);
+                setHamroMenuOpen(false);
+                setMoreOpen(false);
+              }}
+              className={navLinkClass(currentPage === 'daily')}
+              aria-expanded={toolsMenuOpen}
+            >
+              <span>{isNe ? 'दैनिक सेवा' : 'Daily Suite'}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${toolsMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+              {currentPage === 'daily' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
+              )}
+            </button>
+
+            <AnimatePresence>
+              {toolsMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.14 }}
+                  className={`absolute left-0 mt-1 w-[680px] rounded-2xl border p-4 shadow-2xl z-50 ${
+                    isDark
+                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
+                      : 'bg-white border-[#E4E2DC] text-slate-900 shadow-slate-900/10'
+                  }`}
+                >
+                  <div className="grid grid-cols-3 gap-4">
+                    {dailyToolGroups.map((group) => (
+                      <div key={group.headingEn} className="space-y-1.5">
+                        <div className="px-2 text-[11px] font-semibold text-sky-700 dark:text-sky-400">
+                          {isNe ? group.headingNe : group.headingEn}
+                        </div>
+                        <div className="space-y-1">
+                          {group.items.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                              <button
+                                key={item.tab}
+                                type="button"
+                                onClick={() => handleToolJump(item.tab)}
+                                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                                  isDark
+                                    ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                                    : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                                }`}
+                              >
+                                <Icon className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-[#E4E2DC] dark:border-white/10 flex items-center justify-between px-2">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isNe ? 'कुल १४ दैनिक नेपाली सेवा र क्याल्कुलेटर' : 'All 14 verified Nepal daily tools'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handlePageSelect('daily')}
+                      className="text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline cursor-pointer"
+                    >
+                      {isNe ? 'सबै १४ उपकरण खोल्नुहोस् →' : 'Open All 14 Tools →'}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handlePageSelect('free')}
+            className={navLinkClass(currentPage === 'free')}
+            aria-current={currentPage === 'free' ? 'page' : undefined}
+          >
+            <span>{isNe ? 'एआई हब' : 'Free AI Hub'}</span>
+            {currentPage === 'free' && (
+              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
+            )}
+          </button>
+
+          {/* HamroAI + studio.nepalai.tech Menu with Nepali Gunyo Choli Avatar */}
+          <div className="relative" ref={hamroRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setHamroMenuOpen((v) => !v);
+                setToolsMenuOpen(false);
+                setMoreOpen(false);
+              }}
+              className={navLinkClass(false)}
+              aria-expanded={hamroMenuOpen}
+            >
+              <HamroAIAvatar size="xs" />
+              <span>{isNe ? 'हाम्रो AI' : 'HamroAI'}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${hamroMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <AnimatePresence>
+              {hamroMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.14 }}
+                  className={`absolute left-0 mt-1 w-72 rounded-2xl border p-2.5 shadow-2xl z-50 space-y-1.5 ${
+                    isDark
+                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
+                      : 'bg-white border-[#E4E2DC] text-slate-800 shadow-slate-900/10'
+                  }`}
+                >
+                  {onOpenHamroAI && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHamroMenuOpen(false);
+                        onOpenHamroAI();
+                      }}
+                      className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                        isDark
+                          ? 'hover:bg-white/[0.06] text-white'
+                          : 'hover:bg-[#FAF9F6] text-slate-950'
+                      }`}
+                    >
+                      <HamroAIAvatar size="sm" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate">
+                          {isNe ? 'हाम्रो AI च्याट खोल्नुहोस्' : 'Open HamroAI Assistant'}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {isNe ? 'नेपाली र रोमन सहायक · अडियो सहित' : 'Bilingual Nepal AI Chat & Voice'}
+                        </div>
+                      </div>
+                    </button>
+                  )}
+
+                  <a
+                    href="https://studio.nepalai.tech"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setHamroMenuOpen(false)}
+                    className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-colors ${
+                      isDark
+                        ? 'border-sky-400/25 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200'
+                        : 'border-sky-200 bg-sky-50/70 hover:bg-sky-100/70 text-sky-900'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">
+                        {isNe ? 'नेपालएआई स्टुडियो' : 'NepalAI Studio'}
+                      </div>
+                      <div className="text-[11px] font-mono text-sky-700 dark:text-sky-300 truncate">
+                        studio.nepalai.tech
+                      </div>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+                  </a>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Explore / Secondary Portals Popover */}
           <div className="relative" ref={moreRef}>
             <button
               type="button"
-              onClick={() => setMoreOpen(!moreOpen)}
-              className={`relative py-2 text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                isSecondaryActive
-                  ? isDark
-                    ? 'text-white font-semibold'
-                    : 'text-slate-950 font-semibold'
-                  : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-950'
-              }`}
+              onClick={() => {
+                setMoreOpen((v) => !v);
+                setToolsMenuOpen(false);
+                setHamroMenuOpen(false);
+              }}
+              className={navLinkClass(isSecondaryActive)}
               aria-expanded={moreOpen}
-              aria-label={isNe ? 'थप मेनु' : 'More navigation options'}
+              aria-label={isNe ? 'थप सेवाहरू' : 'More workspaces'}
             >
-              <span>{isNe ? 'थप' : 'More'}</span>
+              <span>{isNe ? 'अन्वेषण' : 'Explore'}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-150 ${moreOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
               />
               {isSecondaryActive && (
-                <span
-                  className="absolute inset-x-0 -bottom-[15px] h-[2px] bg-slate-950 dark:bg-white"
-                  aria-hidden="true"
-                />
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
               )}
             </button>
 
             <AnimatePresence>
               {moreOpen && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.14 }}
-                  className={`absolute left-0 mt-3 w-60 rounded-xl border p-1.5 shadow-xl backdrop-blur-xl z-50 ${
+                  className={`absolute left-0 mt-1 w-68 rounded-2xl border p-2 shadow-2xl z-50 ${
                     isDark
-                      ? 'bg-[#0F131C]/98 border-white/10 text-slate-200 shadow-black/50'
-                      : 'bg-white/98 border-stone-200 text-slate-800 shadow-stone-900/10'
+                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
+                      : 'bg-white border-[#E4E2DC] text-slate-800 shadow-slate-900/10'
                   }`}
                 >
                   {secondaryPages.map((page) => {
@@ -228,19 +467,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                           isActive
                             ? isDark
                               ? 'bg-white/10 text-white font-semibold'
-                              : 'bg-stone-100 text-slate-950 font-semibold'
+                              : 'bg-[#F3F2EE] text-slate-950 font-semibold'
                             : isDark
-                              ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                              : 'text-slate-700 hover:bg-stone-100/70 hover:text-slate-950'
+                              ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                              : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
                         }`}
                       >
-                        <Icon className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                        <Icon className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
                         <span>{isNe ? page.labelNe : page.labelEn}</span>
                       </button>
                     );
                   })}
 
-                  <div className="my-1.5 border-t border-stone-200 dark:border-white/10" />
+                  <div className="my-1.5 border-t border-[#E4E2DC] dark:border-white/10" />
 
                   {onOpenSearch && (
                     <button
@@ -251,13 +490,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                         isDark
-                          ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                          : 'text-slate-700 hover:bg-stone-100/70 hover:text-slate-950'
+                          ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                          : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <Search className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                        <span>{isNe ? 'खोज्नुहोस्' : 'Search Platform'}</span>
+                        <Search className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{isNe ? 'खोज्नुहोस्' : 'Quick Search'}</span>
                       </span>
                       <kbd className="text-[10px] font-mono text-slate-400">⌘K</kbd>
                     </button>
@@ -272,16 +511,31 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                         isDark
-                          ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                          : 'text-slate-700 hover:bg-stone-100/70 hover:text-slate-950'
+                          ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                          : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <Bot className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                        <span>{isNe ? 'हाम्रो एआई च्याट' : 'HamroAI Chat'}</span>
+                        <HamroAIAvatar size="xs" />
+                        <span>{isNe ? 'हाम्रो एआई सहायक' : 'HamroAI Assistant'}</span>
                       </span>
                     </button>
                   )}
+
+                  <a
+                    href="https://studio.nepalai.tech"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMoreOpen(false)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                      isDark
+                        ? 'text-sky-300 hover:bg-white/[0.06]'
+                        : 'text-sky-800 hover:bg-[#FAF9F6]'
+                    }`}
+                  >
+                    <span>{isNe ? 'नेपालएआई स्टुडियो' : 'studio.nepalai.tech'}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
 
                   <button
                     type="button"
@@ -291,12 +545,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                       isDark
-                        ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                        : 'text-slate-700 hover:bg-stone-100/70 hover:text-slate-950'
+                        ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                        : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      <Layers className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                      <Layers className="h-3.5 w-3.5 text-slate-400" />
                       <span>{t.nav.stackCalculator}</span>
                     </span>
                     {selectedStackCount > 0 && (
@@ -305,23 +559,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </span>
                     )}
                   </button>
-
-                  <a
-                    href="https://studio.nepalai.tech"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                      isDark
-                        ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                        : 'text-slate-700 hover:bg-stone-100/70 hover:text-slate-950'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                      <span>{isNe ? 'नेपालएआई स्टुडियो' : 'NepalAI Studio'}</span>
-                    </span>
-                    <ArrowUpRight className="h-3 w-3 text-slate-400" />
-                  </a>
 
                   <div className="px-2 pt-2">
                     <PWAInstallButton language={language} className="w-full justify-center" />
@@ -332,12 +569,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </nav>
 
-        {/* Zone 3: Calm Utility Controls + Single Matte Primary Action */}
+        {/* Zone 3: Calm Controls & Primary CTA */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          {/* Minimal Language Switch (नेपाली / EN) */}
+          {/* Segmented Language Switch */}
           <div
             className={`flex items-center rounded-lg border p-0.5 text-xs shrink-0 ${
-              isDark ? 'border-white/12 bg-white/[0.04]' : 'border-stone-200 bg-white'
+              isDark ? 'border-white/10 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
             }`}
             role="group"
             aria-label="Language selection"
@@ -347,9 +584,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectLanguage('ne')}
               className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 language === 'ne'
-                  ? isDark
-                    ? 'bg-white text-slate-950'
-                    : 'bg-slate-950 text-white'
+                  ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
                   : isDark
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600 hover:text-slate-950'
@@ -363,9 +598,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectLanguage('en')}
               className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 language === 'en'
-                  ? isDark
-                    ? 'bg-white text-slate-950'
-                    : 'bg-slate-950 text-white'
+                  ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
                   : isDark
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600 hover:text-slate-950'
@@ -376,26 +609,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Quiet Theme Toggle */}
+          {/* Theme Switcher */}
           <button
             type="button"
             onClick={onToggleTheme}
             className={`h-8 w-8 rounded-lg border transition-colors cursor-pointer flex items-center justify-center shrink-0 ${
               isDark
-                ? 'border-white/12 bg-white/[0.04] text-slate-300 hover:text-white hover:border-white/25'
-                : 'border-stone-200 bg-white text-slate-600 hover:text-slate-950 hover:border-stone-300'
+                ? 'border-white/10 bg-[#0E1420] text-slate-300 hover:text-white hover:border-white/25'
+                : 'border-[#E4E2DC] bg-white text-slate-600 hover:text-slate-950 hover:border-stone-400'
             }`}
             title={isNe ? 'थिम परिवर्तन' : `Switch to ${isDark ? 'Light' : 'Dark'} Mode`}
             aria-label={t.nav.toggleTheme}
           >
-            {isDark ? (
-              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
+            {isDark ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
 
-          {/* Subtle User Account / Sign In */}
+          {/* User Account Menu */}
           {user ? (
             <div className="relative" ref={userMenuRef}>
               <button
@@ -403,83 +632,78 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className={`flex items-center gap-2 px-2.5 h-8 rounded-lg border text-xs font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   isDark
-                    ? 'border-white/12 bg-white/[0.04] hover:border-white/25 text-slate-200'
-                    : 'border-stone-200 bg-white hover:border-stone-300 text-slate-800'
+                    ? 'border-white/10 bg-[#0E1420] hover:border-white/25 text-slate-200'
+                    : 'border-[#E4E2DC] bg-white hover:border-stone-400 text-slate-800'
                 }`}
                 aria-expanded={userMenuOpen}
-                aria-label="User account and business menu"
+                aria-label="Account menu"
               >
-                <span className="w-5 h-5 rounded-md bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-bold text-[10px] flex items-center justify-center shrink-0">
+                <span className="w-5 h-5 rounded-md bg-sky-700 dark:bg-sky-400 text-white dark:text-slate-950 font-bold text-[10px] flex items-center justify-center shrink-0">
                   {(profile?.fullName || user.email || 'N')[0].toUpperCase()}
                 </span>
-                <span className="font-semibold max-w-[96px] truncate">
+                <span className="font-semibold max-w-[88px] truncate">
                   {currentBusiness?.name || profile?.fullName || (isNe ? 'खाता' : 'Account')}
                 </span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-150 ${userMenuOpen ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${userMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
               <AnimatePresence>
                 {userMenuOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
                     transition={{ duration: 0.14 }}
-                    className={`absolute right-0 mt-3 w-64 rounded-xl border p-2 shadow-xl backdrop-blur-xl z-50 ${
+                    className={`absolute right-0 mt-2 w-64 rounded-2xl border p-2 shadow-2xl z-50 ${
                       isDark
-                        ? 'bg-[#0F131C]/98 border-white/10 text-slate-200 shadow-black/50'
-                        : 'bg-white/98 border-stone-200 text-slate-800 shadow-stone-900/10'
+                        ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
+                        : 'bg-white border-[#E4E2DC] text-slate-800 shadow-slate-900/10'
                     }`}
                   >
-                    <div className="p-2.5 pb-3 border-b border-stone-200 dark:border-white/10">
+                    <div className="p-2.5 pb-3 border-b border-[#E4E2DC] dark:border-white/10">
                       <div className="text-xs font-bold text-slate-950 dark:text-white truncate">
-                        {profile?.fullName || (isNe ? 'नेपालएआई प्रयोगकर्ता' : 'NepalAI User')}
+                        {profile?.fullName || (isNe ? 'नेपालएआई सदस्य' : 'NepalAI Member')}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {user.email}
                       </div>
-                      <span className="inline-block mt-1 text-[10px] font-mono text-sky-700 dark:text-sky-400 font-semibold">
-                        {profile?.systemRole === 'super_admin'
-                          ? isNe ? 'सुपर एडमिन' : 'Super Admin'
-                          : isNe ? 'सदस्य खाता' : 'Member'}
-                      </span>
                     </div>
 
-                    <div className="py-2 border-b border-stone-200 dark:border-white/10">
-                      <div className="text-[10px] font-mono text-slate-400 px-2.5 mb-1">
-                        {isNe ? 'सक्रिय व्यापार:' : 'Active Workspace:'}
+                    {businesses.length > 0 && (
+                      <div className="py-2 border-b border-[#E4E2DC] dark:border-white/10">
+                        <div className="text-[10px] font-mono text-slate-400 px-2.5 mb-1">
+                          {isNe ? 'कार्यस्थल:' : 'Workspace:'}
+                        </div>
+                        {businesses.map((biz) => {
+                          const isCurrent = biz.id === currentBusiness?.id;
+                          return (
+                            <button
+                              key={biz.id}
+                              type="button"
+                              onClick={() => {
+                                setCurrentBusiness(biz);
+                                setUserMenuOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                                isCurrent
+                                  ? isDark
+                                    ? 'bg-white/10 text-white'
+                                    : 'bg-[#F3F2EE] text-slate-950 font-semibold'
+                                  : isDark
+                                    ? 'text-slate-300 hover:bg-white/[0.05]'
+                                    : 'text-slate-700 hover:bg-[#FAF9F6]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                <span className="truncate">{biz.name}</span>
+                              </span>
+                              {isCurrent && <Check className="h-3.5 w-3.5 text-sky-600 shrink-0" />}
+                            </button>
+                          );
+                        })}
                       </div>
-                      {businesses.map((biz) => {
-                        const isCurrent = biz.id === currentBusiness?.id;
-                        return (
-                          <button
-                            key={biz.id}
-                            type="button"
-                            onClick={() => {
-                              setCurrentBusiness(biz);
-                              setUserMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                              isCurrent
-                                ? isDark
-                                  ? 'bg-white/10 text-white'
-                                  : 'bg-stone-100 text-slate-950 font-semibold'
-                                : isDark
-                                  ? 'text-slate-300 hover:bg-white/[0.05]'
-                                  : 'text-slate-700 hover:bg-stone-100/70'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <Building2 className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                              <span className="truncate">{biz.name}</span>
-                            </span>
-                            {isCurrent && <Check className="h-3.5 w-3.5 text-sky-600 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    )}
 
                     <div className="pt-1.5">
                       <button
@@ -491,7 +715,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
-                        <span>{isNe ? 'लग-आउट गर्नुहोस्' : 'Sign Out'}</span>
+                        <span>{isNe ? 'लग-आउट' : 'Sign Out'}</span>
                       </button>
                     </div>
                   </motion.div>
@@ -504,30 +728,30 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onOpenAuth?.('signin')}
               className={`px-3 h-8 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isDark
-                  ? 'border-white/12 bg-white/[0.04] hover:border-white/25 text-slate-200 hover:text-white'
-                  : 'border-stone-200 bg-white hover:border-stone-300 text-slate-800 hover:text-slate-950'
+                  ? 'border-white/10 bg-[#0E1420] hover:border-white/25 text-slate-200 hover:text-white'
+                  : 'border-[#E4E2DC] bg-white hover:border-stone-400 text-slate-800 hover:text-slate-950'
               }`}
             >
               {isNe ? 'लग-इन' : 'Sign In'}
             </button>
           )}
 
-          {/* Single Primary Architectural CTA */}
+          {/* Single Primary CTA */}
           <button
             type="button"
             onClick={() => onOpenConsultation()}
-            className="flex items-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 px-3.5 h-8 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 dark:text-slate-950 px-3.5 h-8 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>{isNe ? 'परामर्श' : 'Consult'}</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Mobile & Tablet Bar Controls */}
+        {/* Mobile Controls */}
         <div className="flex lg:hidden items-center gap-2">
           <div
             className={`flex items-center rounded-lg border p-0.5 text-xs ${
-              isDark ? 'border-white/15 bg-white/[0.05]' : 'border-stone-300 bg-white'
+              isDark ? 'border-white/12 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
             }`}
             role="group"
             aria-label="Language selection"
@@ -536,28 +760,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => onSelectLanguage('ne')}
               className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                language === 'ne'
-                  ? isDark
-                    ? 'bg-white text-slate-950'
-                    : 'bg-slate-950 text-white'
-                  : isDark
-                    ? 'text-slate-300'
-                    : 'text-slate-700'
+                language === 'ne' ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              नेपाली
+              ने
             </button>
             <button
               type="button"
               onClick={() => onSelectLanguage('en')}
               className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                language === 'en'
-                  ? isDark
-                    ? 'bg-white text-slate-950'
-                    : 'bg-slate-950 text-white'
-                  : isDark
-                    ? 'text-slate-300'
-                    : 'text-slate-700'
+                language === 'en' ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               EN
@@ -568,9 +780,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={onToggleTheme}
             className={`h-9 w-9 flex items-center justify-center rounded-lg border cursor-pointer transition-colors ${
-              isDark
-                ? 'border-white/15 bg-white/[0.05] text-slate-200'
-                : 'border-stone-200 bg-white text-slate-700'
+              isDark ? 'border-white/12 bg-[#0E1420] text-slate-200' : 'border-[#E4E2DC] bg-white text-slate-700'
             }`}
             aria-label={t.nav.toggleTheme}
           >
@@ -582,14 +792,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMobileOpen(!mobileOpen)}
             className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               mobileOpen
-                ? isDark
-                  ? 'border-white/40 bg-white/10 text-white'
-                  : 'border-slate-900 bg-slate-950 text-white'
+                ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 border-transparent'
                 : isDark
-                  ? 'border-white/15 bg-white/[0.05] text-slate-200'
-                  : 'border-stone-200 bg-white text-slate-800'
+                  ? 'border-white/12 bg-[#0E1420] text-slate-200'
+                  : 'border-[#E4E2DC] bg-white text-slate-800'
             }`}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -605,11 +813,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className={`lg:hidden border-b px-4 py-4 space-y-4 max-h-[85vh] overflow-y-auto ${
-              isDark ? 'border-white/10 bg-[#080A0F] text-slate-200' : 'border-stone-200 bg-[#FAF9F6] text-slate-900'
+            className={`lg:hidden border-b px-4 py-4 space-y-4 max-h-[82vh] overflow-y-auto ${
+              isDark ? 'border-white/10 bg-[#070A12] text-slate-200' : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900'
             }`}
-            role="region"
-            aria-label="Mobile navigation menu"
           >
             {onOpenSearch && (
               <button
@@ -619,21 +825,58 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onOpenSearch();
                 }}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-medium min-h-[44px] cursor-pointer ${
-                  isDark
-                    ? 'border-white/12 bg-white/[0.04] text-slate-300'
-                    : 'border-stone-200 bg-white text-slate-700'
+                  isDark ? 'border-white/12 bg-[#0E1420] text-slate-300' : 'border-[#E4E2DC] bg-white text-slate-700'
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <Search className="h-4 w-4 text-slate-500" />
-                  <span>{isNe ? 'टुल्स तथा सामग्री खोज्नुहोस्...' : 'Search tools, docs, or pages...'}</span>
+                  <Search className="h-4 w-4 text-sky-700 dark:text-sky-400" />
+                  <span>{isNe ? 'खोज्नुहोस्...' : 'Search NepalAI...'}</span>
                 </span>
                 <kbd className="text-[10px] font-mono text-slate-400">⌘K</kbd>
               </button>
             )}
 
+            {/* HamroAI Chat & studio.nepalai.tech Mobile Bridge */}
+            <div className="grid grid-cols-2 gap-2">
+              {onOpenHamroAI && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenHamroAI();
+                  }}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px] cursor-pointer ${
+                    isDark ? 'border-white/12 bg-[#0E1420] text-white' : 'border-[#E4E2DC] bg-white text-slate-950'
+                  }`}
+                >
+                  <HamroAIAvatar size="xs" />
+                  <span className="truncate">{isNe ? 'हाम्रो AI च्याट' : 'HamroAI Chat'}</span>
+                </button>
+              )}
+              <a
+                href="https://studio.nepalai.tech"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px] ${
+                  isDark
+                    ? 'border-sky-400/25 bg-sky-500/10 text-sky-200'
+                    : 'border-sky-200 bg-sky-50 text-sky-900'
+                }`}
+              >
+                <span className="truncate font-mono">studio.nepalai.tech</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+
             <div className="space-y-1">
-              {[...primaryPages, ...secondaryPages].map((page) => {
+              {[
+                { id: 'home' as const, labelEn: 'Home', labelNe: 'गृहपृष्ठ', icon: Compass },
+                { id: 'learn' as const, labelEn: 'AI Academy', labelNe: 'एआई एकेडेमी', icon: GraduationCap },
+                { id: 'daily' as const, labelEn: 'Daily Tools (14)', labelNe: 'दैनिक सेवा (१४)', icon: Calculator },
+                { id: 'free' as const, labelEn: 'Free AI Hub', labelNe: 'निःशुल्क एआई हब', icon: ScanText },
+                ...secondaryPages,
+              ].map((page) => {
                 const isActive = currentPage === page.id;
                 const Icon = page.icon;
                 return (
@@ -643,16 +886,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handlePageSelect(page.id)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[44px] cursor-pointer ${
                       isActive
-                        ? isDark
-                          ? 'bg-white text-slate-950 font-semibold'
-                          : 'bg-slate-950 text-white font-semibold'
+                        ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950 font-semibold'
                         : isDark
                           ? 'text-slate-200 hover:bg-white/[0.05]'
-                          : 'text-slate-800 hover:bg-stone-200/50'
+                          : 'text-slate-800 hover:bg-white'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 opacity-75" aria-hidden="true" />
+                      <Icon className="h-4 w-4 opacity-80" aria-hidden="true" />
                       <span>{isNe ? page.labelNe : page.labelEn}</span>
                     </span>
                     {isActive && <Check className="h-4 w-4" />}
@@ -661,7 +902,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </div>
 
-            <div className="pt-2 border-t border-stone-200 dark:border-white/10 space-y-2">
+            {/* Direct 14 Daily Utilities Grid on Mobile */}
+            <div className="pt-2 border-t border-[#E4E2DC] dark:border-white/10 space-y-2">
+              <div className="px-1 text-[11px] font-semibold text-sky-700 dark:text-sky-400">
+                {isNe ? 'सिधै खोल्नुहोस् (१४ दैनिक सेवा):' : 'Quick Launch (14 Daily Tools):'}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {dailyToolGroups.flatMap((g) => g.items).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.tab}
+                      type="button"
+                      onClick={() => handleToolJump(item.tab)}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium text-left cursor-pointer ${
+                        isDark
+                          ? 'border-white/10 bg-[#0E1420] text-slate-300'
+                          : 'border-[#E4E2DC] bg-white text-slate-800'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-[#E4E2DC] dark:border-white/10 space-y-2">
               {user ? (
                 <div className="flex items-center justify-between px-2 py-1 text-xs">
                   <span className="font-semibold truncate">{profile?.fullName || user.email}</span>
@@ -684,7 +952,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onOpenAuth?.('signin');
                   }}
                   className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold min-h-[44px] cursor-pointer ${
-                    isDark ? 'border-white/15 bg-white/[0.05] text-white' : 'border-stone-300 bg-white text-slate-950'
+                    isDark ? 'border-white/12 bg-[#0E1420] text-white' : 'border-[#E4E2DC] bg-white text-slate-950'
                   }`}
                 >
                   <UserIcon className="h-4 w-4" />
@@ -698,7 +966,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setMobileOpen(false);
                   onOpenConsultation();
                 }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-semibold text-xs min-h-[44px] cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-950 dark:bg-sky-400 text-white dark:text-slate-950 font-semibold text-xs min-h-[44px] cursor-pointer"
               >
                 <span>{t.nav.bookConsultation}</span>
                 <ArrowUpRight className="h-4 w-4" />

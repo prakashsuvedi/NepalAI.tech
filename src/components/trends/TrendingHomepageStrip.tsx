@@ -113,32 +113,41 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
       tier: '$0 · 100% Offline',
       note: isNe ? 'निजी कागजात इन्टरनेट बिना नै प्रशोधन' : 'Run Gemma or Llama privately on your computer',
     },
+    {
+      name: 'Qwen 2.5 / Gemma 3 Edge',
+      tier: '$0 · Open Weights',
+      note: isNe ? 'अफिस र कलेज ल्याबका लागि नि:शुल्क होस्टिङ' : 'Self-hosted reasoning for teams and students',
+    },
   ];
 
   return (
     <section
-      className={`py-14 sm:py-20 border-t transition-colors ${
+      className={`py-14 sm:py-18 border-t transition-colors ${
         isDark
-          ? 'border-white/[0.08] bg-[#080A0F] text-slate-100'
-          : 'border-stone-200/90 bg-[#FAF9F6] text-slate-900'
+          ? 'border-white/[0.09] bg-[#070A12] text-slate-100'
+          : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900'
       }`}
       aria-label="Nepal Trends and Card-Free AI Models"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
         <div
           className={`rounded-2xl border overflow-hidden ${
             isDark
-              ? 'border-white/10 bg-[#0F131C]'
-              : 'border-stone-200/90 bg-white shadow-xs'
+              ? 'border-white/[0.09] bg-[#0E1420]'
+              : 'border-[#E4E2DC] bg-white shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]'
           }`}
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-stone-200 dark:divide-white/10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-[#E4E2DC] dark:divide-white/[0.09]">
             {/* Left 7 Columns: Clean Nepal Trends Feed */}
             <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-stone-200 dark:border-white/10">
+                <div
+                  className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b ${
+                    isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                  }`}
+                >
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-400">
                       <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isNe ? 'नेपाल खोज तथा प्रविधि ट्रेन्ड' : 'LIVE NEPAL SEARCH TRENDS'}</span>
                     </div>
@@ -147,13 +156,15 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                         isDark ? 'text-white' : 'text-slate-950'
                       }`}
                     >
-                      {isNe ? 'नेपालमा अहिले ट्रेन्डिङ' : 'Trending in Nepal'}
+                      {isNe ? 'नेपालमा अहिले के ट्रेन्डमा छ?' : 'Trending in Nepal'}
                     </h2>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <div
-                      className="flex items-center gap-1 border-b border-stone-200 dark:border-white/10 overflow-x-auto max-w-full"
+                      className={`flex items-center gap-1 border-b overflow-x-auto max-w-full ${
+                        isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                      }`}
                       role="tablist"
                       aria-label="Filter homepage trends by category"
                     >
@@ -179,7 +190,7 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                             <span>{isNe ? cat.labelNe : cat.labelEn}</span>
                             {active && (
                               <span
-                                className="absolute inset-x-1 bottom-0 h-[2px] bg-slate-950 dark:bg-white"
+                                className="absolute inset-x-1 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400"
                                 aria-hidden="true"
                               />
                             )}
@@ -195,7 +206,7 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isDark
                           ? 'border-white/12 bg-white/[0.04] text-slate-200 hover:border-white/25'
-                          : 'border-stone-200 bg-[#FAF9F6] text-slate-800 hover:border-stone-400'
+                          : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:border-slate-400'
                       }`}
                       aria-label="Refresh live Nepal trends feed"
                     >
@@ -214,8 +225,8 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                         key={idx}
                         className={`h-14 rounded-xl border ${
                           isDark
-                            ? 'border-white/10 bg-white/[0.03]'
-                            : 'border-stone-200 bg-stone-100/70'
+                            ? 'border-white/[0.09] bg-white/[0.03]'
+                            : 'border-[#E4E2DC] bg-[#F3F2EE]'
                         }`}
                       />
                     ))}
@@ -236,7 +247,7 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="divide-y divide-stone-200/80 dark:divide-white/10 pt-2">
+                  <div className="divide-y divide-[#E4E2DC] dark:divide-white/[0.09] pt-2">
                     {trends.map((item, idx) => (
                       <button
                         key={item.id}
@@ -284,7 +295,11 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                 )}
               </div>
 
-              <div className="mt-4 pt-4 border-t border-stone-200 dark:border-white/10 flex items-center justify-between gap-3">
+              <div
+                className={`mt-4 pt-4 border-t flex items-center justify-between gap-3 ${
+                  isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                }`}
+              >
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {isNe ? 'खोज वेग र मौसमी प्रवृत्ति विश्लेषण' : 'Search velocity & seasonal analytics'}
                 </span>
@@ -302,24 +317,28 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
             {/* Right 5 Columns: Card-Free & Open AI Radar */}
             <aside
               className={`lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between ${
-                isDark ? 'bg-[#0B0E14]' : 'bg-[#FAF9F6]/70'
+                isDark ? 'bg-[#151D2E]/45' : 'bg-[#FAF9F6]'
               }`}
               aria-label="Card-Free AI Models Radar"
             >
               <div>
-                <div className="pb-4 border-b border-stone-200 dark:border-white/10">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400">
+                <div
+                  className={`pb-4 border-b ${
+                    isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
                     <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isNe ? 'निःशुल्क र खुला मोडल डेस्क' : 'CARD-FREE AI RADAR'}</span>
                   </div>
                   <h3 className={`mt-1 text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                    {isNe ? 'डलर कार्ड बिना चल्ने मोडल' : 'Models Without a Dollar Card'}
+                    {isNe ? 'डलर कार्ड बिना चल्ने प्रमुख मोडल' : 'Top Models Without a Dollar Card'}
                   </h3>
                 </div>
 
-                <div className="divide-y divide-stone-200 dark:divide-white/10">
+                <div className="divide-y divide-[#E4E2DC] dark:divide-white/[0.09]">
                   {cardFreeModels.map((model) => (
-                    <div key={model.name} className="py-4 space-y-1">
+                    <div key={model.name} className="py-3.5 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
                           {model.name}
@@ -336,18 +355,22 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div
+                className={`mt-4 pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs ${
+                  isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => onSelectPage?.('directory')}
-                  className="font-semibold text-sky-700 dark:text-sky-400 hover:underline cursor-pointer"
+                  className="font-semibold text-sky-700 dark:text-sky-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {isNe ? '४०+ मोडल र शुल्क तुलना' : 'Compare 40+ AI Tools'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectPage?.('learn')}
-                  className="inline-flex items-center gap-1 font-bold text-slate-950 dark:text-white hover:text-sky-700 dark:hover:text-sky-400 cursor-pointer"
+                  className="inline-flex items-center gap-1 font-bold text-slate-950 dark:text-white hover:text-sky-700 dark:hover:text-sky-400 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{isNe ? 'सेटअप सिक्नुहोस्' : 'Learn Setup'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

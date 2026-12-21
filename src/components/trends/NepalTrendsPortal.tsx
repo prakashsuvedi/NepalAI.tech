@@ -547,7 +547,7 @@ export const NepalTrendsPortal: React.FC<NepalTrendsPortalProps> = ({
         isDark ? 'bg-[#080d1a] text-slate-100' : 'bg-slate-50/50 text-slate-950'
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14 space-y-6">
         {/* Top Breadcrumb + Section Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">

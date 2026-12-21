@@ -124,33 +124,33 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
 
   return (
     <nav
-      className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 transition-colors ${
-        isDark ? 'border-white/[0.08]' : 'border-slate-200'
+      className={`mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-14 py-10 transition-colors ${
+        isDark ? 'border-white/[0.08]' : 'border-[#E4E2DC]'
       }`}
       aria-label="Page flow navigation"
     >
       <div
-        className={`p-5 sm:p-7 rounded-3xl border shadow-lg ${
+        className={`p-5 sm:p-7 rounded-2xl border ${
           isDark
-            ? 'bg-gradient-to-b from-[#090d18] to-[#06080e] border-white/10 shadow-black/40'
-            : 'bg-white border-slate-200/90 shadow-slate-100'
+            ? 'bg-[#0E1420] border-white/[0.09]'
+            : 'bg-white border-[#E4E2DC] shadow-xs'
         }`}
       >
         {/* Page status header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-500/15">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E4E2DC] dark:border-white/[0.08]">
           <div className="flex items-center gap-3">
             <div
               className={`p-2.5 rounded-xl border ${
                 isDark
-                  ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400'
-                  : 'border-cyan-300 bg-cyan-50 text-cyan-800'
+                  ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                  : 'border-sky-200 bg-sky-50 text-sky-700'
               }`}
             >
               <currentMeta.icon className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 font-bold">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-sky-700 dark:text-sky-400 font-bold">
                   {isNe
                     ? `खण्ड ${currentMeta.order} / ${PAGES_META.length}`
                     : `Page ${currentMeta.order} of ${PAGES_META.length}`}
@@ -174,7 +174,7 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
             </div>
           </div>
 
-          {/* Quick Page Indicator Pills */}
+          {/* Quick Page Indicator Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-hidden flex-wrap">
             {PAGES_META.map((p) => {
               const isActive = p.id === currentPage;
@@ -185,14 +185,14 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
                   type="button"
                   onClick={() => handlePageChange(p.id)}
                   title={isNe ? p.labelNe : p.labelEn}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? isDark
-                        ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50 shadow-xs'
-                        : 'bg-cyan-600 text-white shadow-xs'
+                        ? 'bg-sky-400 text-slate-950 font-bold'
+                        : 'bg-slate-950 text-white font-bold'
                       : isDark
                         ? 'text-slate-200 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10'
-                        : 'text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 border border-slate-200/80'
+                        : 'text-slate-700 hover:text-slate-950 bg-[#FAF9F6] hover:bg-stone-100 border border-[#E4E2DC]'
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -216,11 +216,11 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
               className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                 isDark
                   ? 'border-white/15 bg-white/[0.04] text-slate-100 hover:text-white hover:bg-white/[0.08]'
-                  : 'border-slate-300 bg-slate-50 text-slate-800 hover:text-slate-950 hover:bg-slate-100'
+                  : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:text-slate-950 hover:bg-stone-100'
               }`}
               aria-label={`Go to previous page: ${isNe ? prevPage.labelNe : prevPage.labelEn}`}
             >
-              <ArrowLeft className="h-4 w-4 text-cyan-500 dark:text-cyan-300" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4 text-sky-700 dark:text-sky-300" aria-hidden="true" />
               <div className="text-left">
                 <span className={`text-xs block font-mono uppercase ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {isNe ? 'अघिल्लो खण्ड' : 'Previous Page'}
@@ -236,15 +236,15 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
             <button
               type="button"
               onClick={() => handlePageChange(nextPage.id)}
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-md ${
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                 isDark
-                  ? 'bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-cyan-500/25'
-                  : 'bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-cyan-600/20'
+                  ? 'bg-sky-400 hover:bg-sky-300 text-slate-950'
+                  : 'bg-slate-950 hover:bg-slate-800 text-white'
               }`}
               aria-label={`Go to next page: ${isNe ? nextPage.labelNe : nextPage.labelEn}`}
             >
               <div className="text-right">
-                <span className="text-xs block font-mono text-cyan-100 uppercase">
+                <span className={`text-xs block font-mono uppercase ${isDark ? 'text-slate-800' : 'text-slate-300'}`}>
                   {isNe ? 'अर्को खण्ड' : 'Next Page'}
                 </span>
                 <span>{isNe ? nextPage.labelNe : nextPage.labelEn}</span>
@@ -257,8 +257,8 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
               onClick={() => handlePageChange('home')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                 isDark
-                  ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
-                  : 'border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100'
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+                  : 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
               }`}
             >
               <Home className="h-4 w-4" />
