@@ -66,11 +66,31 @@ jobs:
 
           if [[ -n "$SSH_PRIVATE_KEY" ]]; then
             mkdir -p ~/.ssh && chmod 700 ~/.ssh
-            printf "%s\n" "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+            printf "%s\n" "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
             chmod 600 ~/.ssh/deploy_key
+
+            if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+              echo "❌ SSH_PRIVATE_KEY is invalid or passphrase-protected."
+              echo "   -> Generate a key with NO passphrase: ssh-keygen -t ed25519 -N \"\" -f deploy_key"
+              echo "   -> Put the PRIVATE key (deploy_key) in GitHub Secret SSH_PRIVATE_KEY."
+              echo "   -> Add the PUBLIC key (deploy_key.pub) in cPanel -> Security -> SSH Access -> Manage SSH Keys -> Authorize."
+              exit 1
+            fi
+
+            echo "🔑 Testing SSH key authentication..."
+            if ! ssh -p "$CLEAN_PORT" -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -i "$HOME/.ssh/deploy_key" "$CLEAN_USER@$CLEAN_HOST" "exit" 2>/tmp/ssh_test_err.txt; then
+              echo "❌ SSH key authentication failed:"
+              cat /tmp/ssh_test_err.txt
+              echo ""
+              echo "   -> Confirm SSH_USERNAME is your cPanel username (not an email)."
+              echo "   -> Confirm the matching .pub key is uploaded AND clicked 'Authorize' in cPanel -> SSH Access -> Manage SSH Keys."
+              echo "   -> Or remove SSH_HOST from GitHub Secrets to deploy via FTP/FTPS or cPanel API Token instead."
+              exit 1
+            fi
+
             lftp -u "$CLEAN_USER", -p "$CLEAN_PORT" "sftp://$CLEAN_HOST" <<EOF
           set sftp:auto-confirm yes
-          set sftp:connect-program "ssh -a -x -o StrictHostKeyChecking=no -i $HOME/.ssh/deploy_key"
+          set sftp:connect-program "ssh -a -x -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/deploy_key"
           set net:timeout 25
           set net:max-retries 2
           mkdir -p -f "$CLEAN_DIR"
@@ -78,7 +98,8 @@ jobs:
           bye
           EOF
           else
-            lftp -u "$CLEAN_USER","$SSH_PASSWORD" -p "$CLEAN_PORT" "sftp://$CLEAN_HOST" <<EOF
+            echo "⚠️ SSH_PRIVATE_KEY is not set. Attempting password-based SFTP..."
+            if ! lftp -u "$CLEAN_USER","$SSH_PASSWORD" -p "$CLEAN_PORT" "sftp://$CLEAN_HOST" <<EOF
           set sftp:auto-confirm yes
           set net:timeout 25
           set net:max-retries 2
@@ -86,6 +107,13 @@ jobs:
           mirror --reverse --delete --verbose --parallel=4 ./dist "$CLEAN_DIR"
           bye
           EOF
+            then
+              echo "❌ SFTP password login failed."
+              echo "   -> If your host reports 'Permission denied (publickey,...)', password login is disabled on the server."
+              echo "   -> Add a passphrase-less SSH_PRIVATE_KEY secret (and authorize its .pub key in cPanel -> SSH Access), OR"
+              echo "   -> Remove SSH_HOST from GitHub Secrets to fall back to FTP/FTPS or cPanel API Token."
+              exit 1
+            fi
           fi
 
           echo "🎉 SFTP deployment completed successfully!"
