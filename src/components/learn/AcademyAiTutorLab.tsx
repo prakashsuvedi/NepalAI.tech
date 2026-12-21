@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
   ExternalLink,
   HelpCircle,
+  Loader2,
   MessageSquare,
   RotateCcw,
   Search,
+  Square,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -19,6 +21,12 @@ import {
 } from '../../data/academyBlueprintCurriculum';
 import { HamroAIAvatar } from '../HamroAIAvatar';
 import { buildStudioUrl } from '../../utils/studioLink';
+import {
+  NarrationState,
+  stopNarration,
+  subscribeNarration,
+  toggleNarration,
+} from '../../utils/academyAudio';
 
 interface AcademyAiTutorLabProps {
   theme: ThemeMode;
@@ -39,7 +47,26 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
+  const [narration, setNarration] = useState<NarrationState>({
+    activeKey: null,
+    status: 'idle',
+    chunkIndex: 0,
+    totalChunks: 0,
+    currentTime: 0,
+    duration: 0,
+  });
+
+  useEffect(() => {
+    const unsub = subscribeNarration(setNarration);
+    return () => {
+      unsub();
+      stopNarration();
+    };
+  }, []);
+
+  useEffect(() => {
+    stopNarration();
+  }, [language, mode]);
 
   const cardSurface = isDark
     ? 'bg-[#0F2040] border-blue-300/[0.12] text-white'
@@ -64,20 +91,27 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
   );
 
   const handleSpeak = (text: string, key: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = isNe ? 'ne-NP' : 'en-US';
-      utter.rate = 0.95;
-      utter.onend = () => setSpeakingTerm(null);
-      utter.onerror = () => setSpeakingTerm(null);
-      setSpeakingTerm(key);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setSpeakingTerm(null);
-    }
+    void toggleNarration({ key, text, language });
   };
+
+  const speakingTerm = narration.activeKey;
+  const isAudioLoading = (key: string) =>
+    narration.activeKey === key && narration.status === 'loading';
+  const isAudioPlaying = (key: string) =>
+    narration.activeKey === key &&
+    (narration.status === 'playing' || narration.status === 'paused');
+
+  const quizPct = Math.round((correctCount / BLUEPRINT_SAMPLE_QUESTIONS.length) * 100);
+  const quizGradeBand =
+    quizPct >= 90
+      ? { en: 'Distinction', ne: 'विशिष्ट श्रेणी (Distinction)', cls: 'text-emerald-600 dark:text-emerald-400' }
+      : quizPct >= 80
+        ? { en: 'Merit', ne: 'उत्कृष्ट (Merit)', cls: 'text-[#0E63E5] dark:text-[#60A5FA]' }
+        : quizPct >= 70
+          ? { en: 'Pass', ne: 'उत्तीर्ण (Pass)', cls: 'text-amber-600 dark:text-amber-400' }
+          : { en: 'Needs Review', ne: 'पुनरावलोकन आवश्यक', cls: 'text-rose-600 dark:text-rose-400' };
+  const allQuizAnswered =
+    Object.keys(selectedAnswers).length === BLUEPRINT_SAMPLE_QUESTIONS.length;
 
   if (mode === 'glossary') {
     return (
@@ -153,9 +187,15 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
                             ? 'bg-white/[0.06] text-blue-200 hover:bg-white/10'
                             : 'bg-white border border-[#CFE1F9] text-[#0E63E5] hover:bg-[#EBF4FF]'
                       }`}
-                      aria-label={`Pronounce ${item.termEn}`}
+                      aria-label={isAudioPlaying(item.termEn) ? `Stop ${item.termEn}` : `Pronounce ${item.termEn}`}
                     >
-                      <Volume2 className="h-4 w-4" aria-hidden="true" />
+                      {isAudioLoading(item.termEn) ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : isAudioPlaying(item.termEn) ? (
+                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      ) : (
+                        <Volume2 className="h-4 w-4" aria-hidden="true" />
+                      )}
                     </button>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
@@ -165,6 +205,14 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
               </article>
             ))}
           </div>
+
+          {filteredGlossary.length === 0 && (
+            <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              {isNe
+                ? 'खोजिएको शब्द शब्दकोशमा भेटिएन।'
+                : 'No glossary terms match your search.'}
+            </div>
+          )}
         </section>
       </div>
     );
@@ -291,9 +339,9 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
 
           <div className="flex items-center gap-2">
             {quizSubmitted && (
-              <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                {correctCount} / {BLUEPRINT_SAMPLE_QUESTIONS.length} (
-                {Math.round((correctCount / BLUEPRINT_SAMPLE_QUESTIONS.length) * 100)}%)
+              <span className={`text-xs sm:text-sm font-bold font-mono ${quizGradeBand.cls}`}>
+                {correctCount}/{BLUEPRINT_SAMPLE_QUESTIONS.length} ({quizPct}%) ·{' '}
+                <span className="font-sans">{isNe ? quizGradeBand.ne : quizGradeBand.en}</span>
               </span>
             )}
             <button
@@ -329,13 +377,40 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
                     : 'border-[#DCE8F8] bg-[#F8FBFF]'
                 }`}
               >
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
-                    Q{qIdx + 1} · {q.topicTag}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-[11px] font-mono text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
+                      Q{qIdx + 1} · {q.topicTag}
+                    </div>
+                    <div className="text-sm font-bold leading-snug">
+                      {isNe ? q.questionNe : q.questionEn}
+                    </div>
                   </div>
-                  <div className="text-sm font-bold leading-snug">
-                    {isNe ? q.questionNe : q.questionEn}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const qText = isNe
+                        ? `प्रश्न ${qIdx + 1}। ${q.questionNe}। विकल्पहरू: ${opts.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`).join('। ')}${quizSubmitted ? `। व्याख्या: ${q.explanationNe}` : ''}`
+                        : `Question ${qIdx + 1}. ${q.questionEn}. Options: ${opts.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`).join('. ')}${quizSubmitted ? `. Explanation: ${q.explanationEn}` : ''}`;
+                      handleSpeak(qText, `quiz-${q.id}`);
+                    }}
+                    className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                      narration.activeKey === `quiz-${q.id}`
+                        ? 'bg-[#0E63E5] text-white'
+                        : isDark
+                          ? 'bg-white/[0.06] text-blue-200 hover:bg-white/10'
+                          : 'bg-white border border-[#CFE1F9] text-[#0E63E5] hover:bg-[#EBF4FF]'
+                    }`}
+                    aria-label={isNe ? 'प्रश्न सुन्नुहोस्' : 'Listen to question'}
+                  >
+                    {isAudioLoading(`quiz-${q.id}`) ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : isAudioPlaying(`quiz-${q.id}`) ? (
+                      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
 
                 <div className="space-y-1.5">
@@ -399,14 +474,25 @@ export const AcademyAiTutorLab: React.FC<AcademyAiTutorLabProps> = ({
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {Object.keys(selectedAnswers).length} / {BLUEPRINT_SAMPLE_QUESTIONS.length}{' '}
             {isNe ? 'प्रश्न उत्तरित' : 'questions answered'}
+            {!allQuizAnswered && !quizSubmitted && (
+              <span className="ml-2 text-[#0E63E5] dark:text-[#60A5FA] font-medium">
+                {isNe
+                  ? '· नतिजा हेर्न सबै ८ प्रश्नको उत्तर छान्नुहोस्'
+                  : '· Answer all 8 to unlock official grade band'}
+              </span>
+            )}
           </span>
           <button
             type="button"
             onClick={() => setQuizSubmitted(true)}
-            disabled={Object.keys(selectedAnswers).length === 0}
+            disabled={!allQuizAnswered || quizSubmitted}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
           >
-            <span>{isNe ? 'नतिजा जाँच्नुहोस्' : 'Check Answers'}</span>
+            <span>
+              {quizSubmitted
+                ? isNe ? 'नतिजा देखाइएको छ' : 'Graded'
+                : isNe ? 'नतिजा जाँच्नुहोस्' : 'Check Answers'}
+            </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

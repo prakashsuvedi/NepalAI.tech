@@ -67,8 +67,8 @@ export const Hero: React.FC<HeroProps> = ({
     <section
       className={`relative overflow-hidden py-12 sm:py-16 lg:py-20 transition-colors duration-200 border-b ${
         isDark
-          ? 'bg-[#071225] text-slate-100 border-white/[0.08]'
-          : 'bg-[#F3F8FE] text-slate-950 border-slate-900/[0.07]'
+          ? 'bg-gradient-to-br from-[#071225] via-[#0B224A] to-[#0D2E63] text-slate-100 border-blue-300/[0.12]'
+          : 'bg-gradient-to-br from-[#EBF4FF] via-[#F4F9FF] to-[#DFEEFF] text-[#0A254E] border-[#CFE1F9]'
       }`}
       aria-label="NepalAI Sovereign Platform Hero"
     >
@@ -146,11 +146,11 @@ export const Hero: React.FC<HeroProps> = ({
             animate={{ opacity: 1, y: 0 }}
             className="lg:col-span-6 space-y-6 text-left"
           >
-            <div className="text-xs font-medium tracking-[0.06em] uppercase text-slate-500 dark:text-slate-400">
-              {isNe ? 'नेपालएआई · सिकाइ, एआई सेवा र दैनिक कार्यशाला' : 'NepalAI · Academy, Models & Daily Suite'}
+            <div className="text-xs font-semibold tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA]">
+              {isNe ? 'नेपालएआई · एकेडेमी, मोडल र दैनिक कार्यशाला' : 'NepalAI · Academy, Models & Daily Suite'}
             </div>
 
-            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-bold tracking-[-0.032em] font-display leading-[1.1] text-slate-950 dark:text-white max-w-2xl">
+            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-[-0.032em] font-display leading-[1.1] text-[#0A3572] dark:text-white max-w-2xl">
               {isNe ? (
                 <>
                   नेपालको भाषामा आधुनिक{' '}
@@ -166,12 +166,12 @@ export const Hero: React.FC<HeroProps> = ({
 
             <p
               className={`text-base sm:text-[17px] leading-relaxed max-w-xl ${
-                isDark ? 'text-slate-300' : 'text-slate-600'
+                isDark ? 'text-blue-100/85' : 'text-[#2D4F7C]'
               }`}
             >
               {isNe
-                ? 'डलर कार्ड बिना चल्ने एआई मोडल, देवनागरी कागजात स्क्यानर, १२ अध्याय मास्टरक्लास एकेडेमी र नेपाली दैनिक हिसाब एउटै मञ्चमा।'
-                : 'Card-free AI model routing, Devanagari document OCR, a deep 12-module learning academy, and verified Nepali financial utilities.'}
+                ? 'डलर कार्ड बिना चल्ने एआई मोडल, देवनागरी कागजात स्क्यानर, ९-लेभल (२३० अध्याय) द्विभाषिक एआई र LLM एकेडेमी तथा नेपाली दैनिक हिसाब एउटै मञ्चमा।'
+                : 'Card-free AI model routing, Devanagari document OCR, a complete 9-level (230-chapter) bilingual AI & LLM academy, and verified Nepali financial utilities.'}
             </p>
 
             {/* Clean Command Search Bar */}
@@ -181,23 +181,23 @@ export const Hero: React.FC<HeroProps> = ({
                 onClick={onOpenSearch}
                 className={`group w-full flex items-center justify-between px-4 h-12 rounded-xl border transition-colors cursor-pointer text-left ${
                   isDark
-                    ? 'border-white/[0.11] bg-[#0F2040] hover:border-white/25 text-slate-200'
-                    : 'border-slate-900/[0.11] bg-white hover:border-slate-900/25 text-slate-900 shadow-soft'
+                    ? 'border-blue-300/[0.18] bg-[#0F2040]/90 hover:border-[#60A5FA]/50 text-blue-50'
+                    : 'border-[#CFE1F9] bg-white hover:border-[#0E63E5]/45 text-[#0A254E] shadow-soft'
                 }`}
               >
                 <span className="flex items-center gap-3 text-sm min-w-0">
-                  <Search className="h-4 w-4 text-slate-400 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] shrink-0 transition-colors" aria-hidden="true" />
-                  <span className="truncate text-slate-500 dark:text-slate-400">
+                  <Search className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA] shrink-0 transition-colors" aria-hidden="true" />
+                  <span className="truncate text-[#4B6A94] dark:text-blue-200/70">
                     {isNe
-                      ? 'खोज्नुहोस्: पाठ १, खाता OCR, दफा ९५(क), डलर दर...'
-                      : 'Search lessons, Khata OCR, Section 95Ka, or NRB forex...'}
+                      ? 'खोज्नुहोस्: लेभल ४, RAG, खाता OCR, दफा ९५(क)...'
+                      : 'Search Level 4, RAG, Khata OCR, Section 95Ka, or NRB forex...'}
                   </span>
                 </span>
                 <kbd
                   className={`hidden sm:inline-flex text-[11px] font-mono px-2 py-0.5 rounded-md border shrink-0 ${
                     isDark
-                      ? 'border-white/10 bg-white/[0.04] text-slate-400'
-                      : 'border-slate-200 bg-stone-50 text-slate-500'
+                      ? 'border-blue-300/20 bg-white/[0.06] text-blue-200'
+                      : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#0A3572]'
                   }`}
                 >
                   ⌘K
@@ -228,15 +228,15 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Calm Unboxed Proof Row */}
             <div
-              className={`pt-4 border-t flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs ${
-                isDark ? 'border-white/[0.08] text-slate-400' : 'border-slate-900/[0.08] text-slate-600'
+              className={`pt-4 border-t flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-medium ${
+                isDark ? 'border-blue-300/[0.14] text-blue-200/80' : 'border-[#CFE1F9] text-[#2D4F7C]'
               }`}
             >
-              <span>{isNe ? '१२ मास्टरक्लास पाठ' : '12 Masterclass Modules'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{isNe ? 'नेपाली अडियो सहित' : 'Neural Nepali Voiceover'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{isNe ? '$० कार्ड-रहित मोडल' : '$0 Card-Free Routing'}</span>
+              <span>{isNe ? '९ लेभल · २३० अध्याय' : '9 Levels · 230 Chapters'}</span>
+              <span aria-hidden="true" className="text-[#0E63E5]">·</span>
+              <span>{isNe ? '१२ अन्तर्क्रियात्मक ल्याब' : '12 Interactive Labs'}</span>
+              <span aria-hidden="true" className="text-[#0E63E5]">·</span>
+              <span>{isNe ? 'नेपाली अडियो र प्रमाणपत्र' : 'Voiceover & Verified Certs'}</span>
             </div>
           </motion.div>
 
@@ -249,8 +249,8 @@ export const Hero: React.FC<HeroProps> = ({
             <div
               className={`rounded-2xl overflow-hidden border ${
                 isDark
-                  ? 'border-white/[0.1] bg-[#0F2040] shadow-[0_24px_56px_-20px_rgba(0,0,0,0.68)]'
-                  : 'border-slate-900/[0.09] bg-white shadow-[0_20px_48px_-18px_rgba(15,23,42,0.14)]'
+                  ? 'border-blue-300/[0.16] bg-[#0F2040] shadow-[0_24px_56px_-20px_rgba(0,0,0,0.68)]'
+                  : 'border-[#CFE1F9] bg-white shadow-[0_20px_48px_-18px_rgba(10,53,114,0.18)]'
               }`}
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
@@ -273,11 +273,11 @@ export const Hero: React.FC<HeroProps> = ({
               <div
                 className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-t text-xs ${
                   isDark
-                    ? 'border-white/[0.08] bg-[#0F2040] text-slate-300'
-                    : 'border-slate-900/[0.07] bg-white text-slate-600'
+                    ? 'border-blue-300/[0.12] bg-[#0F2040] text-blue-100'
+                    : 'border-[#E3ECF8] bg-white text-[#2D4F7C]'
                 }`}
               >
-                <span className="font-medium text-slate-800 dark:text-slate-200">
+                <span className="font-semibold text-[#0A3572] dark:text-blue-100">
                   {isNe
                     ? 'नेपालमै बनेको, देवनागरी र हिमाली सन्दर्भका लागि'
                     : 'Crafted in Nepal for Devanagari & local workflows'}
@@ -286,7 +286,7 @@ export const Hero: React.FC<HeroProps> = ({
                   href="https://studio.nepalai.tech"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono font-medium text-[#0E63E5] dark:text-[#60A5FA] hover:underline whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 font-mono font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline whitespace-nowrap shrink-0"
                 >
                   <span>studio.nepalai.tech</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -300,13 +300,13 @@ export const Hero: React.FC<HeroProps> = ({
         <div
           className={`rounded-2xl border overflow-hidden ${
             isDark
-              ? 'border-white/[0.09] bg-[#0F2040] shadow-cozy'
-              : 'border-slate-900/[0.085] bg-white shadow-cozy'
+              ? 'border-blue-300/[0.14] bg-[#0F2040] shadow-cozy'
+              : 'border-[#D9E6F7] bg-white shadow-[0_12px_34px_-16px_rgba(10,53,114,0.14)]'
           }`}
         >
           <div
             className={`px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-3 border-b ${
-              isDark ? 'border-white/[0.08]' : 'border-slate-900/[0.07]'
+              isDark ? 'border-blue-300/[0.12]' : 'border-[#E3ECF8]'
             }`}
           >
             <div className="flex items-center gap-1 overflow-x-auto max-w-full" role="tablist" aria-label="Interactive capabilities">
@@ -366,12 +366,12 @@ export const Hero: React.FC<HeroProps> = ({
                     <button
                       type="button"
                       onClick={() => setOcrPreset('vat')}
-                      className={`px-3.5 py-2 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                         ocrPreset === 'vat'
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                          ? 'bg-[#0E63E5] text-white border-[#0E63E5]'
                           : isDark
-                            ? 'border-white/[0.1] bg-transparent text-slate-300 hover:bg-white/[0.05]'
-                            : 'border-slate-900/[0.1] bg-stone-50 text-slate-700 hover:bg-stone-100'
+                            ? 'border-blue-300/[0.16] bg-transparent text-blue-100 hover:bg-white/[0.05]'
+                            : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#0A3572] hover:bg-[#E5F0FD]'
                       }`}
                     >
                       {isNe ? 'भ्याट बिल' : 'VAT Invoice'}
@@ -379,12 +379,12 @@ export const Hero: React.FC<HeroProps> = ({
                     <button
                       type="button"
                       onClick={() => setOcrPreset('khata')}
-                      className={`px-3.5 py-2 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                         ocrPreset === 'khata'
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                          ? 'bg-[#0E63E5] text-white border-[#0E63E5]'
                           : isDark
-                            ? 'border-white/[0.1] bg-transparent text-slate-300 hover:bg-white/[0.05]'
-                            : 'border-slate-900/[0.1] bg-stone-50 text-slate-700 hover:bg-stone-100'
+                            ? 'border-blue-300/[0.16] bg-transparent text-blue-100 hover:bg-white/[0.05]'
+                            : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#0A3572] hover:bg-[#E5F0FD]'
                       }`}
                     >
                       {isNe ? 'उधारो खाता' : 'Credit Khata'}

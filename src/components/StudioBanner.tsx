@@ -58,8 +58,8 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
     <section
       className={`py-16 md:py-20 border-t transition-colors duration-200 ${
         isDark
-          ? 'border-white/[0.08] bg-[#0B1933]'
-          : 'border-slate-900/[0.07] bg-[#F3F8FE]'
+          ? 'border-blue-300/[0.12] bg-[#0B1933]'
+          : 'border-[#D9E6F7] bg-[#EBF3FC]'
       }`}
       id="studio-bento"
       aria-label="NepalAI Studio Platform Showcase"
@@ -70,16 +70,16 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between gap-6">
               <div>
-                <div className="text-xs font-medium tracking-[0.06em] text-[#0E63E5] dark:text-[#60A5FA] mb-2 uppercase">
+                <div className="text-xs font-semibold tracking-[0.06em] text-[#0E63E5] dark:text-[#60A5FA] mb-2 uppercase">
                   {isNepali ? 'मल्टिमोडल स्टुडियो' : 'Multimodal Studio'}
                 </div>
-                <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight font-display leading-tight ${
-                  isDark ? 'text-white' : 'text-slate-950'
+                <h2 className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-display leading-tight ${
+                  isDark ? 'text-white' : 'text-[#0A3572]'
                 }`}>
                   {t.studioBanner.title}
                 </h2>
                 <p className={`mt-3 text-sm sm:text-[15px] leading-relaxed max-w-xl ${
-                  isDark ? 'text-slate-300' : 'text-slate-600'
+                  isDark ? 'text-blue-100/80' : 'text-[#31517B]'
                 }`}>
                   {t.studioBanner.subtitle}
                 </p>
@@ -90,12 +90,12 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                   href={buildStudioUrl({ source: 'studio_banner', lang: language })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950"
+                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap bg-[#0E63E5] hover:bg-[#0B52C0] text-white shadow-xs"
                 >
                   <span>{t.studioBanner.openStudio}</span>
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
-                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs text-[#31517B] dark:text-blue-200/80">
                   studio.nepalai.tech
                 </span>
               </div>
@@ -137,34 +137,34 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                 rel="noopener noreferrer"
                 className={`editorial-card-lift rounded-2xl border p-5 sm:p-6 flex flex-col justify-between cursor-pointer group ${
                   isDark
-                    ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
-                    : 'border-slate-900/[0.085] bg-white hover:border-slate-900/20'
+                    ? 'border-blue-300/[0.12] bg-[#0F2040] hover:border-[#60A5FA]/45'
+                    : 'border-[#D9E6F7] bg-white hover:border-[#9EC4F6]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <div className="h-9 w-9 rounded-lg icon-tile-soft flex items-center justify-center">
-                      <IconComp className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
+                      <IconComp className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA] transition-colors" aria-hidden="true" />
                     </div>
                     <ArrowUpRight
-                      className="h-4 w-4 text-slate-400 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors"
+                      className="h-4 w-4 text-[#6B8AB3] group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors"
                       aria-hidden="true"
                     />
                   </div>
 
-                  <h3 className={`text-base font-semibold font-display transition-colors group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                  <h3 className={`text-base font-bold font-display transition-colors group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] ${isDark ? 'text-white' : 'text-[#0A254E]'}`}>
                     {isNepali ? tool.titleNe : tool.titleEn}
                   </h3>
 
                   <p className={`mt-1.5 text-xs sm:text-[13px] leading-relaxed ${
-                    isDark ? 'text-slate-400' : 'text-slate-600'
+                    isDark ? 'text-blue-100/75' : 'text-[#31517B]'
                   }`}>
                     {isNepali ? tool.descNe : tool.descEn}
                   </p>
                 </div>
 
-                <div className={`mt-5 pt-3 border-t text-xs font-mono font-medium text-[#0E63E5] dark:text-[#60A5FA] ${
-                  isDark ? 'border-white/[0.07]' : 'border-slate-900/[0.06]'
+                <div className={`mt-5 pt-3 border-t text-xs font-mono font-semibold text-[#0E63E5] dark:text-[#60A5FA] ${
+                  isDark ? 'border-blue-300/[0.12]' : 'border-[#E3ECF8]'
                 }`}>
                   {tool.pricing}
                 </div>

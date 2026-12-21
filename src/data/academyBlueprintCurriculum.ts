@@ -909,12 +909,48 @@ export const BLUEPRINT_PROJECTS: BlueprintProject[] = [
 ];
 
 export const PROJECT_RUBRIC = [
-  { criterionEn: 'Problem definition & user value', criterionNe: 'समस्या पहिचान र उपयोगकर्ता मूल्य', weight: 15 },
-  { criterionEn: 'Technical correctness', criterionNe: 'प्राविधिक शुद्धता र संरचना', weight: 25 },
-  { criterionEn: 'Functionality & usability', criterionNe: 'कार्यक्षमता र सहज प्रयोग', weight: 20 },
-  { criterionEn: 'Testing & reliability', criterionNe: 'परीक्षण र विश्वसनीयता', weight: 15 },
-  { criterionEn: 'Security & responsible AI', criterionNe: 'सुरक्षा र जिम्मेवार एआई', weight: 15 },
-  { criterionEn: 'Documentation & presentation', criterionNe: 'डकुमेन्टेसन र प्रस्तुति', weight: 10 },
+  {
+    criterionEn: 'Problem definition & user value',
+    criterionNe: 'समस्या पहिचान र उपयोगकर्ता मूल्य',
+    weight: 15,
+    evidenceEn: 'Clear problem, user and success criteria',
+    evidenceNe: 'स्पष्ट समस्या, प्रयोगकर्ता र सफलता मापदण्ड',
+  },
+  {
+    criterionEn: 'Technical correctness',
+    criterionNe: 'प्राविधिक शुद्धता र संरचना',
+    weight: 25,
+    evidenceEn: 'Architecture, implementation and integration',
+    evidenceNe: 'आर्किटेक्चर, कार्यान्वयन र एकीकरण',
+  },
+  {
+    criterionEn: 'Functionality & usability',
+    criterionNe: 'कार्यक्षमता र सहज प्रयोग',
+    weight: 20,
+    evidenceEn: 'Working flows and understandable interface',
+    evidenceNe: 'चल्ने कार्यप्रवाह र सरल इन्टरफेस',
+  },
+  {
+    criterionEn: 'Testing & reliability',
+    criterionNe: 'परीक्षण र विश्वसनीयता',
+    weight: 15,
+    evidenceEn: 'Tests, error handling and reproducibility',
+    evidenceNe: 'परीक्षण, त्रुटि व्यवस्थापन र पुनःउत्पादनयोग्यता',
+  },
+  {
+    criterionEn: 'Security & responsible AI',
+    criterionNe: 'सुरक्षा र जिम्मेवार एआई',
+    weight: 15,
+    evidenceEn: 'Privacy, permissions, safety and limitations',
+    evidenceNe: 'गोपनीयता, अनुमति, सुरक्षा र सीमाहरू',
+  },
+  {
+    criterionEn: 'Documentation & presentation',
+    criterionNe: 'डकुमेन्टेसन र प्रस्तुति',
+    weight: 10,
+    evidenceEn: 'Clear setup, decisions and demonstration',
+    evidenceNe: 'स्पष्ट सेटअप, निर्णय र प्रस्तुति',
+  },
 ];
 
 export const PROJECT_SUBMISSION_ITEMS = [

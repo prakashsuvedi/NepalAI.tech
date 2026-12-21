@@ -15,6 +15,7 @@ import {
   Volume2,
   Pause,
   Play,
+  Square,
   MonitorPlay,
   FileText,
   Trophy,
@@ -43,6 +44,14 @@ import {
   LmsCourseCatalogItem,
   LmsCourseEnrollment,
 } from '../../services/academyFirestoreService';
+import {
+  NarrationState,
+  seekNarration,
+  setNarrationRate,
+  stopNarration,
+  subscribeNarration,
+  toggleNarration,
+} from '../../utils/academyAudio';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { apiFetch } from '../../utils/apiClient';
 import { buildStudioUrl } from '../../utils/studioLink';
@@ -126,17 +135,27 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   const [contestResult, setContestResult] = useState<ContestEvaluationResult | null>(null);
   const [showContestRefSolution, setShowContestRefSolution] = useState<boolean>(false);
 
-  // Gemini Neural TTS Audio Player State
-  const [audioLoading, setAudioLoading] = useState<boolean>(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+  // Unified Chunked Gemini Neural TTS Audio Player State
   const [audioRate, setAudioRate] = useState<number>(1.0);
-  const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);
-  const [audioDuration, setAudioDuration] = useState<number>(0);
-  const [audioUnavailable, setAudioUnavailable] = useState<boolean>(false);
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
+  const [narrationMode, setNarrationMode] = useState<'slide' | 'full'>('slide');
+  const [narration, setNarration] = useState<NarrationState>({
+    activeKey: null,
+    status: 'idle',
+    chunkIndex: 0,
+    totalChunks: 0,
+    currentTime: 0,
+    duration: 0,
+  });
 
-  const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const audioBlobCacheRef = useRef<Map<string, string>>(new Map());
+  const currentSlideAudioKey = `lesson:${activeChapterId}:s${activeSlideIndex}:${language}`;
+  const fullLessonAudioKey = `lesson:${activeChapterId}:full:${language}`;
+  const activeLessonKey = narrationMode === 'full' ? fullLessonAudioKey : currentSlideAudioKey;
+  const audioLoading = narration.activeKey === activeLessonKey && narration.status === 'loading';
+  const isPlayingAudio = narration.activeKey === activeLessonKey && narration.status === 'playing';
+  const audioCurrentTime = narration.activeKey === activeLessonKey ? narration.currentTime : 0;
+  const audioDuration = narration.activeKey === activeLessonKey ? narration.duration : 0;
+  const audioUnavailable = narration.activeKey === activeLessonKey && narration.status === 'error';
 
   const activeCourse =
     ACADEMY_COURSES.find((c) => c.id === activeCourseId) || ACADEMY_COURSES[0];
@@ -176,24 +195,14 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
       : null;
 
   const stopCurrentAudio = () => {
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-      audioElementRef.current.currentTime = 0;
-    }
-    setIsPlayingAudio(false);
-    setAudioCurrentTime(0);
+    stopNarration();
   };
 
-  // Cleanup cached Blob URLs only on unmount
   useEffect(() => {
-    const cache = audioBlobCacheRef.current;
+    const unsub = subscribeNarration(setNarration);
     return () => {
-      if (audioElementRef.current) {
-        audioElementRef.current.pause();
-        audioElementRef.current = null;
-      }
-      cache.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
-      cache.clear();
+      unsub();
+      stopNarration();
     };
   }, []);
 
@@ -206,14 +215,11 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     setContestDraft('');
     setContestResult(null);
     setShowContestRefSolution(false);
-    setAudioUnavailable(false);
     stopCurrentAudio();
   }, [activeChapter.id]);
 
   useEffect(() => {
     stopCurrentAudio();
-    setAudioDuration(0);
-    setAudioUnavailable(false);
   }, [activeSlideIndex, language]);
 
   useEffect(() => {
@@ -223,14 +229,12 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     }
   }, [activeChapter.id, enrollments]);
 
-  // Adjust HTML5 audio playback rate dynamically
+  // Adjust playback rate dynamically
   useEffect(() => {
-    if (audioElementRef.current) {
-      audioElementRef.current.playbackRate = audioRate;
-    }
+    setNarrationRate(audioRate);
   }, [audioRate]);
 
-  // Spoken text tailored per slide (clean phonetics, zero raw symbols)
+  // Exact spoken script per slide OR entire lesson (verbatim in selected medium)
   const spokenScriptText = (() => {
     if (deepContent) {
       const list = isNe ? deepContent.slideScriptsNe : deepContent.slideScriptsEn;
@@ -241,92 +245,31 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
       : `${activeChapter.titleEn}. ${activeChapter.subtitleEn}. ${activeChapter.laymanHookEn}`;
   })();
 
-  const handleToggleGeminiAudio = async () => {
-    if (audioLoading) return;
-
-    const existing = audioElementRef.current;
-    const cacheKey = `${activeChapter.id}:s${activeSlideIndex}:${language}`;
-
-    // Resume / Pause if already loaded for current key
-    if (existing && existing.dataset?.cacheKey === cacheKey) {
-      if (isPlayingAudio) {
-        existing.pause();
-        setIsPlayingAudio(false);
-      } else {
-        existing.playbackRate = audioRate;
-        await existing.play().catch(() => {});
-        setIsPlayingAudio(true);
-      }
-      return;
+  const fullLessonScriptText = (() => {
+    const parts: string[] = [
+      isNe
+        ? `${activeChapter.titleNe}। ${activeChapter.subtitleNe}`
+        : `${activeChapter.titleEn}. ${activeChapter.subtitleEn}`,
+    ];
+    if (deepContent) {
+      const list = isNe ? deepContent.slideScriptsNe : deepContent.slideScriptsEn;
+      parts.push(...list.filter(Boolean));
+    } else {
+      parts.push(isNe ? activeChapter.laymanHookNe : activeChapter.laymanHookEn);
     }
+    return parts.join(isNe ? '। ' : '. ');
+  })();
 
-    stopCurrentAudio();
-
-    let blobUrl = audioBlobCacheRef.current.get(cacheKey);
-    if (!blobUrl) {
-      setAudioLoading(true);
-      setAudioUnavailable(false);
-      try {
-        const res = await apiFetch('/api/tts/narrate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: spokenScriptText,
-            language,
-            cacheKey,
-          }),
-        });
-        if (!res.ok) {
-          setAudioUnavailable(true);
-          setShowTranscript(true);
-          return;
-        }
-        const payload = await res.json();
-        if (!payload?.audioBase64) {
-          setAudioUnavailable(true);
-          setShowTranscript(true);
-          return;
-        }
-        blobUrl = base64ToAudioBlobUrl(payload.audioBase64, payload.mimeType || 'audio/wav');
-        audioBlobCacheRef.current.set(cacheKey, blobUrl);
-      } catch {
-        setAudioUnavailable(true);
-        setShowTranscript(true);
-        return;
-      } finally {
-        setAudioLoading(false);
-      }
-    }
-
-    const audio = new Audio(blobUrl);
-    audio.dataset.cacheKey = cacheKey;
-    audio.playbackRate = audioRate;
-    audio.onloadedmetadata = () => setAudioDuration(audio.duration || 0);
-    audio.ontimeupdate = () => setAudioCurrentTime(audio.currentTime || 0);
-    audio.onended = () => {
-      setIsPlayingAudio(false);
-      setAudioCurrentTime(0);
-    };
-    audio.onerror = () => {
-      setIsPlayingAudio(false);
-      setAudioUnavailable(true);
-      setShowTranscript(true);
-    };
-
-    audioElementRef.current = audio;
-    await audio.play().catch(() => {
-      setAudioUnavailable(true);
-      setShowTranscript(true);
-    });
-    setIsPlayingAudio(true);
+  const handleToggleGeminiAudio = async (mode: 'slide' | 'full' = 'slide') => {
+    setNarrationMode(mode);
+    const key = mode === 'full' ? fullLessonAudioKey : currentSlideAudioKey;
+    const text = mode === 'full' ? fullLessonScriptText : spokenScriptText;
+    await toggleNarration({ key, text, language, rate: audioRate });
   };
 
   const handleSeekAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetSec = Number(e.target.value);
-    if (audioElementRef.current && Number.isFinite(targetSec)) {
-      audioElementRef.current.currentTime = targetSec;
-      setAudioCurrentTime(targetSec);
-    }
+    seekNarration(targetSec);
   };
 
   const handleCopyPrompt = (id: string, text: string) => {
@@ -394,14 +337,14 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   };
 
   const surfaceCard = isDark
-    ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
-    : 'border-[#E4E2DC] bg-white text-slate-950 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]';
+    ? 'border-blue-300/[0.12] bg-[#0F2040] text-slate-100'
+    : 'border-[#D9E6F7] bg-white text-slate-950 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]';
 
   const subtlePanel = isDark
-    ? 'border-white/[0.09] bg-[#070A12] text-slate-200'
-    : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800';
+    ? 'border-blue-300/[0.12] bg-[#071225] text-slate-200'
+    : 'border-[#D9E6F7] bg-[#F3F8FE] text-slate-800';
 
-  const subtleDivider = isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]';
+  const subtleDivider = isDark ? 'border-blue-300/[0.12]' : 'border-[#D9E6F7]';
   const activeVisual = activeChapter.visualKey
     ? ACADEMY_VISUAL_ASSETS[activeChapter.visualKey]
     : null;
@@ -417,6 +360,16 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   ];
 
   const handleCheckQuiz = () => {
+    const answered = allModuleQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
+    if (answered < allModuleQuizQuestions.length) {
+      onNotify?.(
+        isNe
+          ? `कृपया नतिजा हेर्नुअघि सबै ${allModuleQuizQuestions.length} प्रश्नको उत्तर छान्नुहोस्।`
+          : `Please answer all ${allModuleQuizQuestions.length} questions before checking answers.`,
+        'info'
+      );
+      return;
+    }
     let correct = 0;
     allModuleQuizQuestions.forEach((q) => {
       if (quizAnswers[q.id] === q.correctIndex) correct += 1;
@@ -594,7 +547,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
               </button>
             </div>
 
-            <div className="max-h-[68vh] lg:max-h-[780px] overflow-y-auto divide-y divide-[#E4E2DC] dark:divide-white/[0.09]">
+            <div className="max-h-[68vh] lg:max-h-[780px] overflow-y-auto divide-y divide-[#D9E6F7] dark:divide-white/[0.09]">
               {ACADEMY_LEVELS.map((stage) => {
                 const stageChapters = courseChapters.filter((ch) => ch.level === stage.id);
                 if (stageChapters.length === 0) return null;
@@ -618,7 +571,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                               ? 'bg-slate-950 text-white dark:bg-sky-500/20 dark:text-white dark:border dark:border-sky-400/40'
                               : isDark
                                 ? 'hover:bg-white/[0.04] text-slate-300'
-                                : 'hover:bg-[#FAF9F6] text-slate-800'
+                                : 'hover:bg-[#F3F8FE] text-slate-800'
                           }`}
                         >
                           <div className="flex items-start gap-2.5 min-w-0">
@@ -674,7 +627,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                     type="button"
                     onClick={() => setIsSyllabusOpen(true)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-sans text-xs cursor-pointer ${
-                      isDark ? 'border-white/15 bg-[#070A12] text-slate-200' : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900'
+                      isDark ? 'border-white/15 bg-[#071225] text-slate-200' : 'border-[#D9E6F7] bg-[#F3F8FE] text-slate-900'
                     }`}
                   >
                     <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -735,32 +688,71 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
             {!isChapterLockedForGuest && (
               <div className={`rounded-xl border p-3.5 space-y-2.5 ${subtlePanel}`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleToggleGeminiAudio}
-                      disabled={audioLoading}
+                      onClick={() => void handleToggleGeminiAudio('slide')}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                        isPlayingAudio
-                          ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
-                          : 'bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950'
+                        narration.activeKey === currentSlideAudioKey && narration.status === 'playing'
+                          ? 'bg-[#0E63E5] text-white'
+                          : 'bg-[#0A3572] hover:bg-[#0E4A9E] text-white'
                       }`}
                     >
-                      {audioLoading ? (
+                      {narration.activeKey === currentSlideAudioKey && narration.status === 'loading' ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : isPlayingAudio ? (
+                      ) : narration.activeKey === currentSlideAudioKey && narration.status === 'playing' ? (
                         <Pause className="h-3.5 w-3.5" />
                       ) : (
                         <Play className="h-3.5 w-3.5" />
                       )}
                       <span>
-                        {audioLoading
+                        {narration.activeKey === currentSlideAudioKey && narration.status === 'loading'
                           ? isNe ? 'अडियो तयार हुँदै...' : 'Generating Voice...'
-                          : isPlayingAudio
-                            ? isNe ? 'वाचन रोक्नुहोस्' : 'Pause Audio'
-                            : isNe ? 'नेपाली गुरु आवाजमा सुन्नुहोस्' : 'Play Studio Narration'}
+                          : narration.activeKey === currentSlideAudioKey && narration.status === 'playing'
+                            ? isNe ? 'वाचन रोक्नुहोस्' : 'Pause Slide'
+                            : isNe ? 'यो स्लाइड सुन्नुहोस्' : 'Read Current Slide'}
                       </span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleGeminiAudio('full')}
+                      className={`px-3 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                        narration.activeKey === fullLessonAudioKey && (narration.status === 'playing' || narration.status === 'loading')
+                          ? 'border-[#0E63E5] bg-[#0E63E5] text-white'
+                          : isDark
+                            ? 'border-blue-300/20 bg-[#0F2040] text-blue-100 hover:border-blue-300/40'
+                            : 'border-[#CFE1F9] bg-white text-[#0A3572] hover:bg-[#EBF4FF]'
+                      }`}
+                    >
+                      {narration.activeKey === fullLessonAudioKey && narration.status === 'loading' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : narration.activeKey === fullLessonAudioKey && narration.status === 'playing' ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {narration.activeKey === fullLessonAudioKey && narration.status === 'playing'
+                          ? isNe
+                            ? `पूरा पाठ (${narration.chunkIndex + 1}/${narration.totalChunks})`
+                            : `Full Lesson (${narration.chunkIndex + 1}/${narration.totalChunks})`
+                          : isNe
+                            ? 'पूरा पाठ सुन्नुहोस्'
+                            : 'Read Full Lesson'}
+                      </span>
+                    </button>
+
+                    {narration.activeKey && (
+                      <button
+                        type="button"
+                        onClick={stopCurrentAudio}
+                        className="p-2 rounded-lg border border-rose-300/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                        aria-label={isNe ? 'वाचन बन्द गर्नुहोस्' : 'Stop narration'}
+                      >
+                        <Square className="h-3.5 w-3.5 fill-current" />
+                      </button>
+                    )}
 
                     <div className="flex items-center gap-1 text-[11px] font-mono">
                       {[0.9, 1.0, 1.15].map((rate) => (
@@ -770,8 +762,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                           onClick={() => setAudioRate(rate)}
                           className={`px-2 py-1 rounded border cursor-pointer ${
                             audioRate === rate
-                              ? 'border-sky-700 bg-sky-700 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-slate-950 font-bold'
-                              : `${subtleDivider} text-slate-500 hover:text-slate-950 dark:hover:text-white`
+                              ? 'border-[#0E63E5] bg-[#0E63E5] text-white font-bold'
+                              : `${subtleDivider} text-slate-500 hover:text-[#0A254E] dark:hover:text-white`
                           }`}
                         >
                           {rate}x
@@ -789,7 +781,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowTranscript((prev) => !prev)}
-                      className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400 font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-[#0E63E5] dark:text-[#60A5FA] font-semibold hover:underline cursor-pointer whitespace-nowrap"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       <span>{showTranscript ? (isNe ? 'पाठ लुकाउनुहोस्' : 'Hide Script') : (isNe ? 'वाचन पाठ हेर्नुहोस्' : 'Read Script')}</span>
@@ -806,21 +798,22 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                     value={audioCurrentTime}
                     onChange={handleSeekAudio}
                     aria-label="Audio narration progress"
-                    className="w-full accent-sky-700 dark:accent-sky-400 cursor-pointer h-1.5"
+                    className="w-full accent-[#0E63E5] cursor-pointer h-1.5"
                   />
                 )}
 
                 {audioUnavailable && (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
-                    {isNe
-                      ? 'जेमिनी भ्वाइस अस्थायी रूपमा उपलब्ध छैन—तलको सफा वाचन पाठ पढ्न सक्नुहुन्छ।'
-                      : 'Voice stream is temporarily unavailable right now — the full clean narration transcript is shown below.'}
+                    {narration.errorMessage ||
+                      (isNe
+                        ? 'जेमिनी भ्वाइस अस्थायी रूपमा उपलब्ध छैन—तलको सफा वाचन पाठ पढ्न सक्नुहुन्छ।'
+                        : 'Voice stream is temporarily unavailable right now — the full clean narration transcript is shown below.')}
                   </p>
                 )}
 
                 {showTranscript && (
                   <div className={`pt-2 border-t ${subtleDivider} text-xs sm:text-[13px] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    {spokenScriptText}
+                    {narrationMode === 'full' ? fullLessonScriptText : spokenScriptText}
                   </div>
                 )}
               </div>
@@ -841,8 +834,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         isActive
                           ? 'bg-sky-700 border-sky-700 text-white dark:bg-sky-500 dark:border-sky-500 dark:text-slate-950 shadow-sm'
                           : isDark
-                            ? 'bg-[#070A12] hover:bg-white/[0.04] text-slate-300 border-white/[0.09]'
-                            : 'bg-[#FAF9F6] hover:bg-stone-100 text-slate-700 border-[#E4E2DC]'
+                            ? 'bg-[#071225] hover:bg-white/[0.04] text-slate-300 border-blue-300/[0.12]'
+                            : 'bg-[#F3F8FE] hover:bg-stone-100 text-slate-700 border-[#D9E6F7]'
                       }`}
                     >
                       <SlideIcon className="h-3.5 w-3.5" />
@@ -885,7 +878,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                   className={`px-5 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap ${
                     isDark
                       ? 'border-white/15 text-slate-200 hover:bg-white/5'
-                      : 'border-[#E4E2DC] text-slate-800 hover:bg-white'
+                      : 'border-[#D9E6F7] text-slate-800 hover:bg-white'
                   }`}
                 >
                   {isNe ? 'निःशुल्क अध्याय १ मा फर्कनुहोस्' : 'Back to Free Module 1'}
@@ -919,7 +912,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         />
                         <figcaption
                           className={`px-5 py-3 text-xs border-t ${subtleDivider} ${
-                            isDark ? 'bg-[#070A12] text-slate-300' : 'bg-[#FAF9F6] text-slate-600'
+                            isDark ? 'bg-[#071225] text-slate-300' : 'bg-[#F3F8FE] text-slate-600'
                           }`}
                         >
                           {isNe ? activeVisual.captionNe : activeVisual.captionEn}
@@ -933,7 +926,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                       </div>
                       <ul className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm leading-relaxed">
                         {(isNe ? activeChapter.keyTakeawaysNe : activeChapter.keyTakeawaysEn).map((tk, i) => (
-                          <li key={i} className={`p-3.5 rounded-xl border ${isDark ? 'border-white/[0.08] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'}`}>
+                          <li key={i} className={`p-3.5 rounded-xl border ${isDark ? 'border-blue-300/[0.12] bg-[#0F2040]' : 'border-[#D9E6F7] bg-white'}`}>
                             <span className="block font-mono text-[11px] font-bold text-sky-700 dark:text-sky-400 mb-1">
                               0{i + 1}
                             </span>
@@ -969,8 +962,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                               isActiveStep
                                 ? 'bg-slate-950 border-slate-950 text-white dark:bg-sky-500 dark:border-sky-500 dark:text-slate-950'
                                 : isDark
-                                  ? 'border-white/[0.09] bg-[#070A12] text-slate-200 hover:border-white/25'
-                                  : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:border-slate-400'
+                                  ? 'border-blue-300/[0.12] bg-[#071225] text-slate-200 hover:border-white/25'
+                                  : 'border-[#D9E6F7] bg-[#F3F8FE] text-slate-800 hover:border-slate-400'
                             }`}
                           >
                             <span
@@ -1064,13 +1057,13 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                                 <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                                   {isNe ? dive.architectureNe : dive.architectureEn}
                                 </p>
-                                <div className={`p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed ${isDark ? 'border-sky-500/25 bg-[#0E1420] text-sky-200' : 'border-sky-200 bg-sky-50/60 text-slate-900'}`}>
+                                <div className={`p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed ${isDark ? 'border-sky-500/25 bg-[#0F2040] text-sky-200' : 'border-sky-200 bg-sky-50/60 text-slate-900'}`}>
                                   <strong className="text-sky-700 dark:text-sky-400">
                                     {isNe ? 'नेपाल कार्यक्षेत्र प्रयोग: ' : 'Nepal Field Playbook: '}
                                   </strong>
                                   {isNe ? dive.nepalPlaybookNe : dive.nepalPlaybookEn}
                                 </div>
-                                <div className={`rounded-xl border p-3.5 space-y-2 ${isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'}`}>
+                                <div className={`rounded-xl border p-3.5 space-y-2 ${isDark ? 'border-blue-300/[0.12] bg-[#0F2040]' : 'border-[#D9E6F7] bg-white'}`}>
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
                                     <span>{isNe ? 'कपी-रेडी प्रम्प्ट / टेम्प्लेट' : 'Ready-to-Use Prompt / Config'}</span>
                                     <div className="flex items-center gap-3">
@@ -1112,7 +1105,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
 
                     {/* Reference Comparison Matrix */}
                     <div className={`rounded-2xl border overflow-hidden ${subtleDivider}`}>
-                      <div className={`px-5 py-3.5 border-b ${subtleDivider} ${isDark ? 'bg-[#070A12]' : 'bg-[#FAF9F6]'}`}>
+                      <div className={`px-5 py-3.5 border-b ${subtleDivider} ${isDark ? 'bg-[#071225]' : 'bg-[#F3F8FE]'}`}>
                         <h3 className="text-sm font-bold font-display">
                           {isNe ? activeChapter.dataTable.titleNe : activeChapter.dataTable.titleEn}
                         </h3>
@@ -1120,13 +1113,13 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs sm:text-sm border-collapse">
                           <thead>
-                            <tr className={`border-b ${subtleDivider} ${isDark ? 'bg-[#070A12]' : 'bg-white'}`}>
+                            <tr className={`border-b ${subtleDivider} ${isDark ? 'bg-[#071225]' : 'bg-white'}`}>
                               {(isNe ? activeChapter.dataTable.headersNe : activeChapter.dataTable.headersEn).map((h, i) => (
                                 <th key={i} className="px-4 py-3 font-semibold whitespace-nowrap">{h}</th>
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E4E2DC] dark:divide-white/[0.09]">
+                          <tbody className="divide-y divide-[#D9E6F7] dark:divide-white/[0.09]">
                             {(isNe ? activeChapter.dataTable.rowsNe : activeChapter.dataTable.rowsEn).map((row, rIdx) => (
                               <tr key={rIdx} className={isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-stone-50'}>
                                 {row.map((cell, cIdx) => (
@@ -1249,8 +1242,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         }
                         className={`w-full rounded-xl border p-4 text-xs sm:text-sm font-sans ${
                           isDark
-                            ? 'border-white/15 bg-[#070A12] text-white placeholder:text-slate-500'
-                            : 'border-[#E4E2DC] bg-white text-slate-950 placeholder:text-slate-400'
+                            ? 'border-white/15 bg-[#071225] text-white placeholder:text-slate-500'
+                            : 'border-[#D9E6F7] bg-white text-slate-950 placeholder:text-slate-400'
                         }`}
                       />
 
@@ -1407,8 +1400,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                                     chosen === optIdx
                                       ? 'bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950 font-semibold'
                                       : isDark
-                                        ? 'border-white/10 bg-[#0E1420] text-slate-200 hover:border-white/25'
-                                        : 'border-[#E4E2DC] bg-white text-slate-800 hover:border-slate-400'
+                                        ? 'border-white/10 bg-[#0F2040] text-slate-200 hover:border-white/25'
+                                        : 'border-[#D9E6F7] bg-white text-slate-800 hover:border-slate-400'
                                   }`}
                                 >
                                   {opt}
@@ -1453,14 +1446,14 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         type="button"
                         disabled={isCourseLocked}
                         onClick={handleCheckQuiz}
-                        className="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 text-xs font-bold cursor-pointer transition-colors"
+                        className="px-6 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-bold cursor-pointer transition-colors"
                       >
                         {isNe ? 'नतिजा जाँच गर्नुहोस्' : 'Check Answers'}
                       </button>
                     </div>
 
                     {/* Capstone Project Milestone Note */}
-                    <div className={`p-5 rounded-2xl border space-y-3 ${isDark ? 'border-rose-500/30 bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'}`}>
+                    <div className={`p-5 rounded-2xl border space-y-3 ${isDark ? 'border-rose-500/30 bg-[#071225]' : 'border-[#D9E6F7] bg-[#F3F8FE]'}`}>
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="text-sm sm:text-base font-bold font-display flex items-center gap-2 text-rose-700 dark:text-rose-400">
                           <FolderKanban className="h-4 w-4" />
@@ -1483,8 +1476,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         placeholder={isNe ? activeChapter.projectPromptHintNe : activeChapter.projectPromptHintEn}
                         className={`w-full rounded-xl border p-3.5 text-xs sm:text-sm ${
                           isDark
-                            ? 'border-white/15 bg-[#0E1420] text-white placeholder:text-slate-500'
-                            : 'border-[#E4E2DC] bg-white text-slate-950 placeholder:text-slate-400'
+                            ? 'border-white/15 bg-[#0F2040] text-white placeholder:text-slate-500'
+                            : 'border-[#D9E6F7] bg-white text-slate-950 placeholder:text-slate-400'
                         }`}
                       />
 
@@ -1521,7 +1514,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                   className={`px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
                     activeSlideIndex === 0 && !prevChapter ? 'opacity-40 cursor-not-allowed' : ''
                   } ${
-                    isDark ? 'border-white/15 text-slate-200 hover:bg-white/5' : 'border-[#E4E2DC] text-slate-800 hover:bg-[#FAF9F6]'
+                    isDark ? 'border-white/15 text-slate-200 hover:bg-white/5' : 'border-[#D9E6F7] text-slate-800 hover:bg-[#F3F8FE]'
                   }`}
                 >
                   <ArrowLeft className="h-4 w-4" />

@@ -192,34 +192,34 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
     <section
       className={`py-16 sm:py-20 border-t transition-colors ${
         isDark
-          ? 'border-white/[0.08] bg-[#071225]'
-          : 'border-slate-900/[0.07] bg-[#EBF3FC]'
+          ? 'border-blue-300/[0.12] bg-[#071225]'
+          : 'border-[#D9E6F7] bg-[#F3F8FE]'
       }`}
       aria-label="Masterclass Academy and Essential Nepal Utilities"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
         <div
           className={`flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-8 border-b ${
-            isDark ? 'border-white/[0.08]' : 'border-slate-900/[0.07]'
+            isDark ? 'border-blue-300/[0.12]' : 'border-[#D9E6F7]'
           }`}
         >
           <div>
-            <div className="text-xs font-medium tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA] mb-1.5">
+            <div className="text-xs font-semibold tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA] mb-1.5">
               {isNe ? 'एकेडेमी र दैनिक कार्यस्थल' : 'Academy Studio & Daily Utilities'}
             </div>
             <h2
-              className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${
-                isDark ? 'text-white' : 'text-slate-950'
+              className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-display ${
+                isDark ? 'text-white' : 'text-[#0A3572]'
               }`}
             >
-              {isNe ? '१२-अध्याय सिकाइ र दैनिक एआई उपकरण' : '12-Module Masterclass & Daily Nepal Suite'}
+              {isNe ? '९-लेभल एआई एकेडेमी र दैनिक उपकरण' : '9-Level AI Academy & Daily Nepal Suite'}
             </h2>
           </div>
 
-          <p className={`text-sm max-w-lg ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <p className={`text-sm max-w-lg ${isDark ? 'text-blue-100/80' : 'text-[#31517B]'}`}>
             {isNe
-              ? 'पहिलो २ अध्याय बिना लग-इन निःशुल्क पढ्नुहोस् र नेपाली आवाजमा सुन्नुहोस्, वा दैनिक कामका १४ उपकरण प्रयोग गर्नुहोस्।'
-              : 'Preview Modules 1 & 2 openly with natural voice narration, or launch our 14 verified daily tools.'}
+              ? '४५ हप्ता, २३० अध्याय, १२ अन्तर्क्रियात्मक ल्याब र नेपाली अडियो सहित — दैनिक कामका १४ उपकरण सँगै।'
+              : 'Explore 45 weeks, 230 bilingual chapters, 12 interactive labs, and our 14 verified daily utilities.'}
           </p>
         </div>
 
@@ -243,22 +243,22 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                 className="w-full h-full object-cover object-[center_28%] transition-transform duration-500 ease-out group-hover/academy:scale-[1.02]"
               />
               <div
-                className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/32 to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-[#0A3572]/95 via-[#0A3572]/38 to-transparent"
                 aria-hidden="true"
               />
               <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3 text-white">
                 <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-300">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200">
                     <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                    <span>{isNe ? 'निःशुल्क पूर्वदृश्य खुला · अध्याय १ र २' : 'Open Preview · Modules 1 & 2 Free'}</span>
+                    <span>{isNe ? 'निःशुल्क पूर्वदृश्य खुला · ९ लेभल, २३० अध्याय' : 'Free Forever · 9 Levels, 230 Chapters'}</span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-bold font-display leading-snug">
-                    {isNe ? 'नेपालएआई मास्टरक्लास एकेडेमी' : 'NepalAI Masterclass Academy'}
+                  <h3 className="text-xl sm:text-2xl font-extrabold font-display leading-snug">
+                    {isNe ? 'नेपालएआई लर्निङ एकेडेमी' : 'NepalAI Learning Academy'}
                   </h3>
                 </div>
 
-                <span className="font-mono text-xs text-slate-200 whitespace-nowrap shrink-0">
-                  {isNe ? '१२ अध्याय · नेपाली अडियो सहित' : '12 Modules · Gemini Voice'}
+                <span className="font-mono text-xs text-blue-100 whitespace-nowrap shrink-0">
+                  {isNe ? '१२ ल्याब · ८ प्रोजेक्ट · ९ प्रमाणपत्र' : '12 Labs · 8 Projects · 9 Certs'}
                 </span>
               </div>
             </div>
@@ -324,20 +324,20 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
 
               <div
                 className={`pt-4 border-t flex flex-wrap items-center justify-between gap-3 ${
-                  isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+                  isDark ? 'border-blue-300/[0.12]' : 'border-[#E3ECF8]'
                 }`}
               >
-                <div className="text-xs text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-[#31517B] dark:text-blue-200/80">
                   {isNe
-                    ? 'तह १ आधारभूत · तह २ अभ्यासकर्ता · तह ३ आर्किटेक्ट'
-                    : 'Stage 1 Foundation · Stage 2 Practitioner · Stage 3 Architect'}
+                    ? 'लेभल ० डिजिटल साक्षरता → लेभल ८ एआई स्टार्टअप'
+                    : 'Level 0 Foundations → Level 8 SaaS & Monetization'}
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleOpenChapter('ch-01-what-is-ai-history')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  onClick={() => handleNavigate('learn')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                 >
-                  <span>{isNe ? 'अध्याय १ निःशुल्क खोल्नुहोस्' : 'Start Free Lesson 1'}</span>
+                  <span>{isNe ? 'एकेडेमी ड्यासबोर्ड खोल्नुहोस्' : 'Open Learning Academy'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -445,10 +445,10 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
             type="button"
             onClick={() => setShowMoreWorkspaces((prev) => !prev)}
             aria-expanded={showMoreWorkspaces}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl border text-xs font-semibold transition-all duration-200 shadow-soft hover:shadow-cozy cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 shadow-soft hover:shadow-cozy cursor-pointer whitespace-nowrap shrink-0 ${
               isDark
-                ? 'border-white/[0.11] bg-[#0E1525]/90 hover:border-sky-400/40 text-slate-200'
-                : 'border-slate-900/[0.08] bg-white hover:border-sky-600/35 text-slate-800'
+                ? 'border-blue-300/[0.16] bg-[#0F2040] hover:border-[#60A5FA]/50 text-blue-100'
+                : 'border-[#CFE1F9] bg-white hover:border-[#0E63E5]/45 text-[#0A3572]'
             }`}
           >
             <span>

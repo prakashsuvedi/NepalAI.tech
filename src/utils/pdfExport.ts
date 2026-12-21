@@ -12,6 +12,12 @@ import { JewelryCalculationResult, BullionType } from './nepalBullionCalculator'
 import { NepseTradeResult } from './nepseCalculator';
 import { EvTaxResult } from './nepalEvCalculator';
 import { calculateIrdTax, numberToEnglishWords, numberToNepaliWords } from './nepalInvoiceEngine';
+import {
+  buildCertificateData,
+  buildCertificateHtml,
+  CertificateInputParams,
+  generateCertificateQrDataUrl,
+} from './certificateTemplate';
 
 function escapeHtml(value: string | number | undefined | null): string {
   return String(value ?? '')
@@ -1208,63 +1214,173 @@ export function exportSarkariChecklistPdf(params: {
   });
 }
 
-export function exportAcademyCertificatePdf(params: {
-  certificateId: string;
-  recipientName: string;
-  courseTitle: string;
-  examScore: number;
-  totalModules: number;
-  issuedAt: string;
-  totalXp?: number;
-  verifyUrl?: string;
-  isSample?: boolean;
-}): void {
-  const issuedAd = new Date(params.issuedAt).toISOString().split('T')[0];
-  const verifyHref = params.isSample
-    ? 'Sample Preview — Pass Final Exam (80%+) to activate live verification link'
-    : params.verifyUrl || `https://nepalai.tech/learn?cert=${encodeURIComponent(params.certificateId)}`;
+function openCertificateLandscapeModal(html: string, title: string, certId: string, isSample: boolean): void {
+  if (typeof document === 'undefined') return;
 
-  exportBrandedPdfDocument({
-    documentTitle: `NepalAI_Academy_Diploma_${params.certificateId}`,
-    headerTitleEn: params.isSample
-      ? 'Certificate of Sovereign AI Mastery (Sample Preview)'
-      : 'Certificate of Sovereign AI Mastery',
-    headerTitleNe: 'नेपालएआई सिकाइ एकेडेमी · आधिकारिक दक्षता प्रमाणपत्र',
-    badgeText: params.isSample ? 'Sample Preview Only' : 'Verified Academy Diploma',
-    referenceNo: params.certificateId,
-    metadataRows: [
-      { label: 'Certificate ID', value: params.certificateId },
-      { label: 'Course Track', value: params.courseTitle },
-      { label: 'Modules Mastered', value: `${params.totalModules} Sequential Modules` },
-      { label: 'Issued Date (AD)', value: issuedAd },
-      ...(typeof params.totalXp === 'number'
-        ? [{ label: 'Academy Experience', value: `${params.totalXp} XP` }]
-        : []),
-      { label: 'Public Verification', value: verifyHref },
-    ],
-    bodyHtml: `
-      <div style="border:2px solid #0e7490; border-radius:12px; padding:26px 24px; margin:14px 0; background:#f8fafc; text-align:center;">
-        <div style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#0e7490; font-weight:700;">
-          ${params.isSample ? 'SAMPLE LAYOUT · ' : ''}This certifies that · प्रमाणित गरिन्छ कि
-        </div>
-        <div style="font-size:26px; font-weight:800; color:#0f172a; margin:10px 0 6px;">
-          ${escapeHtml(params.recipientName)}
-        </div>
-        <p style="font-size:12.5px; color:#334155; max-width:560px; margin:0 auto 16px; line-height:1.65;">
-          has successfully completed <strong>${escapeHtml(params.courseTitle)}</strong> (${params.totalModules} modules, bilingual Nepali &amp; English labs, and Sovereign AI capstone assessments) with a verified final assessment score of:
-        </p>
-        <div style="display:inline-block; padding:10px 24px; border-radius:10px; background:#0f172a; color:#ffffff; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;">
-          ${Math.round(params.examScore)}% · ${params.isSample ? 'Sample Score (80%+ Required)' : 'Distinction Pass'}
-        </div>
-      </div>
-      <div style="margin-top:14px; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:11px; color:#334155; display:flex; justify-content:space-between; gap:12px;">
-        <span><strong>Registry Verification URL:</strong> ${escapeHtml(verifyHref)}</span>
-        <span style="font-family:ui-monospace,monospace;">ID: ${escapeHtml(params.certificateId)}</span>
-      </div>
-    `,
-    includeSignatureBlock: true,
-    footerNote: params.isSample
-      ? 'Sample Diploma Preview • Complete the 12-question exam (80%+) at nepalai.tech/learn to mint your verified ID'
-      : `Verified Registry Record • nepalai.tech/learn?cert=${params.certificateId}`,
+  const existingModal = document.getElementById('nepalai-a4-preview-modal');
+  if (existingModal) existingModal.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'nepalai-a4-preview-modal';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', title);
+  overlay.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'z-index:99999',
+    'background:rgba(7,18,37,0.86)',
+    'backdrop-filter:blur(6px)',
+    'display:flex',
+    'flex-direction:column',
+    'align-items:center',
+    'justify-content:center',
+    'padding:14px',
+    'box-sizing:border-box',
+  ].join(';');
+
+  const shell = document.createElement('div');
+  shell.style.cssText = [
+    'width:100%',
+    'max-width:1160px',
+    'height:100%',
+    'max-height:92vh',
+    'background:#e8f1fb',
+    'border-radius:16px',
+    'border:1px solid rgba(96,165,250,0.35)',
+    'overflow:hidden',
+    'display:flex',
+    'flex-direction:column',
+    'box-shadow:0 24px 64px rgba(0,0,0,0.48)',
+  ].join(';');
+
+  const toolbar = document.createElement('div');
+  toolbar.style.cssText = [
+    'display:flex',
+    'flex-wrap:wrap',
+    'align-items:center',
+    'justify-content:space-between',
+    'gap:10px',
+    'padding:12px 18px',
+    'background:#0A3572',
+    'color:#ffffff',
+    'border-bottom:1px solid rgba(255,255,255,0.14)',
+    'font-family:system-ui,-apple-system,sans-serif',
+  ].join(';');
+
+  const titleWrap = document.createElement('div');
+  const headingEl = document.createElement('div');
+  headingEl.textContent = title;
+  headingEl.style.cssText = 'font-size:13.5px;font-weight:700;color:#ffffff;';
+  const subEl = document.createElement('div');
+  subEl.textContent = `${isSample ? 'Sample Preview' : 'Verified Diploma'} · ID: ${certId} · A4 Landscape`;
+  subEl.style.cssText = 'font-size:11px;color:#BFDBFE;font-family:ui-monospace,monospace;';
+  titleWrap.appendChild(headingEl);
+  titleWrap.appendChild(subEl);
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+
+  const iframe = document.createElement('iframe');
+  iframe.title = title;
+  iframe.style.cssText = 'width:100%;flex:1;border:0;background:#e8f1fb;';
+
+  const printBtn = document.createElement('button');
+  printBtn.type = 'button';
+  printBtn.textContent = 'Print / Save A4 PDF';
+  printBtn.style.cssText = [
+    'padding:7px 14px',
+    'border-radius:8px',
+    'border:0',
+    'background:#0E63E5',
+    'color:#ffffff',
+    'font-size:12px',
+    'font-weight:700',
+    'cursor:pointer',
+  ].join(';');
+  printBtn.onclick = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      window.print();
+    }
+  };
+
+  const downloadBtn = document.createElement('button');
+  downloadBtn.type = 'button';
+  downloadBtn.textContent = 'Download HTML';
+  downloadBtn.style.cssText = [
+    'padding:7px 12px',
+    'border-radius:8px',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'background:rgba(255,255,255,0.1)',
+    'color:#ffffff',
+    'font-size:12px',
+    'font-weight:600',
+    'cursor:pointer',
+  ].join(';');
+  downloadBtn.onclick = () => {
+    const safeName = `NepalAI_Certificate_${certId}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = 'Close';
+  closeBtn.style.cssText = [
+    'padding:7px 12px',
+    'border-radius:8px',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'background:transparent',
+    'color:#DBEAFE',
+    'font-size:12px',
+    'font-weight:600',
+    'cursor:pointer',
+  ].join(';');
+
+  const cleanup = () => {
+    document.removeEventListener('keydown', onKeyDown);
+    overlay.remove();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') cleanup();
+  };
+
+  closeBtn.onclick = cleanup;
+  overlay.onclick = (e) => {
+    if (e.target === overlay) cleanup();
+  };
+  document.addEventListener('keydown', onKeyDown);
+
+  actions.appendChild(printBtn);
+  actions.appendChild(downloadBtn);
+  actions.appendChild(closeBtn);
+  toolbar.appendChild(titleWrap);
+  toolbar.appendChild(actions);
+  shell.appendChild(toolbar);
+  shell.appendChild(iframe);
+  overlay.appendChild(shell);
+  document.body.appendChild(overlay);
+
+  iframe.srcdoc = html;
+}
+
+export function exportAcademyCertificatePdf(params: CertificateInputParams): void {
+  const data = buildCertificateData(params);
+  const lang = params.language === 'ne' ? 'ne' : 'en';
+  const title = lang === 'ne' ? 'नेपालएआई समापन प्रमाणपत्र' : 'NepalAI Certificate of Completion';
+
+  void generateCertificateQrDataUrl(data.verifyUrl).then((qrDataUrl) => {
+    const html = buildCertificateHtml(data, qrDataUrl, lang);
+    openCertificateLandscapeModal(html, title, data.certificateId, data.isSample);
   });
 }

@@ -34,15 +34,15 @@ export const AcademyInteractiveLab: React.FC<InteractiveLabProps> = ({
   const isNe = language === 'ne';
 
   const cardBg = isDark
-    ? 'border-white/10 bg-[#080A0F] text-slate-100'
-    : 'border-stone-200 bg-[#FAF9F6] text-slate-950';
+    ? 'border-white/10 bg-[#071225] text-slate-100'
+    : 'border-stone-200 bg-[#F3F8FE] text-slate-950';
 
   const subPanelBg = isDark
-    ? 'border-white/10 bg-[#0F131C] text-slate-200'
+    ? 'border-white/10 bg-[#0F2040] text-slate-200'
     : 'border-stone-200 bg-white text-slate-800';
 
   const inputBg = isDark
-    ? 'border-white/15 bg-[#0F131C] text-white placeholder:text-slate-500'
+    ? 'border-white/15 bg-[#0F2040] text-white placeholder:text-slate-500'
     : 'border-stone-300 bg-white text-slate-950 placeholder:text-slate-400';
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -727,7 +727,7 @@ export const AcademyInteractiveLab: React.FC<InteractiveLabProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopy('prompt-copy', assembledPrompt)}
-                className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedId === 'prompt-copy' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedId === 'prompt-copy' ? (isNe ? 'कपी भयो!' : 'Copied!') : (isNe ? 'प्रम्प्ट कपी गर्नुहोस्' : 'Copy Master Prompt')}</span>
@@ -1001,7 +1001,7 @@ export const AcademyInteractiveLab: React.FC<InteractiveLabProps> = ({
               <button
                 type="button"
                 onClick={() => setSimStep((prev) => (prev >= 4 ? 1 : prev + 1))}
-                className="px-4 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 rounded-lg bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Play className="h-3.5 w-3.5" />
                 <span>{isNe ? `चरण ${simStep}/4 · अर्को नोड हेर्नुहोस्` : `Step ${simStep}/4 · Next Node`}</span>

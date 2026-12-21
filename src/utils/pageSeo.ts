@@ -64,7 +64,7 @@ export const PAGE_SEO_REGISTRY: PageSeoConfig[] = [
             '@id': `${base}/#organization`,
             name: 'NepalAI.tech (ScamSpike Solutions Pvt. Ltd.)',
             url: `${base}/`,
-            logo: `${base}/favicon.svg`,
+            logo: `${base}/pwa-512x512.png`,
             founder: {
               '@type': 'Person',
               name: 'Prakash Suvedi',

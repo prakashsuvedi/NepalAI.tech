@@ -73,6 +73,17 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
     return 20;
   });
 
+  const todayKey = `nepalai_study_mins_${new Date().toISOString().slice(0, 10)}`;
+  const [trackedMinutes, setTrackedMinutes] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(todayKey));
+      if (Number.isFinite(saved) && saved >= 0) return Math.round(saved);
+    } catch {
+      // ignore storage errors
+    }
+    return 0;
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(GOAL_STORAGE_KEY, String(dailyGoalMinutes));
@@ -81,25 +92,44 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
     }
   }, [dailyGoalMinutes]);
 
+  // Increment active study tracker gently while learner has the Academy dashboard open
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTrackedMinutes((prev) => {
+        const next = prev + 1;
+        try {
+          localStorage.setItem(todayKey, String(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [todayKey]);
+
   const progressPct =
     totalInteractiveLessons > 0
       ? Math.round((completedLessonsCount / totalInteractiveLessons) * 100)
       : 0;
 
-  // Daily study progress estimate from session XP / completed lessons (gentle, encouraging, clamped)
+  // Truthful daily progress combining active session minutes + completed lesson credit
   const studiedMinutes = Math.min(
     dailyGoalMinutes,
-    Math.max(5, Math.round(completedLessonsCount * 4 + (xpPoints > 0 ? 5 : 0)))
+    trackedMinutes + (completedLessonsCount > 0 ? Math.min(10, completedLessonsCount * 2) : 0)
   );
-  const goalPct = Math.min(100, Math.round((studiedMinutes / dailyGoalMinutes) * 100));
+  const goalPct =
+    dailyGoalMinutes > 0
+      ? Math.min(100, Math.round((studiedMinutes / dailyGoalMinutes) * 100))
+      : 0;
 
   const nextChapter =
     ACADEMY_CHAPTERS.find((c) => c.id === nextChapterId) || ACADEMY_CHAPTERS[0];
 
-  // SVG donut math
+  // SVG donut math (truthful 0% when no lessons completed)
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
-  const strokeOffset = circumference - (Math.max(progressPct, 4) / 100) * circumference;
+  const strokeOffset = circumference - (progressPct / 100) * circumference;
 
   const cardSurface = isDark
     ? 'bg-[#0F2040] border-blue-300/[0.12] text-white'
@@ -229,7 +259,7 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
             <div className="h-2 w-full rounded-full bg-white/90 dark:bg-blue-950/80 overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#0E63E5] transition-all duration-300"
-                style={{ width: `${Math.max(progressPct, 6)}%` }}
+                style={{ width: `${progressPct}%` }}
               />
             </div>
             <div className="pt-1">
@@ -282,7 +312,7 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
             <div className="h-2 w-full rounded-full bg-slate-200/80 dark:bg-blue-950/80 overflow-hidden">
               <div
                 className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${Math.max(progressPct, 6)}%` }}
+                style={{ width: `${progressPct}%` }}
               />
             </div>
             <div className="pt-1">
@@ -356,7 +386,7 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
                 <div className="h-2.5 w-full rounded-full bg-[#E8F1FD] dark:bg-blue-950 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-[#0E63E5] transition-all duration-300"
-                    style={{ width: `${Math.max(progressPct, 5)}%` }}
+                    style={{ width: `${progressPct}%` }}
                   />
                 </div>
               </div>

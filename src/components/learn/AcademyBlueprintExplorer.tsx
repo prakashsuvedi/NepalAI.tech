@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -7,8 +7,12 @@ import {
   ChevronUp,
   Clock,
   Layers,
+  Loader2,
   PlayCircle,
   Search,
+  Square,
+  Volume2,
+  X,
 } from 'lucide-react';
 import { Language, ThemeMode } from '../../types';
 import {
@@ -18,11 +22,18 @@ import {
   TOTAL_BLUEPRINT_CHAPTERS,
   TOTAL_BLUEPRINT_WEEKS,
 } from '../../data/academyBlueprintCurriculum';
+import {
+  NarrationState,
+  stopNarration,
+  subscribeNarration,
+  toggleNarration,
+} from '../../utils/academyAudio';
 
 interface AcademyBlueprintExplorerProps {
   theme: ThemeMode;
   language: Language;
   externalSearch?: string;
+  onClearExternalSearch?: () => void;
   onOpenInteractiveChapter: (chapterId: string) => void;
   onOpenExam: () => void;
 }
@@ -31,6 +42,7 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   theme,
   language,
   externalSearch = '',
+  onClearExternalSearch,
   onOpenInteractiveChapter,
   onOpenExam,
 }) => {
@@ -40,9 +52,33 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   const [selectedPathwayId, setSelectedPathwayId] = useState<string>('all');
   const [studyMode, setStudyMode] = useState<'foundation' | 'professional' | 'intensive'>('professional');
   const [expandedLevels, setExpandedLevels] = useState<number[]>([0, 1, 4]);
-  const [localQuery, setLocalQuery] = useState<string>('');
+  const [localQuery, setLocalQuery] = useState<string>(externalSearch);
+  const [narration, setNarration] = useState<NarrationState>({
+    activeKey: null,
+    status: 'idle',
+    chunkIndex: 0,
+    totalChunks: 0,
+    currentTime: 0,
+    duration: 0,
+  });
 
-  const query = (externalSearch || localQuery).trim().toLowerCase();
+  useEffect(() => {
+    setLocalQuery(externalSearch);
+  }, [externalSearch]);
+
+  useEffect(() => {
+    const unsub = subscribeNarration(setNarration);
+    return () => {
+      unsub();
+      stopNarration();
+    };
+  }, []);
+
+  useEffect(() => {
+    stopNarration();
+  }, [language]);
+
+  const query = localQuery.trim().toLowerCase();
 
   const toggleLevel = (lvl: number) => {
     setExpandedLevels((prev) =>
@@ -103,7 +139,7 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
             </p>
           </div>
 
-          {/* Search box */}
+          {/* Search box + Clear */}
           <div className="relative w-full lg:w-72 shrink-0">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
@@ -111,12 +147,25 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
               value={localQuery}
               onChange={(e) => setLocalQuery(e.target.value)}
               placeholder={isNe ? 'अध्याय वा विषय खोज्नुहोस् (उदा: RAG, 4.11)...' : 'Search chapter, RAG, Python, 4.11...'}
-              className={`w-full rounded-xl border pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0E63E5] ${
+              className={`w-full rounded-xl border pl-9 pr-9 py-2 text-xs sm:text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0E63E5] ${
                 isDark
                   ? 'border-blue-300/15 bg-[#071225] text-white placeholder-slate-400'
                   : 'border-[#CFE1F9] bg-[#F4F9FF] text-[#0A254E] placeholder-slate-500'
               }`}
             />
+            {localQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLocalQuery('');
+                  onClearExternalSearch?.();
+                }}
+                aria-label={isNe ? 'खोज हटाउनुहोस्' : 'Clear search'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-[#0E63E5] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -167,7 +216,7 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
           )}
         </div>
 
-        {/* Study Pace Switch */}
+        {/* Study Pace & Expand/Collapse All */}
         <div className="pt-3 border-t border-[#E4EEF9] dark:border-blue-300/10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -191,12 +240,29 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
               </button>
             ))}
           </div>
-          <span className="text-xs text-slate-600 dark:text-slate-300">
-            <span className="font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
-              {isNe ? currentModeObj.hoursNe : currentModeObj.hoursEn}
-            </span>{' '}
-            · {isNe ? currentModeObj.descNe : currentModeObj.descEn}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
+                {isNe ? currentModeObj.hoursNe : currentModeObj.hoursEn}
+              </span>{' '}
+              · {isNe ? currentModeObj.descNe : currentModeObj.descEn}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedLevels((prev) =>
+                  prev.length === visibleLevels.length
+                    ? []
+                    : visibleLevels.map((l) => l.level)
+                )
+              }
+              className="font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              {expandedLevels.length === visibleLevels.length
+                ? isNe ? 'सबै बन्द गर्नुहोस्' : 'Collapse All'
+                : isNe ? 'सबै खोल्नुहोस्' : 'Expand All'}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -237,9 +303,53 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                     </p>
                   </div>
                 </div>
-                <span className="h-8 w-8 rounded-lg bg-[#EEF5FE] dark:bg-white/[0.06] flex items-center justify-center text-[#0A3572] dark:text-blue-200 shrink-0">
-                  {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const chapterNames = lvl.modules
+                        .flatMap((m) => m.chapters)
+                        .map((c) => `${c.id} ${isNe ? c.titleNe : c.titleEn}`)
+                        .slice(0, 12)
+                        .join(isNe ? '। ' : '. ');
+                      const script = isNe
+                        ? `लेभल ${lvl.level}। ${lvl.titleNe}। उद्देश्य: ${lvl.objectiveNe}। अवधि: ${lvl.durationWeeks} हप्ता। मुख्य अध्यायहरू: ${chapterNames}`
+                        : `Level ${lvl.level}. ${lvl.titleEn}. Objective: ${lvl.objectiveEn}. Duration: ${lvl.durationWeeks} weeks. Key chapters: ${chapterNames}`;
+                      void toggleNarration({
+                        key: `bp-lvl-${lvl.level}`,
+                        text: script,
+                        language,
+                      });
+                    }}
+                    className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors ${
+                      narration.activeKey === `bp-lvl-${lvl.level}`
+                        ? 'bg-[#0E63E5] text-white'
+                        : isDark
+                          ? 'bg-white/[0.06] text-blue-200 hover:bg-white/10'
+                          : 'bg-[#EEF5FE] text-[#0E63E5] hover:bg-[#DFECFE]'
+                    }`}
+                    aria-label={isNe ? `लेभल ${lvl.level} सुन्नुहोस्` : `Listen to Level ${lvl.level}`}
+                  >
+                    {narration.activeKey === `bp-lvl-${lvl.level}` && narration.status === 'loading' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : narration.activeKey === `bp-lvl-${lvl.level}` && (narration.status === 'playing' || narration.status === 'paused') ? (
+                      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {narration.activeKey === `bp-lvl-${lvl.level}` && narration.status === 'loading'
+                        ? isNe ? 'लोड...' : 'Loading...'
+                        : narration.activeKey === `bp-lvl-${lvl.level}` && narration.status === 'playing'
+                          ? isNe ? 'रोक्नुहोस्' : 'Stop'
+                          : isNe ? 'सुन्नुहोस्' : 'Listen'}
+                    </span>
+                  </button>
+                  <span className="h-8 w-8 rounded-lg bg-[#EEF5FE] dark:bg-white/[0.06] flex items-center justify-center text-[#0A3572] dark:text-blue-200 shrink-0">
+                    {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </span>
+                </div>
               </button>
 
               {isOpen && (

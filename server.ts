@@ -898,7 +898,7 @@ const forex = await forexRes.json();`
     });
   });
 
-  // API: Gemini Neural Voice Narration for LMS Slides (/api/tts/narrate)
+  // API: Gemini Neural Voice Narration for LMS Slides & Academy Content (/api/tts/narrate)
   app.post("/api/tts/narrate", async (req, res) => {
     try {
       const { text, language = "ne", cacheKey } = req.body || {};
@@ -914,7 +914,7 @@ const forex = await forexRes.json();`
 
       const resolvedKey =
         typeof cacheKey === "string" && cacheKey.trim()
-          ? cacheKey.trim().slice(0, 120)
+          ? cacheKey.trim().slice(0, 140)
           : `${language}:${cleanText.slice(0, 80)}`;
 
       const cached = ttsAudioCache.get(resolvedKey);
@@ -936,45 +936,43 @@ const forex = await forexRes.json();`
       }
 
       const isNe = language === "ne";
-      const spokenPrompt = isNe
-        ? `यो नेपाली र अंग्रेजी शब्दहरू सहितको शैक्षिक पाठलाई स्पष्ट, सहज र प्राकृतिक गुरुको आवाजमा बिस्तारै वाचन गर्नुहोस्। AI लाई 'ए-आइ', LLM लाई 'एल-एल-एम' र OCR लाई 'ओ-सि-आर' जस्तै सफासँग उच्चारण गर्नुहोस्:\n\n${cleanText}`
-        : `Read this technical lesson slide cleanly in a warm, calm, articulate educator voice:\n\n${cleanText}`;
 
-      const response = await ttsAi.models.generateContent({
+      // Official Interactions API TTS call — passes ONLY the exact text to be read aloud
+      // (style guidance lives in speech_metadata annotation, never in the spoken text itself).
+      const interaction = await ttsAi.interactions.create({
         model: "gemini-3.8-flash-lite-tts",
-        contents: [
+        input: [
           {
-            role: "user",
-            parts: [
+            type: "text",
+            text: cleanText,
+            annotations: [
               {
-                text: spokenPrompt,
-                speechMetadata: {
-                  style: isNe
-                    ? "Warm, articulate Nepali educator speaking clearly at natural pace"
-                    : "Warm, articulate studio instructor explaining concepts clearly",
-                },
+                type: "speech_metadata",
+                style: isNe
+                  ? "Warm, clear, natural Nepali educator reading verbatim at a steady pace"
+                  : "Warm, articulate studio instructor reading verbatim at a clear natural pace",
               },
             ],
           },
         ],
-        config: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: isNe ? "Kore" : "Puck",
-              },
+        response_format: { type: "audio" },
+        generation_config: {
+          speech_config: [
+            {
+              language: isNe ? "ne-NP" : "en-US",
+              voice: isNe ? "Kore" : "Puck",
             },
-          },
+          ],
         },
+        store: false,
       });
 
-      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      const base64Audio = interaction.output_audio?.data;
       if (!base64Audio) {
         return res.status(502).json({ error: "No audio bytes returned from TTS model" });
       }
 
-      if (ttsAudioCache.size >= 40) {
+      if (ttsAudioCache.size >= 80) {
         const oldestKey = ttsAudioCache.keys().next().value;
         if (oldestKey) ttsAudioCache.delete(oldestKey);
       }
@@ -997,40 +995,64 @@ const forex = await forexRes.json();`
 
   // API: LMS Practical Challenge / Contest Evaluator
   app.post("/api/academy/evaluate-challenge", async (req, res) => {
+    const computeHeuristicEval = (rawText: string, lang: string) => {
+      const cleaned = rawText.trim().slice(0, 4000);
+      const wordCount = cleaned.split(/\s+/).filter(Boolean).length;
+      const uniqueWords = new Set(cleaned.toLowerCase().split(/\s+/).filter(Boolean)).size;
+      const hasStructure = /रोल|सन्दर्भ|ढाँचा|उदाहरण|सीमा|role|context|format|json|step|constraint|example|nepal|नेपाल|rag|api|prompt/i.test(cleaned);
+      const lexicalPenalty = uniqueWords < 5 ? 25 : 0;
+      const score = Math.max(
+        25,
+        Math.min(95, 45 + Math.min(35, wordCount * 2) + (hasStructure ? 15 : 0) - lexicalPenalty)
+      );
+      const passed = score >= 75;
+      return {
+        score,
+        passed,
+        feedback:
+          lang === "ne"
+            ? passed
+              ? `राम्रो व्यावहारिक उत्तर (${wordCount} शब्द)। तपाईंले सन्दर्भ र संरचना समेट्नुभएको छ।`
+              : `तपाईंको उत्तर अझै संक्षिप्त छ (${wordCount} शब्द)। स्पष्ट रोल, सन्दर्भ, उदाहरण र अपेक्षित ढाँचा थप्नुहोस्।`
+            : passed
+              ? `Strong practical submission (${wordCount} words) with clear structure and requirements.`
+              : `Your answer needs more depth (${wordCount} words). Add clear role, context, constraints, and expected output format.`,
+        improvementTip:
+          lang === "ne"
+            ? score >= 90
+              ? "उत्कृष्ट स्तर! अब यसलाई वास्तविक डेटा वा एज-केस परीक्षणसहित अभ्यास गर्नुहोस्।"
+              : "अझ उत्कृष्ट नतिजाका लागि कडा सीमा (Constraints) र नमुना आउटपुट (JSON/Table) थप्नुहोस्।"
+            : score >= 90
+              ? "Distinction-level response. Test it against adversarial inputs and real Nepali edge cases next."
+              : "To reach 90%+, specify explicit constraints, edge-case handling, and a concrete sample output.",
+      };
+    };
+
     try {
       const { chapterTitle, challengeBrief, submission, language = "ne" } = req.body || {};
+      const lang = language === "en" ? "en" : "ne";
       if (!submission || typeof submission !== "string" || submission.trim().length < 15) {
         return res.status(400).json({
-          error: language === "ne"
-            ? "मूल्यांकनका लागि कम्तीमा १५ अक्षरको समाधान लेख्नुहोस्।"
-            : "Please write at least 15 characters for your solution.",
+          error:
+            lang === "ne"
+              ? "मूल्यांकनका लागि कम्तीमा १५ अक्षरको समाधान लेख्नुहोस्।"
+              : "Please write at least 15 characters for your solution.",
         });
       }
+      const boundedSubmission = submission.trim().slice(0, 4000);
 
       const ai = getGeminiClient();
       if (!ai) {
-        const wordCount = submission.trim().split(/\s+/).length;
-        const hasStructure = /रोल|सन्दर्भ|ढाँचा|role|context|format|json|step|nepal|नेपाल/i.test(submission);
-        const score = Math.min(95, 65 + Math.min(20, wordCount) + (hasStructure ? 10 : 0));
-        return res.json({
-          score,
-          passed: score >= 75,
-          feedback:
-            language === "ne"
-              ? `तपाईंको उत्तर राम्रो र स्पष्ट छ (${wordCount} शब्द)। रोल, सन्दर्भ र अपेक्षित आउटपुट ढाँचा समेटिएकाले यो अभ्यास सफल भएको छ।`
-              : `Strong submission (${wordCount} words). It includes actionable framing and clear requirements.`,
-          improvementTip:
-            language === "ne"
-              ? "अझ उत्कृष्ट नतिजाका लागि कडा सीमा (Constraints) र उदाहरण थप्नुहोस्।"
-              : "To push this to 95%+, add explicit negative constraints and a concrete sample output.",
-        });
+        return res.json(computeHeuristicEval(boundedSubmission, lang));
       }
 
-      const prompt = `Evaluate this student's practical AI challenge submission.
+      const prompt = `Evaluate this student's practical AI challenge submission strictly and fairly.
 Lesson: ${String(chapterTitle || "AI Lesson").slice(0, 120)}
 Challenge Brief: ${String(challengeBrief || "").slice(0, 600)}
-Student Submission: ${submission.slice(0, 1800)}
-Respond in ${language === "ne" ? "clear natural Nepali (Devanagari)" : "concise clear English"}.`;
+Student Submission: ${boundedSubmission.slice(0, 1800)}
+Return JSON with integer score (0-100), passed (true only if score >= 75), feedback, and improvementTip in ${
+        lang === "ne" ? "clear natural Nepali (Devanagari)" : "concise clear English"
+      }.`;
 
       const text = await callGeminiWithRetryAndFallback({
         contents: prompt,
@@ -1048,28 +1070,29 @@ Respond in ${language === "ne" ? "clear natural Nepali (Devanagari)" : "concise 
         },
       });
       const parsed = JSON.parse(text || "{}");
+      const score = Math.max(0, Math.min(100, Number(parsed.score) || 0));
+      if (!score) {
+        return res.json(computeHeuristicEval(boundedSubmission, lang));
+      }
       return res.json({
-        score: Math.max(0, Math.min(100, Number(parsed.score) || 82)),
-        passed: typeof parsed.passed === "boolean" ? parsed.passed : true,
-        feedback: parsed.feedback || "",
-        improvementTip: parsed.improvementTip || "",
+        score,
+        passed: typeof parsed.passed === "boolean" ? parsed.passed && score >= 75 : score >= 75,
+        feedback: typeof parsed.feedback === "string" ? parsed.feedback.slice(0, 800) : "",
+        improvementTip: typeof parsed.improvementTip === "string" ? parsed.improvementTip.slice(0, 500) : "",
       });
     } catch (err: any) {
       console.error("Challenge eval error:", err?.message || err);
-      const wordCount = String(req.body?.submission || "").trim().split(/\s+/).length;
-      const fallbackScore = Math.min(92, 72 + Math.min(15, wordCount));
-      return res.json({
-        score: fallbackScore,
-        passed: true,
-        feedback:
-          req.body?.language === "ne"
-            ? "तपाईंको व्यावहारिक समाधान मूल्यांकन गरी स्वीकृत गरियो।"
-            : "Your practical solution has been reviewed and accepted.",
-        improvementTip:
-          req.body?.language === "ne"
-            ? "उत्पादन प्रयोगअघि कडा प्रमाणिकरण नियम थप्न नबिर्सनुहोस्।"
-            : "Always verify outputs with deterministic rules before production use.",
-      });
+      const rawSub = typeof req.body?.submission === "string" ? req.body.submission : "";
+      const lang = req.body?.language === "en" ? "en" : "ne";
+      if (rawSub.trim().length < 15) {
+        return res.status(400).json({
+          error:
+            lang === "ne"
+              ? "मूल्यांकनका लागि कम्तीमा १५ अक्षरको समाधान लेख्नुहोस्।"
+              : "Please write at least 15 characters for your solution.",
+        });
+      }
+      return res.json(computeHeuristicEval(rawSub, lang));
     }
   });
 
@@ -4889,26 +4912,32 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       const body = req.body || {};
       const certificateId = typeof body.certificateId === "string" ? body.certificateId.trim() : "";
       const examScore = typeof body.examScore === "number" ? body.examScore : Number(body.examScore);
-      if (!/^[A-Za-z0-9_-]{6,64}$/.test(certificateId)) {
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(certificateId)) {
         return res.status(400).json({ success: false, error: "Invalid certificateId format." });
       }
       if (!Number.isFinite(examScore) || examScore < 80 || examScore > 100) {
         return res.status(400).json({ success: false, error: "Certificate requires a verified score between 80 and 100." });
       }
+      const totalModulesRaw = Number(body.totalModules);
+      const totalModules = Number.isFinite(totalModulesRaw)
+        ? Math.max(1, Math.min(24, Math.round(totalModulesRaw)))
+        : 12;
 
       const certificate = registerPublicCertificate({
         certificateId,
-        recipientName:
+        recipientName: (
           typeof body.recipientName === "string" && body.recipientName.trim().length > 0
             ? body.recipientName.trim()
-            : req.user?.name || "NepalAI Graduate",
-        courseId: typeof body.courseId === "string" ? body.courseId : "course-mastery-all",
-        courseTitle:
-          typeof body.courseTitle === "string"
-            ? body.courseTitle
-            : "Complete Sovereign AI Mastery (Nepal)",
-        examScore,
-        totalModules: typeof body.totalModules === "number" ? body.totalModules : 12,
+            : req.user?.name || "NepalAI Graduate"
+        ).slice(0, 80),
+        courseId: (typeof body.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : "course-mastery-all").slice(0, 80),
+        courseTitle: (
+          typeof body.courseTitle === "string" && body.courseTitle.trim()
+            ? body.courseTitle.trim()
+            : "Complete Sovereign AI Mastery (Nepal)"
+        ).slice(0, 140),
+        examScore: Math.round(examScore),
+        totalModules,
         issuedAt: typeof body.issuedAt === "string" ? body.issuedAt : new Date().toISOString(),
       });
 

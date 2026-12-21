@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -27,6 +27,8 @@ interface AcademyProjectsViewProps {
   onRequestSignIn: () => void;
 }
 
+const SUBMISSION_STORAGE_KEY = 'nepalai_project_submission_checklist';
+
 export const AcademyProjectsView: React.FC<AcademyProjectsViewProps> = ({
   theme,
   language,
@@ -38,6 +40,34 @@ export const AcademyProjectsView: React.FC<AcademyProjectsViewProps> = ({
 }) => {
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
+
+  const [checkedItems, setCheckedItems] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SUBMISSION_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        return saved.filter((n): n is number => typeof n === 'number' && n >= 0 && n < 10);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SUBMISSION_STORAGE_KEY, JSON.stringify(checkedItems));
+    } catch {
+      // ignore
+    }
+  }, [checkedItems]);
+
+  const toggleSubmissionItem = (idx: number) => {
+    setCheckedItems((prev) =>
+      prev.includes(idx) ? prev.filter((item) => item !== idx) : [...prev, idx]
+    );
+  };
+
+  const checklistPct = Math.round((checkedItems.length / PROJECT_SUBMISSION_ITEMS.length) * 100);
 
   const cardSurface = isDark
     ? 'bg-[#0F2040] border-blue-300/[0.12] text-white'
@@ -121,37 +151,62 @@ export const AcademyProjectsView: React.FC<AcademyProjectsViewProps> = ({
                 <div className="h-2 w-full rounded-full bg-[#E6EFFB] dark:bg-blue-950 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-[#0E63E5]"
-                    style={{ width: `${item.weight * 3.2}%` }}
+                    style={{ width: `${Math.min(100, (item.weight / 25) * 100)}%` }}
                   />
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isNe ? item.evidenceNe : item.evidenceEn}
+                </p>
               </div>
             ))}
           </div>
         </article>
 
         <article className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 space-y-4 ${cardSurface}`}>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-            <h3 className="text-base sm:text-lg font-bold font-display">
-              {isNe ? '१०-बुँदे प्रोजेक्ट पेश गर्ने सूची' : '10-Item Submission Package'}
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <h3 className="text-base sm:text-lg font-bold font-display">
+                {isNe ? '१०-बुँदे प्रोजेक्ट पेश गर्ने सूची' : '10-Item Submission Package'}
+              </h3>
+            </div>
+            <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+              {checkedItems.length}/{PROJECT_SUBMISSION_ITEMS.length} ({checklistPct}%)
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#E6EFFB] dark:bg-blue-950 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+              style={{ width: `${checklistPct}%` }}
+            />
           </div>
           <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 dark:text-slate-300">
-            {PROJECT_SUBMISSION_ITEMS.map((item, idx) => (
-              <li
-                key={idx}
-                className={`flex items-start gap-2 rounded-lg p-2.5 border ${
-                  isDark
-                    ? 'border-blue-300/10 bg-[#0A1830]'
-                    : 'border-[#E6EFFB] bg-[#F8FBFF]'
-                }`}
-              >
-                <span className="font-mono font-bold text-[#0E63E5] dark:text-[#60A5FA] shrink-0">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span>{isNe ? item.ne : item.en}</span>
-              </li>
-            ))}
+            {PROJECT_SUBMISSION_ITEMS.map((item, idx) => {
+              const checked = checkedItems.includes(idx);
+              return (
+                <li key={idx}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSubmissionItem(idx)}
+                    aria-pressed={checked}
+                    className={`w-full text-left flex items-start gap-2 rounded-lg p-2.5 border transition-colors cursor-pointer ${
+                      checked
+                        ? 'border-emerald-400/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                        : isDark
+                          ? 'border-blue-300/10 bg-[#0A1830] hover:border-blue-400/35'
+                          : 'border-[#E6EFFB] bg-[#F8FBFF] hover:border-[#9EC4F6]'
+                    }`}
+                  >
+                    <span className={`font-mono font-bold shrink-0 ${checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#0E63E5] dark:text-[#60A5FA]'}`}>
+                      {checked ? '✓' : String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className={checked ? 'line-through opacity-85' : ''}>
+                      {isNe ? item.ne : item.en}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         </article>
       </section>

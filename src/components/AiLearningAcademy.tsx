@@ -35,6 +35,7 @@ import { AcademyDashboardView, AcademyNavView } from './learn/AcademyDashboardVi
 import { AcademyBlueprintExplorer } from './learn/AcademyBlueprintExplorer';
 import { AcademyAiTutorLab } from './learn/AcademyAiTutorLab';
 import { AcademyProjectsView } from './learn/AcademyProjectsView';
+import { AcademyCertificateCard } from './learn/AcademyCertificateCard';
 import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch, safeFetchJson } from '../utils/apiClient';
 import { exportAcademyCertificatePdf } from '../utils/pdfExport';
@@ -357,30 +358,18 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
           <button
             type="button"
             onClick={() => handleNavigateView('dashboard')}
-            className="flex items-center gap-2.5 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 text-left cursor-pointer group"
+            aria-label="NepalAI Learning Dashboard"
           >
-            <div className="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <svg
-                viewBox="0 0 32 32"
-                className="h-6 w-6"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 24L12.5 11L17.5 18L21.5 13L28 24H4Z"
-                  fill="#FFFFFF"
-                />
-                <circle cx="22.5" cy="9" r="2.2" fill="#EF4444" />
-              </svg>
-            </div>
-            <div className="leading-tight">
-              <div className="text-[15px] font-extrabold text-white tracking-tight font-display">
-                NepalAI
-              </div>
-              <div className="text-[11px] font-medium text-blue-200">
-                {isNe ? 'लर्निङ एकेडेमी' : 'Learning'}
-              </div>
-            </div>
+            <img
+              src="/nepalai-logo-dark.png"
+              alt="NepalAI"
+              className="h-7.5 w-auto object-contain shrink-0 transition-opacity duration-200 group-hover:opacity-95"
+              decoding="async"
+            />
+            <span className="text-[11px] font-semibold tracking-wide text-blue-200/90 pl-0.5">
+              {isNe ? 'लर्निङ एकेडेमी' : 'Learning Academy'}
+            </span>
           </button>
 
           {showCloseButton && (
@@ -616,6 +605,16 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       triggerSignIn();
       return;
     }
+    const answeredCount = finalExamQuestions.filter((q) => examAnswers[q.id] !== undefined).length;
+    if (answeredCount < finalExamQuestions.length) {
+      showToast(
+        isNe
+          ? `कृपया परीक्षा बुझाउनुअघि सबै ${finalExamQuestions.length} प्रश्नको उत्तर छान्नुहोस् (${answeredCount}/${finalExamQuestions.length} भरिएको छ)।`
+          : `Please answer all ${finalExamQuestions.length} questions before submitting (${answeredCount}/${finalExamQuestions.length} answered).`,
+        'info'
+      );
+      return;
+    }
     let correct = 0;
     finalExamQuestions.forEach((q) => {
       if (examAnswers[q.id] === q.correctIndex) correct++;
@@ -698,6 +697,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       issuedAt: cert.issuedAt,
       totalXp,
       verifyUrl: getVerifyUrl(cert.certificateId),
+      language: academyLang,
     });
   };
 
@@ -784,7 +784,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
             className={`px-5 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap ${
               isDark
                 ? 'border-white/15 text-slate-200 hover:bg-white/5'
-                : 'border-[#E4E2DC] text-slate-800 hover:bg-[#FAF9F6]'
+                : 'border-[#D9E6F7] text-slate-800 hover:bg-[#F3F8FE]'
             }`}
           >
             {isNe ? 'इमेल वा अन्य विकल्प' : 'Email / More Options'}
@@ -979,6 +979,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       theme={theme}
                       language={academyLang}
                       externalSearch={sidebarSearch}
+                      onClearExternalSearch={() => setSidebarSearch('')}
                       onOpenInteractiveChapter={handleOpenChapterFromModule}
                       onOpenExam={() => handleNavigateView('exam')}
                     />
@@ -1071,15 +1072,15 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                             aria-label={isNe ? 'प्रमाणपत्र आईडी' : 'Certificate ID'}
                             className={`w-full rounded-xl border pl-8 pr-3 py-2 text-xs font-mono focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 ${
                               isDark
-                                ? 'border-white/[0.12] bg-[#070A12] text-white placeholder-slate-500'
-                                : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-950 placeholder-slate-400'
+                                ? 'border-white/[0.12] bg-[#071225] text-white placeholder-slate-500'
+                                : 'border-[#D9E6F7] bg-[#F3F8FE] text-slate-950 placeholder-slate-400'
                             }`}
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={verifyLoading}
-                          className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-sky-400 dark:hover:bg-sky-300 dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                          className="px-4 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
                         >
                           {verifyLoading
                             ? isNe ? 'जाँच हुँदैछ...' : 'Checking...'
@@ -1105,7 +1106,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       <div
                         className={`p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                           isDark
-                            ? 'border-emerald-500/35 bg-[#070A12]'
+                            ? 'border-emerald-500/35 bg-[#071225]'
                             : 'border-emerald-300 bg-emerald-50/50'
                         }`}
                       >
@@ -1128,7 +1129,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                         <button
                           type="button"
                           onClick={() => handlePrintCertificate(verifyResult)}
-                          className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                          className="px-3.5 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Printer className="h-3.5 w-3.5" />
                           <span>{isNe ? 'A4 डिप्लोमा प्रिन्ट' : 'Print A4 Diploma'}</span>
@@ -1158,86 +1159,45 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                             exportAcademyCertificatePdf({
                               certificateId: 'NAI-SAMPLE-208201',
                               recipientName:
-                                lmsProfile?.displayName || authProfile?.fullName || user?.displayName || 'Aarav Adhikari',
+                                lmsProfile?.displayName || authProfile?.fullName || user?.displayName || 'Ram Bahadur Thapa',
                               courseTitle: 'Complete Sovereign AI Mastery (Nepal)',
                               examScore: 92,
                               totalModules: 12,
                               issuedAt: new Date().toISOString(),
                               totalXp: Math.max(totalXp, 1550),
                               isSample: true,
+                              language: academyLang,
                             })
                           }
-                          className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                          className="px-3.5 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Printer className="h-3.5 w-3.5" />
                           <span>{isNe ? 'नमूना A4 PDF हेर्नुहोस्' : 'Preview Sample A4 PDF'}</span>
                         </button>
                       </div>
 
-                      <div
-                        className={`p-6 sm:p-7 rounded-2xl border relative overflow-hidden ${
-                          isDark ? 'border-sky-500/30 bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
-                        }`}
-                      >
-                        <div className={`flex flex-wrap items-center justify-between gap-2 pb-4 border-b ${subtleDivider} text-xs font-mono`}>
-                          <div className="flex items-center gap-2">
-                            <Award className="h-4 w-4 text-sky-700 dark:text-sky-400 shrink-0" />
-                            <span className="font-bold text-sky-700 dark:text-sky-400">
-                              NEPALAI ACADEMY · SAMPLE CREDENTIAL
-                            </span>
-                          </div>
-                          <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                            Format: NAI-XXXX-XXXXXX
-                          </span>
-                        </div>
-
-                        <div className="py-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                          <div className="md:col-span-8 space-y-2">
-                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                              {isNe ? 'प्रमाणित विद्यार्थीको नाम' : 'Awarded To · प्रमाणित गरिन्छ कि'}
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
-                              {lmsProfile?.displayName || authProfile?.fullName || user?.displayName || 'Aarav Adhikari'}
-                            </div>
-                            <p className={`text-xs sm:text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                              {isNe
-                                ? 'Complete Sovereign AI Mastery (Nepal) — १२ अध्याय, व्यावहारिक प्रम्प्ट र नेपाली एआई प्रयोगशाला सफलतापूर्वक पूरा।'
-                                : 'For completing Complete Sovereign AI Mastery (Nepal) — all 12 bilingual modules, interactive AI labs, and final assessment.'}
-                            </p>
-                          </div>
-
-                          <div className={`md:col-span-4 p-4 rounded-xl border space-y-2 text-xs font-mono tabular-nums ${
-                            isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
-                          }`}>
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">Min Pass</span>
-                              <span className="font-bold text-emerald-600 dark:text-emerald-400">80%+ Score</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">Curriculum</span>
-                              <span className="font-bold">12 Modules</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">Exports</span>
-                              <span className="font-bold">A4 PDF + TXT</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500">Verify Link</span>
-                              <span className="font-bold text-sky-700 dark:text-sky-400">/learn?cert=...</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className={`pt-4 border-t ${subtleDivider} flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400`}>
-                          <span>
-                            {isNe
-                              ? 'अन्तिम परीक्षामा ८०%+ अंक ल्याएपछि तपाईंको नाम र अद्वितीय ID सहित स्वचालित रूपमा जारी हुन्छ।'
-                              : 'Automatically minted upon scoring 80%+ on the 12-question exam — verifiable publicly by employers.'}
-                          </span>
-                          <span className="font-mono text-sky-700 dark:text-sky-400 font-semibold">
-                            nepalai.tech Sovereign Seal
-                          </span>
-                        </div>
+                      <AcademyCertificateCard
+                        certificateId="NAI-SAMPLE-208201"
+                        recipientName={
+                          lmsProfile?.displayName || authProfile?.fullName || user?.displayName || 'Ram Bahadur Thapa'
+                        }
+                        courseTitle="Complete Sovereign AI Mastery (Nepal)"
+                        examScore={92}
+                        totalModules={12}
+                        issuedAt={new Date().toISOString()}
+                        totalXp={Math.max(totalXp, 1550)}
+                        isSample={true}
+                        language={academyLang}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span>
+                          {isNe
+                            ? 'अन्तिम परीक्षामा ८०%+ अंक ल्याएपछि तपाईंको नाम, QR कोड र संस्थापक प्रकाश सुवेदीको हस्ताक्षर सहित स्वचालित जारी हुन्छ।'
+                            : 'Automatically minted at 80%+ pass with your name, scannable verification QR code, and platform owner Prakash Suvedi signature.'}
+                        </span>
+                        <span className="font-mono text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
+                          NAI-XXXX-XXXXXX
+                        </span>
                       </div>
                     </section>
                   )}
@@ -1256,51 +1216,47 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                             {isNe ? 'तपाईंले प्राप्त गर्नुभएका प्रमाणपत्रहरू' : 'Your Earned Certificates'}
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-6">
                             {certificates.map((cert) => (
                               <div
                                 key={cert.certificateId}
-                                className={`p-6 rounded-2xl border space-y-4 ${
-                                  isDark ? 'border-emerald-500/40 bg-[#070A12]' : 'border-emerald-300 bg-emerald-50/40'
+                                className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${
+                                  isDark ? 'border-emerald-500/35 bg-[#071225]' : 'border-[#CFE1F9] bg-[#F4F9FF]'
                                 }`}
                               >
-                                <div className={`flex items-center justify-between pb-3 border-b ${subtleDivider} text-xs font-mono`}>
-                                  <span className="font-bold text-sky-700 dark:text-sky-400">
-                                    NEPALAI ACADEMY
-                                  </span>
-                                  <span className="tabular-nums">ID: {cert.certificateId}</span>
-                                </div>
+                                <AcademyCertificateCard
+                                  certificateId={cert.certificateId}
+                                  recipientName={cert.recipientName}
+                                  courseTitle={cert.courseTitle}
+                                  examScore={cert.examScore}
+                                  totalModules={cert.totalModules}
+                                  issuedAt={cert.issuedAt}
+                                  totalXp={totalXp}
+                                  verifyUrl={getVerifyUrl(cert.certificateId)}
+                                  language={academyLang}
+                                />
 
-                                <div className="space-y-1">
-                                  <div className="text-xs text-slate-500">
-                                    {isNe ? 'प्रमाणित विद्यार्थी' : 'Verified Recipient'}
-                                  </div>
-                                  <div className="text-xl font-extrabold font-display text-slate-950 dark:text-white">
-                                    {cert.recipientName}
-                                  </div>
-                                  <div className="text-xs font-semibold">{cert.courseTitle}</div>
-                                </div>
-
-                                <div className={`flex flex-wrap items-center justify-between gap-2 pt-3 border-t ${subtleDivider} text-xs font-mono tabular-nums`}>
-                                  <span>
-                                    Score: {cert.examScore}% · {new Date(cert.issuedAt).toLocaleDateString()}
+                                <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                                  <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                                    ID: <strong>{cert.certificateId}</strong> · Score: <strong>{cert.examScore}%</strong> ·{' '}
+                                    {new Date(cert.issuedAt).toLocaleDateString()}
                                   </span>
-                                  <div className="flex flex-wrap items-center gap-1.5 font-sans">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <button
                                       type="button"
                                       onClick={() => handlePrintCertificate(cert)}
-                                      className="px-3 py-1.5 rounded-lg bg-slate-950 text-white dark:bg-white dark:text-slate-950 font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                      className="px-3.5 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                                     >
                                       <Printer className="h-3.5 w-3.5" />
-                                      <span>{isNe ? 'प्रिन्ट / PDF' : 'Print / PDF'}</span>
+                                      <span>{isNe ? 'प्रिन्ट / A4 PDF' : 'Print / A4 PDF'}</span>
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => void handleCopyVerifyLink(cert.certificateId)}
-                                      className={`px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                                      className={`px-3 py-2 rounded-xl border font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                                         isDark
-                                          ? 'border-white/[0.12] bg-[#0E1420] text-slate-200 hover:border-white/25'
-                                          : 'border-[#E4E2DC] bg-white text-slate-800 hover:border-stone-400'
+                                          ? 'border-blue-300/20 bg-[#0F2040] text-slate-200 hover:border-blue-300/40'
+                                          : 'border-[#CFE1F9] bg-white text-[#0A3572] hover:bg-[#EBF4FF]'
                                       }`}
                                     >
                                       {copiedCertId === cert.certificateId ? (
@@ -1311,7 +1267,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                                       ) : (
                                         <>
                                           <Copy className="h-3.5 w-3.5" />
-                                          <span>{isNe ? 'लिङ्क' : 'Copy Verify Link'}</span>
+                                          <span>{isNe ? 'लिङ्क कपी' : 'Copy Verify Link'}</span>
                                         </>
                                       )}
                                     </button>
@@ -1319,10 +1275,10 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                                       type="button"
                                       onClick={() => handleDownloadCertificate(cert)}
                                       aria-label={isNe ? 'टेक्स्ट डाउनलोड' : 'Download receipt'}
-                                      className={`px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                                      className={`px-3 py-2 rounded-xl border font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                                         isDark
-                                          ? 'border-white/[0.12] bg-[#0E1420] text-slate-200 hover:border-white/25'
-                                          : 'border-[#E4E2DC] bg-white text-slate-800 hover:border-stone-400'
+                                          ? 'border-blue-300/20 bg-[#0F2040] text-slate-200 hover:border-blue-300/40'
+                                          : 'border-[#CFE1F9] bg-white text-[#0A3572] hover:bg-[#EBF4FF]'
                                       }`}
                                     >
                                       <Download className="h-3.5 w-3.5" />
@@ -1336,15 +1292,19 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                         </div>
                       )}
 
-                    {!examStarted && certificates.length === 0 ? (
+                    {!examStarted ? (
                       <div className="text-center py-8 space-y-4">
-                        <GraduationCap className="h-12 w-12 text-rose-600 dark:text-rose-400 mx-auto" />
+                        <GraduationCap className="h-12 w-12 text-[#0E63E5] dark:text-[#60A5FA] mx-auto" />
                         <h2 className="text-2xl font-extrabold font-display">
-                          {isNe
-                            ? 'नेपालएआई एकेडेमी अन्तिम प्रमाणीकरण परीक्षा'
-                            : 'Final Sovereign AI Certification Exam'}
+                          {certificates.length > 0
+                            ? isNe
+                              ? 'फेरि परीक्षा दिनुहोस् वा अर्को ट्र्याक प्रमाणित गर्नुहोस्'
+                              : 'Retake Exam or Certify Another Track'
+                            : isNe
+                              ? 'नेपालएआई एकेडेमी अन्तिम प्रमाणीकरण परीक्षा'
+                              : 'Final Sovereign AI Certification Exam'}
                         </h2>
-                        <p className={`max-w-xl mx-auto text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                        <p className={`max-w-xl mx-auto text-sm ${isDark ? 'text-blue-100/80' : 'text-[#31517B]'}`}>
                           {isNe
                             ? '१२ अध्यायबाट १२ प्रश्नहरू। ८०% वा बढी अंक प्राप्त गरेमा तपाईंको नाममा आधिकारिक प्रमाणपत्र जारी हुनेछ।'
                             : '12 questions covering Foundations, Token Economics, 6 Industries, Safety Guardrails, Agents, Media & Self-Hosting. Score 80%+ to mint your certificate.'}
@@ -1354,19 +1314,24 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           onClick={() => {
                             setExamStarted(true);
                             setExamSubmitted(false);
+                            setExamAnswers({});
                           }}
-                          className="px-6 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-stone-100 dark:text-slate-950 font-semibold text-sm cursor-pointer transition-colors"
+                          className="px-6 py-3 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white font-semibold text-sm cursor-pointer transition-colors"
                         >
-                          {isNe ? 'अन्तिम परीक्षा सुरु गर्नुहोस्' : 'Start 12-Question Final Exam'}
+                          {certificates.length > 0
+                            ? isNe ? 'पुनः परीक्षा सुरु गर्नुहोस्' : 'Retake 12-Question Exam'
+                            : isNe ? 'अन्तिम परीक्षा सुरु गर्नुहोस्' : 'Start 12-Question Final Exam'}
                         </button>
                       </div>
                     ) : examStarted && !examSubmitted ? (
                       <div className="space-y-6">
-                        <div className={`flex items-center justify-between pb-3 border-b ${subtleDivider}`}>
+                        <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${subtleDivider}`}>
                           <h2 className="text-lg font-bold font-display">
                             {isNe ? 'अन्तिम परीक्षा (१२ प्रश्न)' : 'Final Certification Assessment (12 Questions)'}
                           </h2>
-                          <span className="text-xs font-mono text-sky-700 dark:text-sky-400">Pass: 80%</span>
+                          <span className="text-xs font-mono text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
+                            {Object.keys(examAnswers).length}/{finalExamQuestions.length} · Pass: 80%
+                          </span>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1383,10 +1348,10 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                                     onClick={() => setExamAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
                                     className={`w-full text-left p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                                       examAnswers[q.id] === optIdx
-                                        ? 'bg-rose-700 border-rose-700 text-white font-semibold'
+                                        ? 'bg-[#0E63E5] border-[#0E63E5] text-white font-semibold'
                                         : isDark
-                                          ? 'border-white/10 bg-[#070A12] text-slate-200'
-                                          : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800'
+                                          ? 'border-blue-300/[0.14] bg-[#0B1933] text-blue-50 hover:border-[#60A5FA]/50'
+                                          : 'border-[#DCE8F8] bg-[#F6FAFF] text-[#0A254E] hover:border-[#9EC4F6]'
                                     }`}
                                   >
                                     {opt}
@@ -1397,13 +1362,26 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           ))}
                         </div>
 
-                        <div className={`pt-4 border-t ${subtleDivider} flex justify-end`}>
+                        <div className={`pt-4 border-t ${subtleDivider} flex flex-wrap items-center justify-between gap-3`}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExamStarted(false);
+                              setExamSubmitted(false);
+                            }}
+                            className="text-xs font-semibold text-slate-500 hover:text-[#0E63E5] cursor-pointer"
+                          >
+                            {isNe ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                          </button>
                           <button
                             type="button"
                             onClick={handleSubmitFinalExam}
-                            className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer"
+                            disabled={syncingProgress}
+                            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-xs cursor-pointer"
                           >
-                            {isNe ? 'परीक्षा बुझाउनुहोस् र प्रमाणपत्र पाउनुहोस्' : 'Submit Exam & Issue Certificate'}
+                            {syncingProgress
+                              ? isNe ? 'प्रमाणपत्र जारी हुँदैछ...' : 'Issuing Certificate...'
+                              : isNe ? 'परीक्षा बुझाउनुहोस् र प्रमाणपत्र पाउनुहोस्' : 'Submit Exam & Issue Certificate'}
                           </button>
                         </div>
                       </div>
@@ -1484,7 +1462,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       </div>
                     </div>
 
-                    <div className={`p-4 rounded-xl border space-y-3 ${isDark ? 'border-white/10 bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'}`}>
+                    <div className={`p-4 rounded-xl border space-y-3 ${isDark ? 'border-white/10 bg-[#071225]' : 'border-[#D9E6F7] bg-[#F3F8FE]'}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="text-xs font-bold flex items-center gap-2">
                           <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -1520,7 +1498,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           onChange={(e) => setDisplayNameInput(e.target.value)}
                           placeholder={isNe ? 'प्रमाणपत्र नाम' : 'Certificate Display Name'}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs ${
-                            isDark ? 'border-white/15 bg-[#0E1420] text-white' : 'border-[#E4E2DC] bg-white text-slate-950'
+                            isDark ? 'border-white/15 bg-[#0F2040] text-white' : 'border-[#D9E6F7] bg-white text-slate-950'
                           }`}
                         />
                         <input
@@ -1529,7 +1507,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           onChange={(e) => setRoleTrackInput(e.target.value)}
                           placeholder={isNe ? 'तपाईंको पेशा / ट्र्याक' : 'Your Track / City'}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs min-w-[220px] ${
-                            isDark ? 'border-white/15 bg-[#0E1420] text-white' : 'border-[#E4E2DC] bg-white text-slate-950'
+                            isDark ? 'border-white/15 bg-[#0F2040] text-white' : 'border-[#D9E6F7] bg-white text-slate-950'
                           }`}
                         />
                         <button
@@ -1542,7 +1520,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       </div>
                     </div>
 
-                    <div className={`divide-y border rounded-xl overflow-hidden ${isDark ? 'divide-white/10 border-white/10' : 'divide-[#E4E2DC] border-[#E4E2DC]'}`}>
+                    <div className={`divide-y border rounded-xl overflow-hidden ${isDark ? 'divide-white/10 border-white/10' : 'divide-[#D9E6F7] border-[#D9E6F7]'}`}>
                       {(cohortFilter === 'completed' ? certifiedRoster : enrolledRoster).map((member) => (
                         <div
                           key={member.memberId}

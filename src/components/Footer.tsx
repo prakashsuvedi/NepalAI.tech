@@ -37,15 +37,15 @@ export const Footer: React.FC<FooterProps> = ({
     <footer
       className={`border-t text-xs transition-colors duration-200 ${
         isDark
-          ? 'border-white/[0.08] bg-[#071225] text-slate-300'
-          : 'border-slate-900/[0.07] bg-[#EBF3FC] text-slate-700'
+          ? 'border-blue-300/[0.12] bg-[#071225] text-blue-100/85'
+          : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#2B4770]'
       }`}
       role="contentinfo"
       aria-label="Site footer"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 pt-14 pb-24 sm:pb-16 sm:px-6 lg:px-10 xl:px-12">
         
-        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b ${isDark ? 'border-white/[0.08]' : 'border-slate-900/[0.07]'}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b ${isDark ? 'border-blue-300/[0.12]' : 'border-[#D9E6F7]'}`}>
           
           {/* Brand & Provenance */}
           <div className="md:col-span-5 space-y-4">
