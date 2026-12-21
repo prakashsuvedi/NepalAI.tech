@@ -12,8 +12,9 @@ jobs:
     name: Build & Deploy via cPanel API Token
     runs-on: ubuntu-latest
     env:
-      USE_SSH_DEPLOY: ${{ secrets.SSH_HOST != '' }}
-      USE_FTP_DEPLOY: ${{ secrets.SSH_HOST == '' && secrets.FTP_SERVER != '' }}
+      HAS_CPANEL_API: ${{ secrets.CPANEL_HOST != '' && secrets.CPANEL_USER != '' && (secrets.CPANEL_API_TOKEN != '' || secrets.CPANEL_PASSWORD != '') }}
+      HAS_SSH_DEPLOY: ${{ secrets.SSH_HOST != '' }}
+      HAS_FTP_DEPLOY: ${{ secrets.FTP_SERVER != '' }}
 
     steps:
       - name: 📥 Checkout repository code
@@ -40,7 +41,7 @@ jobs:
           ls -lh deploy.zip
 
       - name: 🚀 Deploy to Server via SFTP / SSH (Port 22)
-        if: env.USE_SSH_DEPLOY == 'true'
+        if: env.HAS_CPANEL_API != 'true' && env.HAS_SSH_DEPLOY == 'true'
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
@@ -119,7 +120,7 @@ jobs:
           echo "🎉 SFTP deployment completed successfully!"
 
       - name: 🔧 Normalize FTP target directory
-        if: env.USE_FTP_DEPLOY == 'true'
+        if: env.HAS_CPANEL_API != 'true' && env.HAS_SSH_DEPLOY != 'true' && env.HAS_FTP_DEPLOY == 'true'
         env:
           RAW_FTP_DIR: ${{ secrets.FTP_SERVER_DIR || 'public_html/' }}
         run: |
@@ -132,7 +133,7 @@ jobs:
           echo "NORMALIZED_FTP_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: 🚀 Deploy to cPanel via FTPS / FTP (Direct Sync)
-        if: env.USE_FTP_DEPLOY == 'true'
+        if: env.HAS_CPANEL_API != 'true' && env.HAS_SSH_DEPLOY != 'true' && env.HAS_FTP_DEPLOY == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -143,7 +144,7 @@ jobs:
           local-dir: ./dist/
 
       - name: 🚀 Deploy to cPanel via API Token or Session Login
-        if: env.USE_SSH_DEPLOY != 'true' && env.USE_FTP_DEPLOY != 'true'
+        if: env.HAS_CPANEL_API == 'true' || (env.HAS_SSH_DEPLOY != 'true' && env.HAS_FTP_DEPLOY != 'true')
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
