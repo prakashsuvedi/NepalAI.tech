@@ -104,6 +104,15 @@ export default defineConfig(() => {
     ],
     build: {
       chunkSizeWarningLimit: 600,
+      modulePreload: {
+        resolveDependencies: (_filename, deps) =>
+          deps.filter(
+            (dep) =>
+              !dep.includes('vendor-jspdf') &&
+              !dep.includes('vendor-html2canvas') &&
+              !dep.includes('vendor-d3')
+          ),
+      },
       rollupOptions: {
         output: {
           manualChunks(id) {

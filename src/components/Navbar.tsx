@@ -31,6 +31,9 @@ import {
   FileCheck2,
   Zap,
   Scan,
+  Home,
+  LayoutGrid,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ThemeMode, Language, AppPage } from '../types';
@@ -180,41 +183,52 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const navLinkClass = (active: boolean) =>
-    `relative h-16 px-1 text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+    `relative px-2.5 h-9 rounded-lg text-[13.5px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
       active
         ? isDark
-          ? 'text-white font-semibold'
-          : 'text-slate-950 font-semibold'
+          ? 'bg-[#1D75F5]/20 text-white font-semibold'
+          : 'bg-[#E8F1FD] text-[#0A3572] font-semibold'
         : isDark
-          ? 'text-slate-400 hover:text-white'
-          : 'text-slate-600 hover:text-slate-950'
+          ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+          : 'text-[#334E73] hover:bg-[#F0F6FE] hover:text-[#0A254E]'
+    }`;
+
+  const navIconClass = (active: boolean) =>
+    `h-[15px] w-[15px] shrink-0 transition-colors ${
+      active
+        ? isDark
+          ? 'text-[#60A5FA]'
+          : 'text-[#0E63E5]'
+        : isDark
+          ? 'text-slate-400'
+          : 'text-[#527096]'
     }`;
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full h-16 border-b transition-colors duration-200 backdrop-blur-xl ${
+      className={`sticky top-0 z-50 w-full h-16 border-b transition-colors duration-200 surface-glass ${
         isDark
-          ? 'border-white/[0.08] bg-[#070A12]/90 text-slate-100'
-          : 'border-[#E4E2DC] bg-[#FAF9F6]/92 text-slate-950'
+          ? 'border-blue-300/[0.12] text-slate-100'
+          : 'border-[#0B3B82]/[0.09] text-[#0A254E]'
       }`}
       role="banner"
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 lg:gap-6 px-4 sm:px-6 lg:px-10 xl:px-12">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 xl:px-12">
         {/* Zone 1: Clean Single-Line Brand Lockup */}
         <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={() => handlePageSelect('home')}
-            className="flex items-center rounded-lg cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-600 whitespace-nowrap shrink-0"
+            className="flex items-center rounded-lg cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0B5CAD] whitespace-nowrap shrink-0"
             aria-label="NepalAI Home"
           >
             <NepalAILogo theme={theme} size="md" showDevanagariTag={false} />
           </button>
         </div>
 
-        {/* Zone 2: Complete Single-Line Navigation Bar */}
+        {/* Zone 2: Clean Icon-Supported Single-Line Navigation Bar */}
         <nav
-          className="hidden lg:flex items-center gap-5 xl:gap-7 shrink min-w-0"
+          className="hidden lg:flex items-center gap-1 xl:gap-1.5 shrink min-w-0"
           role="navigation"
           aria-label="Primary site navigation"
         >
@@ -224,10 +238,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={navLinkClass(currentPage === 'home')}
             aria-current={currentPage === 'home' ? 'page' : undefined}
           >
+            <Home className={navIconClass(currentPage === 'home')} aria-hidden="true" />
             <span>{isNe ? 'गृहपृष्ठ' : 'Home'}</span>
-            {currentPage === 'home' && (
-              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-            )}
           </button>
 
           <button
@@ -236,10 +248,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={navLinkClass(currentPage === 'learn')}
             aria-current={currentPage === 'learn' ? 'page' : undefined}
           >
+            <GraduationCap className={navIconClass(currentPage === 'learn')} aria-hidden="true" />
             <span>{isNe ? 'एआई एकेडेमी' : 'Academy'}</span>
-            {currentPage === 'learn' && (
-              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-            )}
           </button>
 
           {/* Daily Services Mega Submenu (All 14 Utilities) */}
@@ -251,17 +261,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setHamroMenuOpen(false);
                 setMoreOpen(false);
               }}
-              className={navLinkClass(currentPage === 'daily')}
+              className={navLinkClass(currentPage === 'daily' || toolsMenuOpen)}
               aria-expanded={toolsMenuOpen}
             >
+              <LayoutGrid className={navIconClass(currentPage === 'daily' || toolsMenuOpen)} aria-hidden="true" />
               <span>{isNe ? 'दैनिक सेवा' : 'Daily Suite'}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-150 ${toolsMenuOpen ? 'rotate-180' : ''}`}
+                className={`h-3.5 w-3.5 opacity-70 transition-transform duration-150 ${toolsMenuOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
-              {currentPage === 'daily' && (
-                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-              )}
             </button>
 
             <AnimatePresence>
@@ -269,21 +277,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.14 }}
-                  className={`absolute left-0 mt-1 w-[680px] rounded-2xl border p-4 shadow-2xl z-50 ${
+                  className={`absolute left-0 mt-2 w-[700px] rounded-2xl border p-4 shadow-popover z-50 ${
                     isDark
-                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
-                      : 'bg-white border-[#E4E2DC] text-slate-900 shadow-slate-900/10'
+                      ? 'bg-[#131720] border-white/[0.1] text-slate-200'
+                      : 'bg-white border-slate-900/[0.09] text-slate-900'
                   }`}
                 >
                   <div className="grid grid-cols-3 gap-4">
                     {dailyToolGroups.map((group) => (
-                      <div key={group.headingEn} className="space-y-1.5">
-                        <div className="px-2 text-[11px] font-semibold text-sky-700 dark:text-sky-400">
+                      <div key={group.headingEn} className="space-y-1">
+                        <div className="px-2 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400">
                           {isNe ? group.headingNe : group.headingEn}
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-0.5">
                           {group.items.map((item) => {
                             const Icon = item.icon;
                             return (
@@ -291,13 +299,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 key={item.tab}
                                 type="button"
                                 onClick={() => handleToolJump(item.tab)}
-                                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                                className={`group w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
                                   isDark
-                                    ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                                    : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                                    ? 'text-slate-200 hover:bg-white/[0.06] hover:text-white'
+                                    : 'text-slate-700 hover:bg-stone-100 hover:text-slate-950'
                                 }`}
                               >
-                                <Icon className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                                <span className="h-6.5 w-6.5 rounded-md icon-tile-soft flex items-center justify-center shrink-0">
+                                  <Icon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 group-hover:text-[#0B5CAD] dark:group-hover:text-[#7BB7F0] transition-colors" aria-hidden="true" />
+                                </span>
                                 <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
                               </button>
                             );
@@ -306,14 +316,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
                     ))}
                   </div>
-                  <div className="mt-3 pt-3 border-t border-[#E4E2DC] dark:border-white/10 flex items-center justify-between px-2">
+                  <div className="mt-3 pt-3 border-t border-slate-900/[0.07] dark:border-white/[0.08] flex items-center justify-between px-2">
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
                       {isNe ? 'कुल १४ दैनिक नेपाली सेवा र क्याल्कुलेटर' : 'All 14 verified Nepal daily tools'}
                     </span>
                     <button
                       type="button"
                       onClick={() => handlePageSelect('daily')}
-                      className="text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#0B5CAD] dark:text-[#7BB7F0] hover:underline cursor-pointer"
                     >
                       {isNe ? 'सबै १४ उपकरण खोल्नुहोस् →' : 'Open All 14 Tools →'}
                     </button>
@@ -329,10 +339,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={navLinkClass(currentPage === 'free')}
             aria-current={currentPage === 'free' ? 'page' : undefined}
           >
+            <Sparkles className={navIconClass(currentPage === 'free')} aria-hidden="true" />
             <span>{isNe ? 'एआई हब' : 'Free AI Hub'}</span>
-            {currentPage === 'free' && (
-              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-            )}
           </button>
 
           {/* HamroAI + studio.nepalai.tech Menu with Nepali Gunyo Choli Avatar */}
@@ -344,13 +352,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setToolsMenuOpen(false);
                 setMoreOpen(false);
               }}
-              className={navLinkClass(false)}
+              className={navLinkClass(hamroMenuOpen)}
               aria-expanded={hamroMenuOpen}
             >
               <HamroAIAvatar size="xs" />
               <span>{isNe ? 'हाम्रो AI' : 'HamroAI'}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-150 ${hamroMenuOpen ? 'rotate-180' : ''}`}
+                className={`h-3.5 w-3.5 opacity-70 transition-transform duration-150 ${hamroMenuOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -360,12 +368,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.14 }}
-                  className={`absolute left-0 mt-1 w-72 rounded-2xl border p-2.5 shadow-2xl z-50 space-y-1.5 ${
+                  className={`absolute left-0 mt-2 w-76 rounded-2xl border p-2.5 shadow-popover z-50 space-y-1.5 ${
                     isDark
-                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
-                      : 'bg-white border-[#E4E2DC] text-slate-800 shadow-slate-900/10'
+                      ? 'bg-[#131720] border-white/[0.1] text-slate-200'
+                      : 'bg-white border-slate-900/[0.09] text-slate-800'
                   }`}
                 >
                   {onOpenHamroAI && (
@@ -378,12 +386,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                         isDark
                           ? 'hover:bg-white/[0.06] text-white'
-                          : 'hover:bg-[#FAF9F6] text-slate-950'
+                          : 'hover:bg-stone-100 text-slate-950'
                       }`}
                     >
                       <HamroAIAvatar size="sm" />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold truncate">
+                        <div className="text-xs font-semibold truncate">
                           {isNe ? 'हाम्रो AI च्याट खोल्नुहोस्' : 'Open HamroAI Assistant'}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -400,19 +408,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setHamroMenuOpen(false)}
                     className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-colors ${
                       isDark
-                        ? 'border-sky-400/25 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200'
-                        : 'border-sky-200 bg-sky-50/70 hover:bg-sky-100/70 text-sky-900'
+                        ? 'border-white/[0.09] bg-white/[0.03] hover:bg-white/[0.07] text-white'
+                        : 'border-slate-900/[0.08] bg-stone-50 hover:bg-stone-100 text-slate-950'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold truncate">
+                      <div className="text-xs font-semibold truncate">
                         {isNe ? 'नेपालएआई स्टुडियो' : 'NepalAI Studio'}
                       </div>
-                      <div className="text-[11px] font-mono text-sky-700 dark:text-sky-300 truncate">
+                      <div className="text-[11px] font-mono text-[#0B5CAD] dark:text-[#7BB7F0] truncate">
                         studio.nepalai.tech
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                   </a>
                 </motion.div>
               )}
@@ -428,18 +436,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setToolsMenuOpen(false);
                 setHamroMenuOpen(false);
               }}
-              className={navLinkClass(isSecondaryActive)}
+              className={navLinkClass(isSecondaryActive || moreOpen)}
               aria-expanded={moreOpen}
               aria-label={isNe ? 'थप सेवाहरू' : 'More workspaces'}
             >
+              <Compass className={navIconClass(isSecondaryActive || moreOpen)} aria-hidden="true" />
               <span>{isNe ? 'अन्वेषण' : 'Explore'}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-150 ${moreOpen ? 'rotate-180' : ''}`}
+                className={`h-3.5 w-3.5 opacity-70 transition-transform duration-150 ${moreOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
-              {isSecondaryActive && (
-                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-              )}
             </button>
 
             <AnimatePresence>
@@ -447,12 +453,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.14 }}
-                  className={`absolute left-0 mt-1 w-68 rounded-2xl border p-2 shadow-2xl z-50 ${
+                  className={`absolute left-0 mt-2 w-68 rounded-2xl border p-2 shadow-popover z-50 ${
                     isDark
-                      ? 'bg-[#0E1420] border-white/10 text-slate-200 shadow-black/60'
-                      : 'bg-white border-[#E4E2DC] text-slate-800 shadow-slate-900/10'
+                      ? 'bg-[#131720] border-white/[0.1] text-slate-200'
+                      : 'bg-white border-slate-900/[0.09] text-slate-800'
                   }`}
                 >
                   {secondaryPages.map((page) => {
@@ -463,23 +469,25 @@ export const Navbar: React.FC<NavbarProps> = ({
                         key={page.id}
                         type="button"
                         onClick={() => handlePageSelect(page.id)}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                        className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors text-left cursor-pointer ${
                           isActive
                             ? isDark
-                              ? 'bg-white/10 text-white font-semibold'
-                              : 'bg-[#F3F2EE] text-slate-950 font-semibold'
+                              ? 'bg-white/[0.09] text-white font-semibold'
+                              : 'bg-stone-100 text-slate-950 font-semibold'
                             : isDark
-                              ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                              : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                              ? 'text-slate-200 hover:bg-white/[0.05] hover:text-white'
+                              : 'text-slate-700 hover:bg-stone-100/80 hover:text-slate-950'
                         }`}
                       >
-                        <Icon className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                        <span className="h-6.5 w-6.5 rounded-md icon-tile-soft flex items-center justify-center shrink-0">
+                          <Icon className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 group-hover:text-[#0B5CAD] dark:group-hover:text-[#7BB7F0] transition-colors" aria-hidden="true" />
+                        </span>
                         <span>{isNe ? page.labelNe : page.labelEn}</span>
                       </button>
                     );
                   })}
 
-                  <div className="my-1.5 border-t border-[#E4E2DC] dark:border-white/10" />
+                  <div className="my-1.5 border-t border-slate-900/[0.07] dark:border-white/[0.08]" />
 
                   {onOpenSearch && (
                     <button
@@ -488,10 +496,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setMoreOpen(false);
                         onOpenSearch();
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                         isDark
-                          ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                          : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                          ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                          : 'text-slate-700 hover:bg-stone-100 hover:text-slate-950'
                       }`}
                     >
                       <span className="flex items-center gap-2">
@@ -509,10 +517,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setMoreOpen(false);
                         onOpenHamroAI();
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                         isDark
-                          ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                          : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                          ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                          : 'text-slate-700 hover:bg-stone-100 hover:text-slate-950'
                       }`}
                     >
                       <span className="flex items-center gap-2">
@@ -527,10 +535,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMoreOpen(false)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
                       isDark
-                        ? 'text-sky-300 hover:bg-white/[0.06]'
-                        : 'text-sky-800 hover:bg-[#FAF9F6]'
+                        ? 'text-[#7BB7F0] hover:bg-white/[0.05]'
+                        : 'text-[#0B5CAD] hover:bg-stone-100'
                     }`}
                   >
                     <span>{isNe ? 'नेपालएआई स्टुडियो' : 'studio.nepalai.tech'}</span>
@@ -543,10 +551,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMoreOpen(false);
                       onOpenStackCalculator();
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
                       isDark
-                        ? 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                        : 'text-slate-700 hover:bg-[#FAF9F6] hover:text-slate-950'
+                        ? 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                        : 'text-slate-700 hover:bg-stone-100 hover:text-slate-950'
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -554,7 +562,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span>{t.nav.stackCalculator}</span>
                     </span>
                     {selectedStackCount > 0 && (
-                      <span className="font-mono text-[11px] font-semibold text-sky-700 dark:text-sky-400">
+                      <span className="font-mono text-[11px] font-semibold text-[#0B5CAD] dark:text-[#7BB7F0]">
                         {selectedStackCount}
                       </span>
                     )}
@@ -570,11 +578,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: Calm Controls & Primary CTA */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          {/* Segmented Language Switch */}
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
+          {/* Clean Neutral Segmented Language Switch */}
           <div
             className={`flex items-center rounded-lg border p-0.5 text-xs shrink-0 ${
-              isDark ? 'border-white/10 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
+              isDark ? 'border-white/[0.1] bg-[#131720]' : 'border-slate-900/[0.09] bg-stone-100/80'
             }`}
             role="group"
             aria-label="Language selection"
@@ -582,9 +590,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('ne')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 language === 'ne'
-                  ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
+                  ? isDark
+                    ? 'bg-white text-slate-950 font-semibold shadow-2xs'
+                    : 'bg-white text-slate-950 font-semibold shadow-xs'
                   : isDark
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600 hover:text-slate-950'
@@ -596,9 +606,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('en')}
-              className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 language === 'en'
-                  ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
+                  ? isDark
+                    ? 'bg-white text-slate-950 font-semibold shadow-2xs'
+                    : 'bg-white text-slate-950 font-semibold shadow-xs'
                   : isDark
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600 hover:text-slate-950'
@@ -613,10 +625,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onToggleTheme}
-            className={`h-8 w-8 rounded-lg border transition-colors cursor-pointer flex items-center justify-center shrink-0 ${
+            className={`h-8.5 w-8.5 rounded-lg border transition-colors cursor-pointer flex items-center justify-center shrink-0 ${
               isDark
-                ? 'border-white/10 bg-[#0E1420] text-slate-300 hover:text-white hover:border-white/25'
-                : 'border-[#E4E2DC] bg-white text-slate-600 hover:text-slate-950 hover:border-stone-400'
+                ? 'border-white/[0.1] bg-[#131720] text-slate-300 hover:text-white hover:border-white/25'
+                : 'border-slate-900/[0.09] bg-white text-slate-600 hover:text-slate-950 hover:border-slate-900/25'
             }`}
             title={isNe ? 'थिम परिवर्तन' : `Switch to ${isDark ? 'Light' : 'Dark'} Mode`}
             aria-label={t.nav.toggleTheme}
@@ -726,21 +738,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onOpenAuth?.('signin')}
-              className={`px-3 h-8 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 h-8.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isDark
-                  ? 'border-white/10 bg-[#0E1420] hover:border-white/25 text-slate-200 hover:text-white'
-                  : 'border-[#E4E2DC] bg-white hover:border-stone-400 text-slate-800 hover:text-slate-950'
+                  ? 'border-white/[0.1] bg-[#131720] hover:border-white/25 text-slate-200 hover:text-white'
+                  : 'border-slate-900/[0.1] bg-white hover:border-slate-900/25 text-slate-800 hover:text-slate-950'
               }`}
             >
               {isNe ? 'लग-इन' : 'Sign In'}
             </button>
           )}
 
-          {/* Single Primary CTA */}
+          {/* Single Primary CTA — Clean Solid Architectural Ink */}
           <button
             type="button"
             onClick={() => onOpenConsultation()}
-            className="flex items-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 dark:text-slate-950 px-3.5 h-8 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 px-3.5 h-8.5 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>{isNe ? 'परामर्श' : 'Consult'}</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -751,7 +763,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex lg:hidden items-center gap-2">
           <div
             className={`flex items-center rounded-lg border p-0.5 text-xs ${
-              isDark ? 'border-white/12 bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
+              isDark ? 'border-white/[0.1] bg-[#131720]' : 'border-slate-900/[0.09] bg-stone-100/80'
             }`}
             role="group"
             aria-label="Language selection"
@@ -759,8 +771,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('ne')}
-              className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                language === 'ne' ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
+              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                language === 'ne'
+                  ? isDark
+                    ? 'bg-white text-slate-950 font-semibold'
+                    : 'bg-white text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               ने
@@ -768,8 +784,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('en')}
-              className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                language === 'en' ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
+              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                language === 'en'
+                  ? isDark
+                    ? 'bg-white text-slate-950 font-semibold'
+                    : 'bg-white text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               EN
@@ -780,7 +800,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={onToggleTheme}
             className={`h-9 w-9 flex items-center justify-center rounded-lg border cursor-pointer transition-colors ${
-              isDark ? 'border-white/12 bg-[#0E1420] text-slate-200' : 'border-[#E4E2DC] bg-white text-slate-700'
+              isDark ? 'border-white/[0.1] bg-[#131720] text-slate-200' : 'border-slate-900/[0.09] bg-white text-slate-700'
             }`}
             aria-label={t.nav.toggleTheme}
           >
@@ -792,10 +812,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMobileOpen(!mobileOpen)}
             className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               mobileOpen
-                ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 border-transparent'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-transparent'
                 : isDark
-                  ? 'border-white/12 bg-[#0E1420] text-slate-200'
-                  : 'border-[#E4E2DC] bg-white text-slate-800'
+                  ? 'border-white/[0.1] bg-[#131720] text-slate-200'
+                  : 'border-slate-900/[0.09] bg-white text-slate-800'
             }`}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
@@ -813,8 +833,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className={`lg:hidden border-b px-4 py-4 space-y-4 max-h-[82vh] overflow-y-auto ${
-              isDark ? 'border-white/10 bg-[#070A12] text-slate-200' : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-900'
+            className={`lg:hidden border-b px-4 py-4 space-y-4 max-h-[82vh] overflow-y-auto backdrop-blur-2xl shadow-popover ${
+              isDark ? 'border-white/10 bg-[#080D18]/98 text-slate-200' : 'border-slate-900/[0.08] bg-white/98 text-slate-900'
             }`}
           >
             {onOpenSearch && (

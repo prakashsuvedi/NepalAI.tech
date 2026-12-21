@@ -11,22 +11,31 @@ import {
   Eye,
   EyeOff,
   BookOpen,
-  CheckCircle2,
-  Sparkles,
   Printer,
   Copy,
   Check,
   Search,
   AlertCircle,
+  LayoutDashboard,
+  Compass,
+  MessageSquare,
+  Languages,
+  Globe,
+  Menu,
+  X,
+  Home,
 } from 'lucide-react';
 import { ThemeMode, Language } from '../types';
-import { Breadcrumbs } from './ui/Breadcrumbs';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ACADEMY_CHAPTERS } from '../data/aiAcademyCurriculum';
 import { LearningCurriculum } from './learn/LearningCurriculum';
 import { LmsErrorBoundary } from './learn/LmsErrorBoundary';
-import { CollapsibleSection } from './ui/CollapsibleSection';
+import { AcademyDashboardView, AcademyNavView } from './learn/AcademyDashboardView';
+import { AcademyBlueprintExplorer } from './learn/AcademyBlueprintExplorer';
+import { AcademyAiTutorLab } from './learn/AcademyAiTutorLab';
+import { AcademyProjectsView } from './learn/AcademyProjectsView';
+import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch, safeFetchJson } from '../utils/apiClient';
 import { exportAcademyCertificatePdf } from '../utils/pdfExport';
 import {
@@ -81,11 +90,15 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
 
   const isNe = academyLang === 'ne';
 
-  const { user, profile: authProfile, isLoading: authLoading, signInWithGoogle, getIdToken } = useAuth();
+  const { user, profile: authProfile, signInWithGoogle, getIdToken } = useAuth();
   const { showToast } = useToast();
 
-  // LMS Tabs: curriculum | capstone | exam | cohort
-  const [mainView, setMainView] = useState<'curriculum' | 'capstone' | 'exam' | 'cohort'>('curriculum');
+  // Showcase LMS Navigation Views
+  const [mainView, setMainView] = useState<AcademyNavView>(
+    initialChapterId ? 'classroom' : 'dashboard'
+  );
+  const [sidebarSearch, setSidebarSearch] = useState<string>('');
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [activeCourseId, setActiveCourseId] = useState<string>('course-mastery-all');
   const [activeChapterId, setActiveChapterId] = useState<string>(
     initialChapterId || ACADEMY_CHAPTERS[0].id
@@ -94,7 +107,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   useEffect(() => {
     if (initialChapterId) {
       setActiveChapterId(initialChapterId);
-      setMainView('curriculum');
+      setMainView('classroom');
     }
   }, [initialChapterId]);
 
@@ -275,14 +288,14 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   }, [user?.uid, authProfile?.fullName, user?.displayName, user?.email, syncCertificateToPublicRegistry]);
 
   const surfaceBg = isDark
-    ? 'border-white/[0.09] bg-[#0E1420] text-slate-100'
-    : 'border-[#E4E2DC] bg-white text-slate-950 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]';
-  const subtleDivider = isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]';
+    ? 'border-blue-300/[0.12] bg-[#0F2040] text-slate-100'
+    : 'border-[#D9E6F7] bg-white text-[#0A254E] shadow-[0_8px_26px_-14px_rgba(10,53,114,0.12)]';
+  const subtleDivider = isDark ? 'border-blue-300/[0.12]' : 'border-[#E3ECF8]';
 
-  const fullShellClass = `min-h-screen w-full py-5 sm:py-7 transition-colors ${
-    isDark ? 'bg-[#070A12] text-slate-100' : 'bg-[#FAF9F6] text-slate-950'
+  const fullShellClass = `min-h-screen w-full py-4 sm:py-6 pb-24 lg:pb-8 transition-colors ${
+    isDark ? 'bg-[#071225] text-slate-100' : 'bg-[#F3F8FE] text-[#0A254E]'
   }`;
-  const fullContainerClass = 'w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 space-y-5';
+  const fullContainerClass = 'w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8';
 
   // Aggregate unique progress across enrollments
   const masterEnrollment =
@@ -304,11 +317,137 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
 
   const totalChapters = ACADEMY_CHAPTERS.length;
   const completedCount = completedLessons.length;
-  const overallPercent = Math.round((completedCount / totalChapters) * 100);
-  const projectNotesCount = Object.values(mergedProjectNotes).filter(
-    (v) => typeof v === 'string' && v.trim().length > 0
-  ).length;
   const totalXp = lmsProfile?.totalXp ?? 50;
+  const nextChapterId =
+    ACADEMY_CHAPTERS.find((ch) => !completedLessons.includes(ch.id))?.id ||
+    ACADEMY_CHAPTERS[0].id;
+
+  const handleOpenChapterFromModule = (chapterId: string) => {
+    setActiveChapterId(chapterId);
+    setMainView('classroom');
+    setMobileDrawerOpen(false);
+  };
+
+  const handleNavigateView = (view: AcademyNavView) => {
+    setMainView(view);
+    setMobileDrawerOpen(false);
+  };
+
+  const sidebarNavItems: Array<{
+    id: AcademyNavView;
+    labelEn: string;
+    labelNe: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'dashboard', labelEn: 'Dashboard', labelNe: 'ड्यासबोर्ड', icon: LayoutDashboard },
+    { id: 'courses', labelEn: 'Explore Courses', labelNe: 'पाठ्यक्रम (९ लेभल)', icon: Compass },
+    { id: 'classroom', labelEn: 'My Classroom', labelNe: 'मेरो कक्षा (१२)', icon: BookOpen },
+    { id: 'tutor', labelEn: 'AI Tutor', labelNe: 'एआई ट्युटर', icon: MessageSquare },
+    { id: 'projects', labelEn: 'Projects & Labs', labelNe: 'प्रोजेक्ट र ल्याब', icon: FolderKanban },
+    { id: 'glossary', labelEn: 'AI Glossary', labelNe: 'एआई शब्दकोश', icon: Languages },
+    { id: 'exam', labelEn: 'Exams & Certs', labelNe: 'परीक्षा र प्रमाणपत्र', icon: Award },
+    { id: 'cohort', labelEn: 'Cohort', labelNe: 'सिकाइ समुदाय', icon: Users },
+  ];
+
+  const renderSidebarContent = (showCloseButton = false) => (
+    <div className="flex flex-col h-full justify-between gap-6">
+      <div className="space-y-6">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <button
+            type="button"
+            onClick={() => handleNavigateView('dashboard')}
+            className="flex items-center gap-2.5 text-left cursor-pointer"
+          >
+            <div className="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 32 32"
+                className="h-6 w-6"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 24L12.5 11L17.5 18L21.5 13L28 24H4Z"
+                  fill="#FFFFFF"
+                />
+                <circle cx="22.5" cy="9" r="2.2" fill="#EF4444" />
+              </svg>
+            </div>
+            <div className="leading-tight">
+              <div className="text-[15px] font-extrabold text-white tracking-tight font-display">
+                NepalAI
+              </div>
+              <div className="text-[11px] font-medium text-blue-200">
+                {isNe ? 'लर्निङ एकेडेमी' : 'Learning'}
+              </div>
+            </div>
+          </button>
+
+          {showCloseButton && (
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label={isNe ? 'मेनु बन्द गर्नुहोस्' : 'Close menu'}
+              className="p-1.5 rounded-lg text-blue-100 hover:bg-white/10 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Navigation Links */}
+        <nav className="space-y-1" aria-label={isNe ? 'एकेडेमी नेभिगेसन' : 'Academy navigation'}>
+          {sidebarNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = mainView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavigateView(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#0E63E5] text-white shadow-[0_6px_16px_-6px_rgba(14,99,229,0.75)]'
+                    : 'text-blue-100/85 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom Card matching showcase */}
+      <div className="space-y-3">
+        <div className="rounded-xl bg-white/[0.08] border border-white/[0.14] p-4 text-center space-y-2.5">
+          <div className="h-9 w-9 rounded-full bg-white/15 flex items-center justify-center mx-auto">
+            <Globe className="h-5 w-5 text-sky-200" />
+          </div>
+          <div className="text-xs font-bold text-white leading-snug">
+            {isNe ? 'सबैका लागि गुणस्तरीय एआई शिक्षा' : 'Education for a Better World'}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleNavigateView('courses')}
+            className="w-full py-1.5 rounded-full bg-white text-[#0A3572] hover:bg-blue-50 text-xs font-bold transition-colors cursor-pointer"
+          >
+            {isNe ? 'निःशुल्क सिक्नुहोस्' : 'Learn Free'}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNavigateHome}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-blue-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+        >
+          <Home className="h-3.5 w-3.5" />
+          <span>{isNe ? 'मुख्य वेबसाइटमा फर्कनुहोस्' : 'Back to NepalAI Home'}</span>
+        </button>
+      </div>
+    </div>
+  );
 
   const handleSelectCourse = (courseId: string) => {
     setActiveCourseId(courseId);
@@ -616,25 +755,6 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
     }
   };
 
-  // Loading Skeleton only while initial Auth session resolves
-  if (authLoading) {
-    return (
-      <div className={fullShellClass}>
-        <div className={fullContainerClass}>
-          <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${surfaceBg}`}>
-            <div className="h-6 w-56 rounded bg-slate-200 dark:bg-slate-800" />
-            <div className="h-4 w-96 max-w-full rounded bg-slate-200/70 dark:bg-slate-800/70" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-              <div className="h-32 rounded-xl bg-slate-100 dark:bg-slate-800/60" />
-              <div className="h-32 rounded-xl bg-slate-100 dark:bg-slate-800/60" />
-              <div className="h-32 rounded-xl bg-slate-100 dark:bg-slate-800/60" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const enrolledRoster = cohortMembers;
   const certifiedRoster = cohortMembers.filter((m) => m.certified || m.completedCount >= totalChapters);
   const isGuest = !user;
@@ -682,298 +802,242 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
         isNe={isNe}
         onReset={() => setFirestoreAsyncError(null)}
       >
+        {/* Mobile Slide-Over Royal-Navy Sidebar Drawer */}
+        {mobileDrawerOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <div
+              className="fixed inset-0 bg-[#051126]/65 backdrop-blur-xs"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="relative z-10 w-[264px] max-w-[85vw] bg-[#0A3572] dark:bg-[#081A38] p-4 shadow-2xl overflow-y-auto">
+              {renderSidebarContent(true)}
+            </aside>
+          </div>
+        )}
+
         <div className={fullContainerClass}>
-          {/* COMPACT LMS TOP BAR */}
-          <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${surfaceBg}`}>
-            <div className={`flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b ${subtleDivider}`}>
-              <Breadcrumbs
-                items={[
-                  { label: isNe ? 'गृहपृष्ठ' : 'Home', onClick: onNavigateHome },
-                  { label: isNe ? 'नेपालएआई सिकाइ एकेडेमी' : 'NepalAI Learning Academy', isCurrent: true },
-                ]}
-              />
+          <div className="flex items-start gap-5">
+            {/* Desktop Sticky Deep Royal-Navy Sidebar */}
+            <aside className="hidden lg:flex lg:flex-col w-[248px] shrink-0 rounded-2xl bg-[#0A3572] dark:bg-[#081A38] p-4 shadow-[0_14px_38px_-14px_rgba(10,53,114,0.38)] sticky top-20 min-h-[calc(100vh-7rem)]">
+              {renderSidebarContent(false)}
+            </aside>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {user ? (
-                  <div
-                    className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
-                      isDark
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    }`}
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate max-w-[180px]">
-                      {lmsProfile?.displayName || authProfile?.fullName || user.email}
-                    </span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={triggerSignIn}
-                    className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <LogIn className="h-3.5 w-3.5" />
-                    <span>{isNe ? 'साइन इन (सबै १२ अध्याय खोल्नुहोस्)' : 'Sign In (Unlock All 12 Modules)'}</span>
-                  </button>
-                )}
-
-                {/* Language Toggle */}
-                <div
-                  className={`flex items-center rounded-lg border p-0.5 text-xs ${
-                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchLanguage('ne')}
-                    className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap ${
-                      isNe ? 'bg-slate-950 text-white dark:bg-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    नेपाली
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchLanguage('en')}
-                    className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap ${
-                      !isNe ? 'bg-slate-950 text-white dark:bg-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    English
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <h1 className="text-lg sm:text-xl font-bold font-display tracking-tight">
-                  {isNe ? 'नेपालएआई मास्टरक्लास एकेडेमी' : 'NepalAI Masterclass Academy'}
-                </h1>
-                {isGuest && (
-                  <p className="text-xs text-sky-700 dark:text-sky-400 flex items-center gap-1.5 font-medium">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      {isNe
-                        ? 'निःशुल्क पूर्वदृश्य सक्रिय: अध्याय १ र २ बिना लग-इन पढ्नुहोस् र नेपाली अडियो सुन्नुहोस्।'
-                        : 'Open Free Preview: Study Modules 1 & 2 with interactive labs and Gemini voice without signing in.'}
-                    </span>
-                  </p>
-                )}
-              </div>
-
-              {/* Compact LMS Mode Switch */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setMainView('curriculum')}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    mainView === 'curriculum'
-                      ? 'bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950'
-                      : isDark
-                        ? 'border-white/[0.09] bg-[#070A12] text-slate-200 hover:border-white/25'
-                        : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isNe ? 'पाठ्यक्रम (१२ अध्याय)' : 'Study Modules'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMainView('capstone')}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    mainView === 'capstone'
-                      ? 'bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950'
-                      : isDark
-                        ? 'border-white/[0.09] bg-[#070A12] text-slate-200 hover:border-white/25'
-                        : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <FolderKanban className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isNe ? 'मेरा प्रोजेक्ट' : 'Capstone'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMainView('exam')}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    mainView === 'exam'
-                      ? 'bg-rose-700 border-rose-700 text-white'
-                      : isDark
-                        ? 'border-white/[0.09] bg-[#070A12] text-slate-200 hover:border-white/25'
-                        : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <Award className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isNe ? 'परीक्षा र प्रमाणपत्र' : 'Exam & Certs'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMainView('cohort')}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    mainView === 'cohort'
-                      ? 'bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950'
-                      : isDark
-                        ? 'border-white/[0.09] bg-[#070A12] text-slate-200 hover:border-white/25'
-                        : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:bg-stone-100'
-                  }`}
-                >
-                  <Users className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isNe ? 'सिकाइ समुदाय' : 'Cohort'}</span>
-                </button>
-              </div>
-            </div>
-
-            {user && (
-              <CollapsibleSection
-                defaultOpen={false}
-                isDark={isDark}
-                tone="neutral"
-                icon={<GraduationCap className="h-4 w-4 text-sky-700 dark:text-sky-400" />}
-                title={isNe ? 'मेरो सिकाइ प्रगति (XP)' : 'My LMS Progress'}
-                meta={`${completedCount}/${totalChapters} (${overallPercent}%) · ${totalXp} XP · ${certificates.length} ${isNe ? 'प्रमाणपत्र' : 'Certs'}`}
+            {/* Right Main Learning Column */}
+            <div className="flex-1 min-w-0 space-y-5">
+              {/* Clean White Top Search & Bilingual Header Bar */}
+              <header
+                className={`rounded-2xl border px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 ${surfaceBg}`}
               >
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 font-mono tabular-nums">
-                  <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                      {isNe ? 'नामांकित कोर्स' : 'Enrolled Courses'}
-                    </div>
-                    <div className="text-lg font-extrabold text-sky-700 dark:text-sky-400">
-                      {enrollments.length}/{ACADEMY_COURSES.length}
-                    </div>
+                <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(true)}
+                    aria-label={isNe ? 'एकेडेमी मेनु खोल्नुहोस्' : 'Open academy menu'}
+                    className={`lg:hidden p-2 rounded-xl border cursor-pointer shrink-0 ${
+                      isDark
+                        ? 'border-blue-300/[0.14] text-blue-100 hover:bg-white/5'
+                        : 'border-[#D9E6F7] text-[#0A3572] hover:bg-[#F3F8FE]'
+                    }`}
+                  >
+                    <Menu className="h-4 w-4" />
+                  </button>
+
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={sidebarSearch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSidebarSearch(val);
+                        if (val.trim().length > 0 && mainView !== 'courses') {
+                          setMainView('courses');
+                        }
+                      }}
+                      placeholder={
+                        isNe
+                          ? 'कोर्स, अध्याय वा विषय खोज्नुहोस्...'
+                          : 'Search courses, chapters, AI topics...'
+                      }
+                      aria-label={isNe ? 'कोर्स खोज्नुहोस्' : 'Search courses'}
+                      className={`w-full rounded-full border pl-10 pr-4 py-2 text-xs sm:text-[13px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0E63E5] transition-colors ${
+                        isDark
+                          ? 'border-blue-300/[0.14] bg-[#0B1933] text-white placeholder-blue-200/50'
+                          : 'border-[#D9E6F7] bg-[#F6FAFF] text-[#0A254E] placeholder-slate-400'
+                      }`}
+                    />
                   </div>
-                  <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                      {isNe ? 'पूरा भएका पाठ' : 'Completed Lessons'}
-                    </div>
-                    <div className="text-lg font-extrabold">
-                      {completedCount}/{totalChapters}{' '}
-                      <span className="text-xs font-normal text-slate-500">({overallPercent}%)</span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                      {isNe ? 'अर्जित अंक (XP)' : 'Total XP'}
-                    </div>
-                    <div className="text-lg font-extrabold">{totalXp} XP</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                      {isNe ? 'प्रोजेक्ट नोट' : 'Milestone Notes'}
-                    </div>
-                    <div className="text-lg font-extrabold">{projectNotesCount}/12</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                      {isNe ? 'प्राप्त प्रमाणपत्र' : 'Certificates'}
-                    </div>
-                    <div
-                      className={`text-lg font-extrabold ${
-                        certificates.length > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''
+                </div>
+
+                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                  {/* Compact EN | नेपाली Switch */}
+                  <div
+                    className={`flex items-center rounded-full border p-0.5 text-xs ${
+                      isDark
+                        ? 'border-blue-300/[0.14] bg-[#0B1933]'
+                        : 'border-[#D9E6F7] bg-[#F3F8FE]'
+                    }`}
+                    role="group"
+                    aria-label={isNe ? 'भाषा छान्नुहोस्' : 'Select language'}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchLanguage('en')}
+                      className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                        !isNe
+                          ? 'bg-[#0E63E5] text-white'
+                          : isDark
+                            ? 'text-blue-100/80 hover:text-white'
+                            : 'text-[#0A3572] hover:bg-white/70'
                       }`}
                     >
-                      {certificates.length}
-                    </div>
+                      English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchLanguage('ne')}
+                      className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                        isNe
+                          ? 'bg-[#0E63E5] text-white'
+                          : isDark
+                            ? 'text-blue-100/80 hover:text-white'
+                            : 'text-[#0A3572] hover:bg-white/70'
+                      }`}
+                    >
+                      नेपाली
+                    </button>
                   </div>
-                </div>
-              </CollapsibleSection>
-            )}
-          </section>
 
-          {user && lmsLoading && enrollments.length === 0 ? (
-            <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${surfaceBg}`}>
-              <div className="h-5 w-48 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-40 rounded-xl bg-slate-100 dark:bg-slate-800/50" />
-            </div>
-          ) : (
-            <>
-              {/* VIEW 1: MODULAR INTERACTIVE LEARNING CURRICULUM (Open Free Preview + Authenticated Full Access) */}
-              {mainView === 'curriculum' && (
-                <LearningCurriculum
-                  theme={theme}
-                  language={academyLang}
-                  enrollments={enrollments}
-                  activeCourseId={activeCourseId}
-                  activeChapterId={activeChapterId}
-                  syncingProgress={syncingProgress}
-                  isGuest={isGuest}
-                  onRequestSignIn={triggerSignIn}
-                  onSelectCourse={handleSelectCourse}
-                  onEnrollCourse={handleEnrollCourse}
-                  onSelectChapter={setActiveChapterId}
-                  onToggleLessonComplete={handleToggleLessonComplete}
-                  onSaveQuizScore={handleSaveQuizScore}
-                  onSaveProjectNote={handleSaveProjectNote}
-                  onOpenExam={() => setMainView('exam')}
-                  onNotify={(msg, v) => showToast(msg, v)}
-                />
-              )}
-
-              {/* VIEW 2: PRIVATE CAPSTONE PROJECT PORTFOLIO */}
-              {mainView === 'capstone' && (
-                isGuest ? (
-                  renderGuestGatePanel(
-                    'निजी प्रोजेक्ट पोर्टफोलियो बचत गर्न साइन इन गर्नुहोस्',
-                    'Sign In to Save Your Private Capstone Portfolio',
-                    'तपाईंले प्रत्येक अध्यायमा बनाउने प्रम्प्ट र प्रोजेक्ट कार्यहरू तपाईंको निजी खातामा सुरक्षित रहन्छन्।',
-                    'Your chapter project milestones and challenge submissions are saved privately in your Firebase portfolio.'
-                  )
-                ) : (
-                  <section className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${surfaceBg}`}>
-                    <div className={`pb-4 border-b ${subtleDivider} flex flex-wrap items-center justify-between gap-3`}>
-                      <div>
-                        <div className="text-xs font-mono text-sky-700 dark:text-sky-400">
-                          {isNe ? 'तपाईंको निजी प्रोजेक्ट पोर्टफोलियो' : 'PRIVATE FIREBASE WORKSPACE'}
-                        </div>
-                        <h2 className="text-xl sm:text-2xl font-extrabold font-display mt-1">
-                          {isNe ? 'मेरो प्रगतिशील प्रोजेक्ट पोर्टफोलियो' : 'My Progressive Capstone Portfolio'}
-                        </h2>
-                      </div>
-                      <span className="text-xs font-mono tabular-nums">
-                        {projectNotesCount}/12 {isNe ? 'चरण सुरक्षित' : 'Milestones Recorded'}
+                  {user ? (
+                    <div
+                      className={`hidden sm:flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full border text-xs ${
+                        isDark
+                          ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      }`}
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate max-w-[130px] font-semibold">
+                        {lmsProfile?.displayName || authProfile?.fullName || user.email}
                       </span>
+                      <div className="h-6 w-6 rounded-full bg-[#0A3572] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {(lmsProfile?.displayName || authProfile?.fullName || user.email || 'N')[0]?.toUpperCase()}
+                      </div>
                     </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={triggerSignIn}
+                      className="px-3.5 py-2 rounded-full bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">
+                        {isNe ? 'साइन इन' : 'Sign In'}
+                      </span>
+                    </button>
+                  )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                      {ACADEMY_CHAPTERS.map((ch) => {
-                        const note = mergedProjectNotes[ch.id] || '';
-                        const done = completedLessons.includes(ch.id);
-                        return (
-                          <div key={ch.id} className={`p-4 rounded-xl border space-y-2 ${subtleDivider}`}>
-                            <div className="flex items-center justify-between text-xs font-mono">
-                              <span className="text-sky-700 dark:text-sky-400 font-bold flex items-center gap-1.5">
-                                <span>#{String(ch.number).padStart(2, '0')}</span>
-                                {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveChapterId(ch.id);
-                                  setMainView('curriculum');
-                                }}
-                                className="underline cursor-pointer"
-                              >
-                                {isNe ? 'पाठ खोल्नुहोस्' : 'Open Lesson'}
-                              </button>
-                            </div>
-                            <div className="text-sm font-bold">{isNe ? ch.titleNe : ch.titleEn}</div>
-                            <p className="text-xs text-slate-600 dark:text-slate-400">
-                              {note
-                                ? note
-                                : isNe
-                                  ? 'अहिलेसम्म नोट लेखिएको छैन — पाठमा गई आफ्नो प्रोजेक्ट कार्य भर्नुहोस्।'
-                                  : 'No milestone note recorded yet.'}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )
-              )}
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateView('tutor')}
+                    aria-label={isNe ? 'एआई ट्युटर खोल्नुहोस्' : 'Open AI Tutor'}
+                    className="hidden sm:block rounded-full ring-2 ring-[#D9E6F7] dark:ring-blue-400/30 hover:ring-[#0E63E5] transition-all cursor-pointer shrink-0"
+                  >
+                    <HamroAIAvatar size="sm" />
+                  </button>
+                </div>
+              </header>
+
+              {/* Main View Content */}
+              {user && lmsLoading && enrollments.length === 0 ? (
+                <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${surfaceBg}`}>
+                  <div className="h-5 w-48 rounded bg-blue-100 dark:bg-blue-900/50" />
+                  <div className="h-40 rounded-xl bg-blue-50 dark:bg-blue-950/60" />
+                </div>
+              ) : (
+                <>
+                  {/* VIEW 1: SHOWCASE DASHBOARD */}
+                  {mainView === 'dashboard' && (
+                    <AcademyDashboardView
+                      theme={theme}
+                      language={academyLang}
+                      completedLessonsCount={completedCount}
+                      totalInteractiveLessons={totalChapters}
+                      xpPoints={totalXp}
+                      certificatesCount={certificates.length}
+                      nextChapterId={nextChapterId}
+                      onSwitchLanguage={handleSwitchLanguage}
+                      onNavigateView={handleNavigateView}
+                      onOpenChapter={handleOpenChapterFromModule}
+                    />
+                  )}
+
+                  {/* VIEW 2: COMPLETE 9-LEVEL BILINGUAL CURRICULUM EXPLORER */}
+                  {mainView === 'courses' && (
+                    <AcademyBlueprintExplorer
+                      theme={theme}
+                      language={academyLang}
+                      externalSearch={sidebarSearch}
+                      onOpenInteractiveChapter={handleOpenChapterFromModule}
+                      onOpenExam={() => handleNavigateView('exam')}
+                    />
+                  )}
+
+                  {/* VIEW 3: INTERACTIVE 12-MODULE CLASSROOM (100% Preserved Logic) */}
+                  {mainView === 'classroom' && (
+                    <LearningCurriculum
+                      theme={theme}
+                      language={academyLang}
+                      enrollments={enrollments}
+                      activeCourseId={activeCourseId}
+                      activeChapterId={activeChapterId}
+                      syncingProgress={syncingProgress}
+                      isGuest={isGuest}
+                      onRequestSignIn={triggerSignIn}
+                      onSelectCourse={handleSelectCourse}
+                      onEnrollCourse={handleEnrollCourse}
+                      onSelectChapter={setActiveChapterId}
+                      onToggleLessonComplete={handleToggleLessonComplete}
+                      onSaveQuizScore={handleSaveQuizScore}
+                      onSaveProjectNote={handleSaveProjectNote}
+                      onOpenExam={() => setMainView('exam')}
+                      onNotify={(msg, v) => showToast(msg, v)}
+                    />
+                  )}
+
+                  {/* VIEW 4: AI TUTOR & DIAGNOSTIC LAB */}
+                  {mainView === 'tutor' && (
+                    <AcademyAiTutorLab
+                      theme={theme}
+                      language={academyLang}
+                      mode="tutor"
+                      onOpenInteractiveChapter={handleOpenChapterFromModule}
+                    />
+                  )}
+
+                  {/* VIEW 5: BILINGUAL AI GLOSSARY */}
+                  {mainView === 'glossary' && (
+                    <AcademyAiTutorLab
+                      theme={theme}
+                      language={academyLang}
+                      mode="glossary"
+                      onOpenInteractiveChapter={handleOpenChapterFromModule}
+                    />
+                  )}
+
+                  {/* VIEW 6: 8 PRACTICAL PROJECTS, RUBRIC & PERSONAL FIREBASE NOTES */}
+                  {mainView === 'projects' && (
+                    <AcademyProjectsView
+                      theme={theme}
+                      language={academyLang}
+                      isGuest={isGuest}
+                      completedLessons={completedLessons}
+                      mergedProjectNotes={mergedProjectNotes}
+                      onOpenChapter={handleOpenChapterFromModule}
+                      onRequestSignIn={triggerSignIn}
+                    />
+                  )}
 
               {/* VIEW 3: FINAL ASSESSMENT, EARNED CERTIFICATES & PUBLIC VERIFIER */}
               {mainView === 'exam' && (
@@ -1523,9 +1587,50 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                   </section>
                 )
               )}
-            </>
-          )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
+
+        {/* Mobile 4-Tab Bottom Navigation Bar matching showcase */}
+        <nav
+          aria-label={isNe ? 'मोबाइल नेभिगेसन' : 'Mobile academy navigation'}
+          className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md grid grid-cols-4 ${
+            isDark
+              ? 'bg-[#0B1933]/95 border-blue-300/[0.14]'
+              : 'bg-white/95 border-[#D9E6F7] shadow-[0_-6px_20px_-10px_rgba(10,53,114,0.14)]'
+          }`}
+        >
+          {(
+            [
+              { id: 'dashboard', labelEn: 'Home', labelNe: 'होम', icon: LayoutDashboard },
+              { id: 'courses', labelEn: 'Courses', labelNe: 'कोर्स', icon: BookOpen },
+              { id: 'tutor', labelEn: 'Tutor', labelNe: 'ट्युटर', icon: MessageSquare },
+              { id: 'exam', labelEn: 'Certs', labelNe: 'प्रमाणपत्र', icon: Award },
+            ] as const
+          ).map((tab) => {
+            const TabIcon = tab.icon;
+            const active = mainView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleNavigateView(tab.id)}
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[#0E63E5] dark:text-[#60A5FA]'
+                    : isDark
+                      ? 'text-blue-200/70'
+                      : 'text-slate-500'
+                }`}
+              >
+                <TabIcon className="h-4 w-4" />
+                <span>{isNe ? tab.labelNe : tab.labelEn}</span>
+              </button>
+            );
+          })}
+        </nav>
       </LmsErrorBoundary>
     </div>
   );

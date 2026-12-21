@@ -34,24 +34,24 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary:
-        'bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 shadow-xs focus-visible:ring-2 focus-visible:ring-sky-600 dark:focus-visible:ring-sky-400',
+        'bg-[#0E63E5] hover:bg-[#0B52C0] text-white dark:bg-[#257AF5] dark:hover:bg-[#3B8BF7] dark:text-white shadow-soft focus-visible:ring-2 focus-visible:ring-[#0E63E5]/60',
       secondary:
-        'bg-stone-100 hover:bg-stone-200/80 text-slate-950 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] dark:text-white border border-stone-200 dark:border-white/15 focus-visible:ring-2 focus-visible:ring-sky-500/50',
+        'bg-white hover:bg-[#EEF5FE] text-[#0A254E] dark:bg-white/[0.06] dark:hover:bg-white/[0.11] dark:text-white border border-[#0B3B82]/14 dark:border-blue-300/18 shadow-soft focus-visible:ring-2 focus-visible:ring-[#0E63E5]/40',
       outline:
-        'border border-stone-300 hover:border-slate-900 hover:bg-stone-100/70 text-slate-900 dark:border-white/20 dark:hover:border-white/40 dark:hover:bg-white/[0.06] dark:text-white focus-visible:ring-2 focus-visible:ring-sky-500/50',
+        'border border-[#0B3B82]/18 hover:border-[#0E63E5]/45 hover:bg-[#0E63E5]/[0.05] text-[#0A254E] dark:border-blue-300/20 dark:hover:border-blue-400/50 dark:hover:bg-blue-500/10 dark:text-white focus-visible:ring-2 focus-visible:ring-[#0E63E5]/40',
       ghost:
-        'text-slate-700 hover:text-slate-950 hover:bg-stone-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-sky-500/40',
+        'text-[#1E3A5F] hover:text-[#0A254E] hover:bg-[#0E63E5]/[0.06] dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#0E63E5]/40',
       gold:
-        'bg-amber-600 hover:bg-amber-500 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 font-semibold shadow-xs focus-visible:ring-2 focus-visible:ring-amber-500/40',
+        'bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 font-semibold shadow-soft focus-visible:ring-2 focus-visible:ring-amber-500/40',
       destructive:
-        'bg-rose-700 hover:bg-rose-600 text-white font-semibold shadow-xs focus-visible:ring-2 focus-visible:ring-rose-500/40',
+        'bg-rose-700 hover:bg-rose-600 text-white font-semibold shadow-soft focus-visible:ring-2 focus-visible:ring-rose-500/40',
     }[variant];
 
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={`inline-flex items-center justify-center transition-all duration-150 select-none cursor-pointer focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${sizeClasses} ${variantClasses} ${
+        className={`inline-flex items-center justify-center transition-all duration-200 ease-out active:scale-[0.985] select-none cursor-pointer focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${sizeClasses} ${variantClasses} ${
           fullWidth ? 'w-full' : ''
         } ${className}`}
         {...props}

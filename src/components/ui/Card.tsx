@@ -10,13 +10,13 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`rounded-2xl border bg-white dark:bg-[#0E1420] transition-colors duration-200 ${
+        className={`rounded-2xl border bg-white dark:bg-[#131720] transition-all duration-200 ease-out ${
           selected
-            ? 'border-sky-700 dark:border-sky-400 ring-2 ring-sky-500/25 shadow-sm'
-            : 'border-[#E4E2DC] dark:border-white/[0.09] shadow-2xs'
+            ? 'border-[#0B5CAD] dark:border-[#7BB7F0] ring-2 ring-[#0B5CAD]/15 shadow-cozy'
+            : 'border-slate-900/[0.085] dark:border-white/[0.085] shadow-soft'
         } ${
           hoverable
-            ? 'hover:border-stone-400 dark:hover:border-white/25 hover:shadow-sm'
+            ? 'hover:-translate-y-0.5 hover:border-slate-900/20 dark:hover:border-white/20 hover:shadow-cozy'
             : ''
         } ${className}`}
         {...props}

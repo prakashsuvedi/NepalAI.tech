@@ -35,18 +35,20 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     <footer
-      className={`border-t text-xs transition-colors duration-300 ${
-        isDark ? 'border-white/[0.09] bg-[#070A12] text-slate-300' : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-700'
+      className={`border-t text-xs transition-colors duration-200 ${
+        isDark
+          ? 'border-white/[0.08] bg-[#071225] text-slate-300'
+          : 'border-slate-900/[0.07] bg-[#EBF3FC] text-slate-700'
       }`}
       role="contentinfo"
       aria-label="Site footer"
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 pt-12 pb-24 sm:pb-16 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-4 pt-14 pb-24 sm:pb-16 sm:px-6 lg:px-10 xl:px-12">
         
-        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b ${isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b ${isDark ? 'border-white/[0.08]' : 'border-slate-900/[0.07]'}`}>
           
           {/* Brand & Provenance */}
-          <div className="md:col-span-5 space-y-3.5">
+          <div className="md:col-span-5 space-y-4">
             <NepalAILogo theme={theme} size="md" showDevanagariTag={true} />
 
             <p className={`text-xs sm:text-sm leading-relaxed max-w-md ${
@@ -56,11 +58,11 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
 
             {/* Authoritative Single Provenance Block */}
-            <div className={`p-4 rounded-xl border text-xs max-w-md ${
-              isDark ? 'bg-[#0E1420] border-white/[0.09] text-slate-200' : 'bg-white border-[#E4E2DC] text-slate-800'
-            }`}>
-              <div className="font-semibold text-sky-700 dark:text-sky-400 flex items-center gap-1.5 mb-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <div className="p-4 sm:p-5 rounded-2xl text-xs max-w-md surface-cozy">
+              <div className="font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-2 mb-2">
+                <span className="h-6 w-6 rounded-lg icon-tile-soft flex items-center justify-center shrink-0">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                </span>
                 <span>{isNepali ? 'स्क्यामस्पाइक सोलुसन्सद्वारा निर्मित' : 'Engineered by Scamspike Solutions'}</span>
               </div>
               <p className="text-xs leading-relaxed">

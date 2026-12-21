@@ -42,8 +42,8 @@ export const NepalAILogo: React.FC<NepalAILogoProps> = ({
           iconSizes[size]
         } ${
           isDark
-            ? 'bg-white text-slate-950 border-white/90'
-            : 'bg-slate-950 text-white border-slate-950'
+            ? 'bg-[#1D75F5] text-white border-[#60A5FA]/40 shadow-xs'
+            : 'bg-[#0A3572] text-white border-[#0A3572] shadow-xs'
         }`}
       >
         <svg
@@ -55,21 +55,21 @@ export const NepalAILogo: React.FC<NepalAILogoProps> = ({
         >
           {/* Twin Himalayan architectural summits forming a minimal geometric N */}
           <path
-            d="M5.5 21.5V6.5L13.2 17.5V6.5"
+            d="M4.5 21L10.5 9.5L15 17.5L19.5 10.5L24 21Z"
             stroke="currentColor"
-            strokeWidth="2.3"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
-            d="M15.2 21.5L19.5 11.2L23.5 21.5"
+            d="M8.5 16.5L10.5 14L12.5 16.5"
             stroke="currentColor"
-            strokeWidth="2.1"
+            strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {/* Refined Crimson Summit Accent */}
-          <circle cx="19.5" cy="6.8" r="1.65" fill="#DC2626" />
+          {/* Subtle Nepali Crimson Peak Accent */}
+          <circle cx="19.5" cy="6.2" r="1.9" fill="#EF4444" />
         </svg>
       </div>
 
@@ -77,14 +77,14 @@ export const NepalAILogo: React.FC<NepalAILogoProps> = ({
       <div className="flex items-baseline tracking-[-0.025em] font-display whitespace-nowrap shrink-0">
         <span
           className={`font-bold ${textSizes[size]} ${
-            isDark ? 'text-white' : 'text-slate-950'
+            isDark ? 'text-white' : 'text-[#0A254E]'
           }`}
         >
           Nepal
         </span>
         <span
           className={`font-bold ${textSizes[size]} ${
-            isDark ? 'text-sky-400' : 'text-sky-700'
+            isDark ? 'text-[#60A5FA]' : 'text-[#0E63E5]'
           }`}
         >
           AI

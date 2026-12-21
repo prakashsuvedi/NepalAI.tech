@@ -8,6 +8,7 @@ import {
 import { AppPage, Language, ThemeMode } from '../../types';
 import { TREND_CATEGORIES } from '../../utils/trendsEngine';
 import { fetchLiveNepalTrendsWithOpenFallback } from '../../utils/openTrendsApi';
+import { getCuratedNepalTrendsFallback } from '../../utils/trendsFallback';
 
 export interface LiveTrendSummary {
   id: string;
@@ -52,22 +53,35 @@ export const TrendingHomepageStrip: React.FC<TrendingHomepageStripProps> = ({
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
 
-  const [trends, setTrends] = useState<LiveTrendSummary[]>([]);
+  const [trends, setTrends] = useState<LiveTrendSummary[]>(() =>
+    getCuratedNepalTrendsFallback({ category: 'all', limit: 4 }).slice(0, 4)
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [syncing, setSyncing] = useState<boolean>(false);
 
   const loadTrends = async (category: string, forceRefresh = false) => {
-    setLoading(true);
+    if (forceRefresh) {
+      setSyncing(true);
+    } else {
+      setTrends((prev) =>
+        prev.length > 0
+          ? prev
+          : getCuratedNepalTrendsFallback({ category, limit: 4 }).slice(0, 4)
+      );
+    }
     try {
       const result = await fetchLiveNepalTrendsWithOpenFallback({
         category,
         limit: 4,
         forceRefresh,
       });
-      setTrends(result.trends.slice(0, 4));
+      if (result.trends.length > 0) {
+        setTrends(result.trends.slice(0, 4));
+      }
     } finally {
       setLoading(false);
+      setSyncing(false);
     }
   };
 

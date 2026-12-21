@@ -24,6 +24,7 @@ import {
 } from '../../data/blownAiIdeas';
 import {
   AiNewsCategory,
+  CURATED_NEPAL_AI_NEWS,
   fetchLiveAiNewsFeed,
   LiveAiNewsItem,
 } from '../../utils/openAiNewsApi';
@@ -58,25 +59,27 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [newsCategory, setNewsCategory] = useState<AiNewsCategory>('all');
-  const [newsItems, setNewsItems] = useState<LiveAiNewsItem[]>([]);
-  const [newsLoading, setNewsLoading] = useState<boolean>(true);
+  const [newsItems, setNewsItems] = useState<LiveAiNewsItem[]>(() =>
+    CURATED_NEPAL_AI_NEWS.slice(0, 5)
+  );
+  const [newsLoading, setNewsLoading] = useState<boolean>(false);
   const [newsSyncing, setNewsSyncing] = useState<boolean>(false);
-  const [newsSources, setNewsSources] = useState<string[]>([]);
+  const [newsSources, setNewsSources] = useState<string[]>(['Nepal AI Wire']);
   const [lastUpdated, setLastUpdated] = useState<string>('');
 
   const loadAiNews = async (category: AiNewsCategory, forceRefresh = false) => {
     if (forceRefresh) {
       setNewsSyncing(true);
-    } else {
-      setNewsLoading(true);
     }
     try {
       const res = await fetchLiveAiNewsFeed({
         category,
-        limit: activeView === 'news' ? 8 : 5,
+        limit: 8,
         forceRefresh,
       });
-      setNewsItems(res.items);
+      if (res.items.length > 0) {
+        setNewsItems(res.items);
+      }
       setNewsSources(res.sources);
       setLastUpdated(res.lastUpdated);
     } finally {
@@ -87,7 +90,7 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
 
   useEffect(() => {
     loadAiNews(newsCategory);
-  }, [newsCategory, activeView]);
+  }, [newsCategory]);
 
   const handleCopyPrompt = (idea: BlownAiIdea) => {
     navigator.clipboard.writeText(idea.prompt);
@@ -153,10 +156,10 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
     return (
       <article
         key={idea.id}
-        className={`editorial-card-lift rounded-xl border p-5 flex flex-col justify-between ${
+        className={`editorial-card-lift rounded-2xl border p-5 flex flex-col justify-between ${
           isDark
-            ? 'border-white/10 bg-[#0E1420] hover:border-white/25'
-            : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-stone-400'
+            ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
+            : 'border-slate-900/[0.085] bg-white hover:border-slate-900/20'
         }`}
       >
         <div>
@@ -214,7 +217,7 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
             <button
               type="button"
               onClick={() => onRunInHamroAI(idea.prompt)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 dark:text-slate-950 text-white font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 text-white font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <HamroAIAvatar size="xs" />
               <span>{isNe ? 'HamroAI मा चलाउनुहोस्' : 'Run Prompt'}</span>
@@ -258,19 +261,19 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
 
   return (
     <section
-      className={`py-14 sm:py-20 border-b transition-colors ${
+      className={`py-16 sm:py-20 border-b transition-colors ${
         isDark
-          ? 'border-white/[0.08] bg-[#0B0F1A] text-slate-100'
-          : 'border-[#E4E2DC] bg-white text-slate-950'
+          ? 'border-white/[0.08] bg-[#0B1933] text-slate-100'
+          : 'border-slate-900/[0.07] bg-white text-slate-950'
       }`}
       aria-label="Practical AI Ideas and Live Updates"
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 xl:px-12 space-y-10">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 space-y-10">
         {/* Editorial Section Header & Mode Tabs */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#E4E2DC] dark:border-white/[0.08]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-900/[0.07] dark:border-white/[0.08]">
           <div className="max-w-2xl">
-            <div className="text-xs font-medium text-sky-700 dark:text-sky-400 mb-1.5">
-              {isNe ? 'दैनिक एआई प्रयोग र ताजा अपडेट' : 'WORKFLOWS · NEWS · TOOLS'}
+            <div className="text-xs font-medium tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA] mb-1.5">
+              {isNe ? 'दैनिक एआई प्रयोग र ताजा अपडेट' : 'Workflows · News · Tools'}
             </div>
 
             <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -317,7 +320,12 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isNe ? tab.labelNe : tab.labelEn}</span>
                   {active && (
-                    <span className="absolute inset-x-1 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
+                    <span
+                      className={`absolute inset-x-1 bottom-0 h-[2px] rounded-full ${
+                        isDark ? 'bg-[#60A5FA]' : 'bg-[#0E63E5]'
+                      }`}
+                      aria-hidden="true"
+                    />
                   )}
                 </button>
               );
@@ -334,8 +342,8 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                 onClick={() => onOpenDailyTab('khata')}
                 className={`editorial-card-lift group text-left rounded-2xl border overflow-hidden grid grid-cols-1 sm:grid-cols-12 cursor-pointer ${
                   isDark
-                    ? 'border-white/10 bg-[#0E1420] hover:border-white/25'
-                    : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-stone-400'
+                    ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
+                    : 'border-slate-900/[0.085] bg-[#F3F8FE] hover:border-slate-900/20'
                 }`}
               >
                 <div className="sm:col-span-5 h-44 sm:h-full bg-slate-900 overflow-hidden">
@@ -343,7 +351,11 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                     src={paperStudioImg}
                     alt={isNe ? 'हस्तलिखित खाता र कागजात स्क्यानर' : 'Nepali ledger and tablet workspace'}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    loading="lazy"
+                    decoding="async"
+                    width={1200}
+                    height={896}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                   />
                 </div>
                 <div className="sm:col-span-7 p-6 flex flex-col justify-between gap-3">
@@ -372,8 +384,8 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                 onClick={() => onSelectPage('free')}
                 className={`editorial-card-lift group text-left rounded-2xl border overflow-hidden grid grid-cols-1 sm:grid-cols-12 cursor-pointer ${
                   isDark
-                    ? 'border-white/10 bg-[#0E1420] hover:border-white/25'
-                    : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-stone-400'
+                    ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
+                    : 'border-slate-900/[0.085] bg-[#F3F8FE] hover:border-slate-900/20'
                 }`}
               >
                 <div className="sm:col-span-5 h-44 sm:h-full bg-slate-900 overflow-hidden">
@@ -381,6 +393,10 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                     src={edgeHardwareImg}
                     alt={isNe ? 'अफलाइन र कार्ड-रहित एआई कार्यस्थल' : 'Local edge AI computer workstation'}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
+                    width={1200}
+                    height={896}
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                   />
                 </div>
@@ -466,11 +482,7 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
               </div>
 
               {/* Right 5 Columns: Matched-Height Live AI News Wire */}
-              <div
-                className={`lg:col-span-5 rounded-2xl border p-6 flex flex-col justify-between ${
-                  isDark ? 'border-white/10 bg-[#0E1420]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
-                }`}
-              >
+              <div className="lg:col-span-5 rounded-3xl p-6 flex flex-col justify-between surface-cozy">
                 <div>
                   <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E4E2DC] dark:border-white/10">
                     <div>
@@ -646,7 +658,7 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                   isDark
                     ? 'border-white/12 bg-white/[0.04] text-slate-200 hover:border-white/25'
-                    : 'border-[#E4E2DC] bg-[#FAF9F6] text-slate-800 hover:border-stone-400'
+                    : 'border-[#E4E2DC] bg-[#F3F8FE] text-slate-800 hover:border-stone-400'
                 }`}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${newsSyncing ? 'animate-spin' : ''}`} />
@@ -662,7 +674,7 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`editorial-card-lift group rounded-xl border p-5 flex flex-col justify-between transition-colors ${
-                    isDark ? 'border-white/10 bg-[#0E1420] hover:border-white/25' : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-stone-400'
+                    isDark ? 'border-white/10 bg-[#0E1420] hover:border-white/25' : 'border-[#E4E2DC] bg-[#F3F8FE] hover:border-stone-400'
                   }`}
                 >
                   <div>
@@ -702,13 +714,17 @@ export const AiIntelligenceShowcase: React.FC<AiIntelligenceShowcaseProps> = ({
                   key={tool.id}
                   type="button"
                   onClick={tool.action}
-                  className={`editorial-card-lift group text-left rounded-xl border p-5 transition-colors flex flex-col justify-between cursor-pointer ${
-                    isDark ? 'border-white/10 bg-[#0E1420] hover:border-white/25' : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-stone-400'
+                  className={`editorial-card-lift group text-left rounded-2xl border p-5 flex flex-col justify-between cursor-pointer ${
+                    isDark
+                      ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
+                      : 'border-slate-900/[0.085] bg-white hover:border-slate-900/20'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <Icon className="h-5 w-5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+                    <div className="flex items-center justify-between gap-2 mb-3.5">
+                      <span className="h-8.5 w-8.5 rounded-lg icon-tile-soft flex items-center justify-center shrink-0">
+                        <Icon className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
+                      </span>
                       <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">{tool.meta}</span>
                     </div>
                     <h4 className={`text-base font-bold font-display group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors ${isDark ? 'text-white' : 'text-slate-950'}`}>

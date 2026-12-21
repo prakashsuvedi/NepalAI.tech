@@ -56,16 +56,14 @@ const HamroAIChatModal = lazy(() => import('./components/HamroAIChatModal').then
 const AuthModal = lazy(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
 
 const PageLoadingFallback: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 py-16">
-    <div className={`rounded-2xl border p-8 animate-pulse space-y-4 ${
-      isDark ? 'border-white/[0.09] bg-[#0E1420]' : 'border-[#E4E2DC] bg-white'
-    }`}>
-      <div className={`h-6 w-48 rounded ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-      <div className={`h-4 w-80 rounded ${isDark ? 'bg-white/5' : 'bg-stone-200/70'}`} />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
-        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
-        <div className={`h-36 rounded-xl ${isDark ? 'bg-white/5' : 'bg-stone-100'}`} />
+  <div className="w-full" aria-busy="true">
+    <div className="h-[2px] w-full overflow-hidden bg-transparent">
+      <div className={`h-full w-1/3 animate-pulse ${isDark ? 'bg-[#60A5FA]' : 'bg-[#0E63E5]'}`} />
+    </div>
+    <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10">
+      <div className="space-y-3">
+        <div className={`h-5 w-44 rounded-md ${isDark ? 'bg-white/[0.07]' : 'bg-slate-900/[0.07]'}`} />
+        <div className={`h-3.5 w-72 max-w-full rounded-md ${isDark ? 'bg-white/[0.05]' : 'bg-slate-900/[0.05]'}`} />
       </div>
     </div>
   </div>
@@ -154,6 +152,27 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     root.style.colorScheme = theme;
   }, [theme]);
+
+  // Quietly prefetch primary lazy routes during browser idle time for instant navigation
+  useEffect(() => {
+    const prefetch = () => {
+      void import('./components/AiLearningAcademy');
+      void import('./components/DailyEssentialTools');
+      void import('./components/FreeAIToolsSection');
+      void import('./components/NepalToolsDirectory');
+      void import('./components/trends/NepalTrendsPortal');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Hero Configuration with Admin Panel customization
   const [heroConfig, setHeroConfig] = useState<HeroConfig>(() => {
@@ -492,10 +511,10 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <div
-          className={`min-h-screen flex flex-col transition-colors duration-300 relative ${
+          className={`min-h-screen flex flex-col transition-colors duration-200 relative ${
             isDark
-              ? 'bg-[#070A12] text-slate-50 selection:bg-sky-500/25 selection:text-sky-100'
-              : 'bg-[#FAF9F6] text-slate-950 selection:bg-sky-500/15 selection:text-slate-950'
+              ? 'bg-[#071225] text-slate-50 selection:bg-sky-500/25 selection:text-sky-100'
+              : 'bg-[#F3F8FE] text-slate-950 selection:bg-sky-500/15 selection:text-slate-950'
           }`}
         >
           {/* Navigation Bar */}
@@ -523,14 +542,14 @@ export default function App() {
         {/* Main Content Area */}
         <main className="flex-1 overflow-x-hidden" id="main-content">
           <Suspense fallback={<PageLoadingFallback isDark={isDark} />}>
-          <AnimatePresence mode="wait">
+          <>
             {currentPage === 'home' && (
               <motion.div
                 key="page-home"
-                initial={{ opacity: 0, y: 8 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14 }}
                 className="space-y-0"
               >
                 {/* 1. Interactive AI Hero + Studio Showcase */}
@@ -784,7 +803,7 @@ export default function App() {
                 />
               </motion.div>
             )}
-          </AnimatePresence>
+          </>
           </Suspense>
 
           {/* Bottom Page Navigation (Shown on inner tool/directory pages, hidden on Home and focused LMS) */}
@@ -812,10 +831,10 @@ export default function App() {
         <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-col items-end gap-2">
             <div
-              className={`flex items-center rounded-2xl shadow-lg border overflow-hidden transition-colors ${
+              className={`flex items-center rounded-xl border overflow-hidden transition-colors shadow-popover ${
                 isHamroAIOpen
                   ? 'bg-slate-900 text-white border-white/15'
-                  : 'bg-slate-950 text-white border-white/15 dark:bg-[#0E1420] dark:border-white/15'
+                  : 'bg-slate-900 text-white border-slate-800 dark:bg-[#181D27] dark:border-white/[0.12]'
               }`}
             >
               <motion.button

@@ -3,6 +3,7 @@ import { ArrowUpRight, Video, Mic, MessageSquare, Film, QrCode } from 'lucide-re
 import { ThemeMode, Language } from '../types';
 import { TRANSLATIONS } from '../data/translations';
 import { buildStudioUrl } from '../utils/studioLink';
+import studioDeskImg from '../assets/images/nepali_studio_multimodal_1797841180874.jpg';
 
 interface StudioBannerProps {
   theme?: ThemeMode;
@@ -55,51 +56,72 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
 
   return (
     <section
-      className={`py-16 md:py-20 border-t transition-colors duration-300 ${
-        isDark ? 'border-white/[0.08] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
+      className={`py-16 md:py-20 border-t transition-colors duration-200 ${
+        isDark
+          ? 'border-white/[0.08] bg-[#0B1933]'
+          : 'border-slate-900/[0.07] bg-[#F3F8FE]'
       }`}
       id="studio-bento"
       aria-label="NepalAI Studio Platform Showcase"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E4E2DC] dark:border-white/[0.08] mb-8">
-          <div>
-            <div className="text-xs font-mono font-semibold tracking-wider text-sky-700 dark:text-sky-400 mb-2 uppercase">
-              {isNepali ? 'मल्टिमोडल स्टुडियो' : 'Multimodal Studio'}
-            </div>
-            <h2 className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-display ${
-              isDark ? 'text-white' : 'text-slate-950'
-            }`}>
-              {t.studioBanner.title}
-            </h2>
-            <p className={`mt-2 text-sm max-w-xl ${
-              isDark ? 'text-slate-200' : 'text-slate-700'
-            }`}>
-              {t.studioBanner.subtitle}
-            </p>
-          </div>
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 space-y-7">
+        {/* Clean Architectural Studio Banner Card */}
+        <div className="rounded-2xl overflow-hidden surface-cozy">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between gap-6">
+              <div>
+                <div className="text-xs font-medium tracking-[0.06em] text-[#0E63E5] dark:text-[#60A5FA] mb-2 uppercase">
+                  {isNepali ? 'मल्टिमोडल स्टुडियो' : 'Multimodal Studio'}
+                </div>
+                <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight font-display leading-tight ${
+                  isDark ? 'text-white' : 'text-slate-950'
+                }`}>
+                  {t.studioBanner.title}
+                </h2>
+                <p className={`mt-3 text-sm sm:text-[15px] leading-relaxed max-w-xl ${
+                  isDark ? 'text-slate-300' : 'text-slate-600'
+                }`}>
+                  {t.studioBanner.subtitle}
+                </p>
+              </div>
 
-          <div className="shrink-0">
-            <a
-              href={buildStudioUrl({ source: 'studio_banner', lang: language })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                isDark 
-                  ? 'bg-sky-400 hover:bg-sky-300 text-slate-950' 
-                  : 'bg-slate-950 hover:bg-slate-800 text-white'
-              }`}
-            >
-              <span>{t.studioBanner.openStudio}</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
+              <div className="flex flex-wrap items-center gap-4">
+                <a
+                  href={buildStudioUrl({ source: 'studio_banner', lang: language })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950"
+                >
+                  <span>{t.studioBanner.openStudio}</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                  studio.nepalai.tech
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 relative aspect-[16/10] lg:aspect-auto lg:min-h-[280px] overflow-hidden bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-900/[0.07] dark:border-white/[0.08]">
+              <img
+                src={studioDeskImg}
+                alt={
+                  isNepali
+                    ? 'नेपालको आधुनिक मल्टिमोडल एआई स्टुडियो कार्यकक्ष'
+                    : 'Minimalist wooden creative AI production desk in Nepal with soft daylight'
+                }
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
+                width={1280}
+                height={714}
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
           </div>
         </div>
 
-        {/* 4 Clean Bento Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* 4 Clean Neutral Bento Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
           {bentoTools.map((tool) => {
             const IconComp = tool.icon;
             return (
@@ -113,55 +135,60 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`rounded-2xl border p-5 transition-colors duration-200 block cursor-pointer group ${
+                className={`editorial-card-lift rounded-2xl border p-5 sm:p-6 flex flex-col justify-between cursor-pointer group ${
                   isDark
-                    ? 'border-white/[0.09] bg-[#0E1420] hover:border-white/25'
-                    : 'border-[#E4E2DC] bg-white hover:border-stone-400 shadow-xs'
+                    ? 'border-white/[0.085] bg-[#0F2040] hover:border-white/20'
+                    : 'border-slate-900/[0.085] bg-white hover:border-slate-900/20'
                 }`}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2.5 rounded-xl transition-colors ${
-                    isDark 
-                      ? 'bg-sky-500/15 text-sky-300 group-hover:bg-sky-500/25' 
-                      : 'bg-sky-50 text-sky-700 group-hover:bg-sky-100'
-                  }`}>
-                    <IconComp className="h-4 w-4" aria-hidden="true" />
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="h-9 w-9 rounded-lg icon-tile-soft flex items-center justify-center">
+                      <IconComp className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
+                    </div>
+                    <ArrowUpRight
+                      className="h-4 w-4 text-slate-400 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors"
+                      aria-hidden="true"
+                    />
                   </div>
-                  <span className="text-xs font-mono text-sky-700 dark:text-sky-300 font-bold px-2.5 py-0.5 rounded-md bg-sky-500/10">
-                    {tool.pricing}
-                  </span>
+
+                  <h3 className={`text-base font-semibold font-display transition-colors group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    {isNepali ? tool.titleNe : tool.titleEn}
+                  </h3>
+
+                  <p className={`mt-1.5 text-xs sm:text-[13px] leading-relaxed ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}>
+                    {isNepali ? tool.descNe : tool.descEn}
+                  </p>
                 </div>
 
-                <h3 className={`text-base font-bold font-display transition-colors group-hover:text-sky-700 dark:group-hover:text-sky-300 ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                  {isNepali ? tool.titleNe : tool.titleEn}
-                </h3>
-
-                <p className={`mt-1.5 text-sm leading-relaxed ${
-                  isDark ? 'text-slate-200' : 'text-slate-700'
+                <div className={`mt-5 pt-3 border-t text-xs font-mono font-medium text-[#0E63E5] dark:text-[#60A5FA] ${
+                  isDark ? 'border-white/[0.07]' : 'border-slate-900/[0.06]'
                 }`}>
-                  {isNepali ? tool.descNe : tool.descEn}
-                </p>
+                  {tool.pricing}
+                </div>
               </a>
             );
           })}
         </div>
 
         {/* Bottom Payment Support Notice */}
-        <div className={`mt-8 pt-4 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${
-          isDark ? 'border-white/[0.08] text-slate-300' : 'border-[#E4E2DC] text-slate-700'
+        <div className={`pt-4 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${
+          isDark ? 'border-white/[0.08] text-slate-400' : 'border-slate-900/[0.07] text-slate-600'
         }`}>
-          <div className="flex items-center gap-2">
-            <QrCode className="h-4 w-4 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <QrCode className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
             <span>
               {isNepali
                 ? 'FonePay QR, eSewa, Khalti र डलर कार्डबाट सीधै भुक्तानी उपलब्ध (रू / $ दुवै)।'
                 : 'Direct billing available via FonePay QR, eSewa, Khalti, and Dollar Cards (NPR & USD).'}
             </span>
           </div>
-          <span className="font-mono text-xs font-semibold">studio.nepalai.tech</span>
+          <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300">studio.nepalai.tech</span>
         </div>
-
       </div>
     </section>
   );
 };
+

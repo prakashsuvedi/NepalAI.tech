@@ -14,8 +14,9 @@ import {
   PlayCircle,
   Lock,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AppPage, ThemeMode, Language } from '../types';
-import academyStudioImg from '../assets/images/academy_editorial_studio_1796201032791.jpg';
+import academyStudioImg from '../assets/images/nepali_academy_collab_1797841182252.jpg';
 
 interface BentoPortalHubProps {
   onSelectPage: (page: AppPage) => void;
@@ -189,20 +190,22 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
 
   return (
     <section
-      className={`py-14 sm:py-18 border-t transition-colors ${
-        isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
+      className={`py-16 sm:py-20 border-t transition-colors ${
+        isDark
+          ? 'border-white/[0.08] bg-[#071225]'
+          : 'border-slate-900/[0.07] bg-[#EBF3FC]'
       }`}
       aria-label="Masterclass Academy and Essential Nepal Utilities"
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
         <div
           className={`flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-8 border-b ${
-            isDark ? 'border-white/[0.09]' : 'border-[#E4E2DC]'
+            isDark ? 'border-white/[0.08]' : 'border-slate-900/[0.07]'
           }`}
         >
           <div>
-            <div className="text-xs font-semibold text-sky-700 dark:text-sky-400 mb-1.5">
-              {isNe ? 'एकेडेमी र दैनिक कार्यस्थल' : 'ACADEMY STUDIO & DAILY UTILITIES'}
+            <div className="text-xs font-medium tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA] mb-1.5">
+              {isNe ? 'एकेडेमी र दैनिक कार्यस्थल' : 'Academy Studio & Daily Utilities'}
             </div>
             <h2
               className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${
@@ -223,26 +226,24 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
         {/* True Asymmetric 7 / 5 Editorial Grid with Matched Heights */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left 7 Columns: Masterclass Academy Studio Spotlight */}
-          <article
-            className={`lg:col-span-7 rounded-2xl border overflow-hidden flex flex-col justify-between transition-colors ${
-              isDark
-                ? 'bg-[#0E1420] border-white/[0.09]'
-                : 'bg-white border-[#E4E2DC] shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]'
-            }`}
-          >
-            <div className="relative h-60 sm:h-68 overflow-hidden bg-stone-200 dark:bg-slate-900">
+          <article className="lg:col-span-7 rounded-2xl overflow-hidden flex flex-col justify-between surface-cozy group/academy">
+            <div className="relative aspect-[16/9] max-h-[310px] w-full overflow-hidden bg-stone-200 dark:bg-slate-900">
               <img
                 src={academyStudioImg}
                 alt={
                   isNe
-                    ? 'नेपालएआई सिकाइ एकेडेमीमा अभ्यास र अध्ययन'
-                    : 'Learners studying in the NepalAI Masterclass Studio'
+                    ? 'काठमाडौं स्टुडियोमा सँगै अभ्यास गरिरहेका नेपाली एआई निर्माता'
+                    : 'Two young Nepali software engineers collaborating warmly inside a sunlit Kathmandu Valley studio'
                 }
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
+                width={1280}
+                height={714}
+                className="w-full h-full object-cover object-[center_28%] transition-transform duration-500 ease-out group-hover/academy:scale-[1.02]"
               />
               <div
-                className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/32 to-transparent"
                 aria-hidden="true"
               />
               <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3 text-white">
@@ -276,10 +277,10 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                     key={mod.id}
                     type="button"
                     onClick={() => handleOpenChapter(mod.id)}
-                    className={`group text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                    className={`editorial-card-lift group text-left p-3.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer ${
                       isDark
-                        ? 'border-white/[0.09] bg-[#151D2E]/70 hover:border-sky-400/50 hover:bg-[#151D2E]'
-                        : 'border-[#E4E2DC] bg-[#FAF9F6] hover:border-sky-700/50 hover:bg-white'
+                        ? 'border-white/[0.08] bg-[#071225] hover:border-white/20'
+                        : 'border-slate-900/[0.07] bg-[#F3F8FE] hover:border-slate-900/20 hover:bg-white'
                     }`}
                   >
                     <div className="min-w-0">
@@ -334,7 +335,7 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                 <button
                   type="button"
                   onClick={() => handleOpenChapter('ch-01-what-is-ai-history')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{isNe ? 'अध्याय १ निःशुल्क खोल्नुहोस्' : 'Start Free Lesson 1'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -344,13 +345,7 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
           </article>
 
           {/* Right 5 Columns: Crisp Essential Nepal Utilities Dock */}
-          <div
-            className={`lg:col-span-5 rounded-2xl border divide-y flex flex-col justify-between ${
-              isDark
-                ? 'bg-[#0E1420] border-white/[0.09] divide-white/[0.09]'
-                : 'bg-white border-[#E4E2DC] divide-[#E4E2DC] shadow-[0_14px_36px_-14px_rgba(15,23,42,0.06)]'
-            }`}
-          >
+          <div className="lg:col-span-5 rounded-2xl overflow-hidden divide-y divide-slate-900/[0.065] dark:divide-white/[0.075] flex flex-col justify-between surface-cozy">
             {utilityDockItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -366,37 +361,36 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                     }
                   }}
                   className={`group flex-1 text-left p-5 sm:p-6 transition-colors flex flex-col justify-between gap-2.5 cursor-pointer ${
-                    isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[#FAF9F6]'
+                    isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[#F3F8FE]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs font-semibold text-slate-400 shrink-0">
-                        {item.num}
+                      <span className="h-9 w-9 rounded-lg icon-tile-soft flex items-center justify-center shrink-0">
+                        <Icon className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
                       </span>
-                      <h3
-                        className={`text-sm sm:text-base font-bold font-display group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors truncate ${
-                          isDark ? 'text-white' : 'text-slate-950'
-                        }`}
-                      >
-                        {isNe ? item.titleNe : item.titleEn}
-                      </h3>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                          {item.num} · {isNe ? item.metaNe : item.metaEn}
+                        </div>
+                        <h3
+                          className={`text-sm sm:text-[15px] font-semibold font-display group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors truncate ${
+                            isDark ? 'text-white' : 'text-slate-950'
+                          }`}
+                        >
+                          {isNe ? item.titleNe : item.titleEn}
+                        </h3>
+                      </div>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-sky-700 dark:text-sky-400 shrink-0">
-                      <span>{isNe ? item.metaNe : item.metaEn}</span>
-                      <Icon className="h-3.5 w-3.5 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400" aria-hidden="true" />
-                    </span>
-                  </div>
-
-                  <div className="flex items-end justify-between gap-4 pl-7">
-                    <p className={`text-xs sm:text-[13px] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {isNe ? item.descNe : item.descEn}
-                    </p>
                     <ArrowRight
-                      className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-all shrink-0"
+                      className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-all shrink-0 mt-1"
                       aria-hidden="true"
                     />
                   </div>
+
+                  <p className={`text-xs sm:text-[13px] leading-relaxed pl-12 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {isNe ? item.descNe : item.descEn}
+                  </p>
                 </button>
               );
             })}
@@ -404,47 +398,57 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
         </div>
 
         {/* Collapsible Secondary Workspaces */}
-        {showMoreWorkspaces && (
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {secondaryPortals.map((portal) => {
-              const Icon = portal.icon;
-              return (
-                <button
-                  key={portal.id}
-                  type="button"
-                  onClick={() => handleNavigate(portal.id)}
-                  className={`text-left rounded-xl border p-5 flex flex-col justify-between transition-colors cursor-pointer ${
-                    isDark
-                      ? 'bg-[#0E1420] border-white/[0.09] hover:border-white/25'
-                      : 'bg-white border-[#E4E2DC] hover:border-slate-400'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <Icon className="h-4 w-4 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
-                      <h3 className={`text-sm font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                        {isNe ? portal.titleNe : portal.titleEn}
-                      </h3>
+        <AnimatePresence>
+          {showMoreWorkspaces && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            >
+              {secondaryPortals.map((portal) => {
+                const Icon = portal.icon;
+                return (
+                  <button
+                    key={portal.id}
+                    type="button"
+                    onClick={() => handleNavigate(portal.id)}
+                    className={`editorial-card-lift group text-left rounded-2xl border p-5 flex flex-col justify-between cursor-pointer ${
+                      isDark
+                        ? 'bg-[#0F2040] border-white/[0.085] hover:border-white/20'
+                        : 'bg-white border-slate-900/[0.085] hover:border-slate-900/20'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-3 mb-2.5">
+                        <span className="h-8.5 w-8.5 rounded-lg icon-tile-soft flex items-center justify-center shrink-0">
+                          <Icon className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
+                        </span>
+                        <h3 className={`text-sm font-semibold font-display group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                          {isNe ? portal.titleNe : portal.titleEn}
+                        </h3>
+                      </div>
+                      <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300/90' : 'text-slate-600'}`}>
+                        {isNe ? portal.descNe : portal.descEn}
+                      </p>
                     </div>
-                    <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {isNe ? portal.descNe : portal.descEn}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <div className="mt-7 flex justify-center">
+        <div className="mt-8 flex justify-center">
           <button
             type="button"
             onClick={() => setShowMoreWorkspaces((prev) => !prev)}
             aria-expanded={showMoreWorkspaces}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl border text-xs font-semibold transition-all duration-200 shadow-soft hover:shadow-cozy cursor-pointer whitespace-nowrap shrink-0 ${
               isDark
-                ? 'border-white/12 bg-[#0E1420] hover:border-white/25 text-slate-200'
-                : 'border-[#E4E2DC] bg-white hover:border-slate-400 text-slate-800'
+                ? 'border-white/[0.11] bg-[#0E1525]/90 hover:border-sky-400/40 text-slate-200'
+                : 'border-slate-900/[0.08] bg-white hover:border-sky-600/35 text-slate-800'
             }`}
           >
             <span>
