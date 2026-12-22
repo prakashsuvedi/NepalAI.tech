@@ -3,11 +3,14 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  ExternalLink,
   Layers,
   Loader2,
+  Lock,
   PlayCircle,
   Search,
   Square,
@@ -28,6 +31,14 @@ import {
   subscribeNarration,
   toggleNarration,
 } from '../../utils/academyAudio';
+import {
+  CurriculumLessonRecord,
+  EXPANDED_LEVEL_0_4_LESSONS,
+} from '../../data/expandedBlueprintLessons';
+import { safeFetchJson } from '../../utils/apiClient';
+import { BlueprintLessonModal } from './BlueprintLessonModal';
+
+const BLUEPRINT_DONE_STORAGE_KEY = 'nepalai_blueprint_completed_chapters';
 
 interface AcademyBlueprintExplorerProps {
   theme: ThemeMode;
@@ -36,6 +47,8 @@ interface AcademyBlueprintExplorerProps {
   onClearExternalSearch?: () => void;
   onOpenInteractiveChapter: (chapterId: string) => void;
   onOpenExam: () => void;
+  initialBlueprintChapterId?: string;
+  onNotify?: (message: string, variant?: 'info' | 'success') => void;
 }
 
 export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> = ({
@@ -45,6 +58,8 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   onClearExternalSearch,
   onOpenInteractiveChapter,
   onOpenExam,
+  initialBlueprintChapterId,
+  onNotify,
 }) => {
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
@@ -60,7 +75,155 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     totalChunks: 0,
     currentTime: 0,
     duration: 0,
+    engine: null,
   });
+  const [authoredLessons, setAuthoredLessons] = useState<CurriculumLessonRecord[]>(
+    EXPANDED_LEVEL_0_4_LESSONS
+  );
+  const [activeLessonModal, setActiveLessonModal] = useState<{
+    lesson: CurriculumLessonRecord;
+    interactiveLabId?: string;
+  } | null>(null);
+  const [completedIds, setCompletedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(BLUEPRINT_DONE_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const [lockedNotice, setLockedNotice] = useState<{
+    targetId: string;
+    requiredLesson: CurriculumLessonRecord;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BLUEPRINT_DONE_STORAGE_KEY, JSON.stringify(completedIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [completedIds]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchLessons = async () => {
+      const res = await safeFetchJson<{ success?: boolean; lessons?: CurriculumLessonRecord[] }>(
+        '/api/academy/curriculum'
+      );
+      if (active && res.ok && Array.isArray(res.data?.lessons)) {
+        setAuthoredLessons(res.data.lessons);
+      }
+    };
+    void fetchLessons();
+    const onCurriculumUpdated = () => {
+      void fetchLessons();
+    };
+    window.addEventListener('nepalai:curriculum-updated', onCurriculumUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('nepalai:curriculum-updated', onCurriculumUpdated);
+    };
+  }, []);
+
+  const orderedPublishedLessons = useMemo(() => {
+    return authoredLessons
+      .filter((l) => l.status === 'published')
+      .slice()
+      .sort((a, b) => {
+        if (a.level !== b.level) return a.level - b.level;
+        const [am, an] = a.chapterId.split('.').map(Number);
+        const [bm, bn] = b.chapterId.split('.').map(Number);
+        return am === bm ? an - bn : am - bm;
+      });
+  }, [authoredLessons]);
+
+  const lessonByChapterId = useMemo(() => {
+    const map: Record<string, CurriculumLessonRecord> = {};
+    for (const lesson of orderedPublishedLessons) {
+      map[lesson.chapterId] = lesson;
+    }
+    return map;
+  }, [orderedPublishedLessons]);
+
+  // Strict sequential unlock helper: applies to EVERY user (guest & signed-in)
+  const getLockInfo = (chapterId: string): { locked: boolean; requiredPrev: CurriculumLessonRecord | null; orderIdx: number } => {
+    const idx = orderedPublishedLessons.findIndex((l) => l.chapterId === chapterId);
+    if (idx <= 0) {
+      return { locked: false, requiredPrev: null, orderIdx: Math.max(0, idx) };
+    }
+    const prev = orderedPublishedLessons[idx - 1];
+    const unlocked = completedIds.includes(prev.chapterId);
+    return { locked: !unlocked, requiredPrev: prev, orderIdx: idx };
+  };
+
+  // Support deep link /learn?section=courses&blueprintChapter=0.1
+  useEffect(() => {
+    if (!initialBlueprintChapterId || orderedPublishedLessons.length === 0) return;
+    const target = lessonByChapterId[initialBlueprintChapterId];
+    if (!target) return;
+    const { locked, requiredPrev } = getLockInfo(target.chapterId);
+    if (locked && requiredPrev) {
+      setLockedNotice({ targetId: target.chapterId, requiredLesson: requiredPrev });
+      setExpandedLevels((prev) => Array.from(new Set([...prev, requiredPrev.level])));
+      return;
+    }
+    setActiveLessonModal({ lesson: target });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialBlueprintChapterId, orderedPublishedLessons.length]);
+
+  const handleAttemptOpenLesson = (lesson: CurriculumLessonRecord, interactiveLabId?: string) => {
+    const { locked, requiredPrev } = getLockInfo(lesson.chapterId);
+    if (locked && requiredPrev) {
+      setLockedNotice({ targetId: lesson.chapterId, requiredLesson: requiredPrev });
+      onNotify?.(
+        isNe
+          ? `यो पाठ खोल्न पहिले अध्याय ${requiredPrev.chapterId} पूरा गर्नुहोस्।`
+          : `Complete Chapter ${requiredPrev.chapterId} first to unlock Chapter ${lesson.chapterId}.`,
+        'info'
+      );
+      return;
+    }
+    setLockedNotice(null);
+    setActiveLessonModal({ lesson, interactiveLabId });
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('section', 'courses');
+      url.searchParams.set('blueprintChapter', lesson.chapterId);
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleMarkLessonComplete = (chapterId: string) => {
+    setCompletedIds((prev) => (prev.includes(chapterId) ? prev : [...prev, chapterId]));
+    const idx = orderedPublishedLessons.findIndex((l) => l.chapterId === chapterId);
+    const next = idx >= 0 && idx < orderedPublishedLessons.length - 1 ? orderedPublishedLessons[idx + 1] : null;
+    onNotify?.(
+      next
+        ? isNe
+          ? `बधाई छ! अध्याय ${chapterId} पूरा भयो — अब अध्याय ${next.chapterId} खुल्यो।`
+          : `Great job! Chapter ${chapterId} completed — Chapter ${next.chapterId} is now unlocked.`
+        : isNe
+          ? `उत्कृष्ट! अध्याय ${chapterId} पूरा भयो।`
+          : `Well done! Chapter ${chapterId} marked complete.`,
+      'success'
+    );
+  };
+
+  const handleCloseModal = () => {
+    setActiveLessonModal(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('blueprintChapter');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     setLocalQuery(externalSearch);
@@ -117,6 +280,17 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     : 'bg-white border-[#D9E6F7] text-[#0A254E] shadow-[0_6px_22px_-12px_rgba(10,53,114,0.1)]';
 
   const currentModeObj = STUDY_MODES.find((m) => m.id === studyMode) || STUDY_MODES[1];
+  const blueprintCompletedCount = orderedPublishedLessons.filter((l) => completedIds.includes(l.chapterId)).length;
+
+  const activeModalOrderIdx = activeLessonModal
+    ? orderedPublishedLessons.findIndex((l) => l.chapterId === activeLessonModal.lesson.chapterId)
+    : -1;
+  const activeModalPrev =
+    activeModalOrderIdx > 0 ? orderedPublishedLessons[activeModalOrderIdx - 1] : null;
+  const activeModalNext =
+    activeModalOrderIdx >= 0 && activeModalOrderIdx < orderedPublishedLessons.length - 1
+      ? orderedPublishedLessons[activeModalOrderIdx + 1]
+      : null;
 
   return (
     <div className="space-y-5">
@@ -126,48 +300,83 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
           <div className="space-y-1">
             <div className="text-xs font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
               {isNe
-                ? 'एआई र LLM व्यावसायिक एकेडेमी · पूर्ण पाठ्यक्रम ब्लुप्रिन्ट'
-                : 'AI & LLM Professional Academy · Master Curriculum Blueprint'}
+                ? 'एआई र LLM व्यावसायिक एकेडेमी · क्रमिक सिकाइ पाठ्यक्रम'
+                : 'AI & LLM Professional Academy · Sequential Learning Blueprint'}
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold font-display">
               {isNe ? 'लेभल ० देखि ८ सम्मको पूर्ण पाठ्यक्रम' : 'Complete Level 0 to Level 8 Curriculum'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
               {isNe
-                ? `९ तह · ${TOTAL_BLUEPRINT_WEEKS} हप्ता · ${TOTAL_BLUEPRINT_CHAPTERS} अध्याय · ८ प्रोजेक्ट · ९ प्रमाणपत्र`
-                : `9 Levels · ${TOTAL_BLUEPRINT_WEEKS} Weeks · ${TOTAL_BLUEPRINT_CHAPTERS} Chapters · 8 Projects · 9 Certificates`}
+                ? `९ तह · ${TOTAL_BLUEPRINT_WEEKS} हप्ता · ${TOTAL_BLUEPRINT_CHAPTERS} अध्याय · क्रमशः पूरा गरी अर्को पाठ खोल्नुहोस् (${blueprintCompletedCount}/${orderedPublishedLessons.length} पूर्ण पाठ पूरा)`
+                : `9 Levels · ${TOTAL_BLUEPRINT_WEEKS} Weeks · ${TOTAL_BLUEPRINT_CHAPTERS} Chapters · Sequential unlock (${blueprintCompletedCount}/${orderedPublishedLessons.length} full lessons completed)`}
             </p>
           </div>
 
-          {/* Search box + Clear */}
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="text"
-              value={localQuery}
-              onChange={(e) => setLocalQuery(e.target.value)}
-              placeholder={isNe ? 'अध्याय वा विषय खोज्नुहोस् (उदा: RAG, 4.11)...' : 'Search chapter, RAG, Python, 4.11...'}
-              className={`w-full rounded-xl border pl-9 pr-9 py-2 text-xs sm:text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0E63E5] ${
-                isDark
-                  ? 'border-blue-300/15 bg-[#071225] text-white placeholder-slate-400'
-                  : 'border-[#CFE1F9] bg-[#F4F9FF] text-[#0A254E] placeholder-slate-500'
-              }`}
-            />
-            {localQuery.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLocalQuery('');
-                  onClearExternalSearch?.();
-                }}
-                aria-label={isNe ? 'खोज हटाउनुहोस्' : 'Clear search'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-[#0E63E5] cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <a
+              href="https://studio.nepalai.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-[#EEF5FE] hover:bg-[#DCEBFF] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-[#0A3572] dark:text-sky-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <span>{isNe ? 'अभ्यास: studio.nepalai.tech' : 'Practice at Studio'}</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+
+            {/* Search box + Clear */}
+            <div className="relative w-full lg:w-64 shrink-0">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                type="text"
+                value={localQuery}
+                onChange={(e) => setLocalQuery(e.target.value)}
+                placeholder={isNe ? 'अध्याय वा विषय खोज्नुहोस्...' : 'Search chapter, RAG, 4.11...'}
+                className={`w-full rounded-xl border pl-9 pr-9 py-2 text-xs sm:text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#0E63E5] ${
+                  isDark
+                    ? 'border-blue-300/15 bg-[#071225] text-white placeholder-slate-400'
+                    : 'border-[#CFE1F9] bg-[#F4F9FF] text-[#0A254E] placeholder-slate-500'
+                }`}
+              />
+              {localQuery.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalQuery('');
+                    onClearExternalSearch?.();
+                  }}
+                  aria-label={isNe ? 'खोज हटाउनुहोस्' : 'Clear search'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-[#0E63E5] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Friendly Sequential Lock Notice Banner */}
+        {lockedNotice && (
+          <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-medium">
+              <Lock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {isNe
+                  ? `अध्याय ${lockedNotice.targetId} खोल्नुअघि कृपया पहिले अध्याय ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleNe}) पूरा गर्नुहोस्।`
+                  : `To keep learning logical step-by-step, please complete Chapter ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleEn}) before opening Chapter ${lockedNotice.targetId}.`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleAttemptOpenLesson(lockedNotice.requiredLesson)}
+              className="px-3 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold cursor-pointer whitespace-nowrap"
+            >
+              {isNe
+                ? `अध्याय ${lockedNotice.requiredLesson.chapterId} खोल्नुहोस्`
+                : `Open Chapter ${lockedNotice.requiredLesson.chapterId}`}
+            </button>
+          </div>
+        )}
 
         {/* Learning Pathways Filter */}
         <div className="space-y-2">
@@ -308,14 +517,10 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      const chapterNames = lvl.modules
-                        .flatMap((m) => m.chapters)
-                        .map((c) => `${c.id} ${isNe ? c.titleNe : c.titleEn}`)
-                        .slice(0, 12)
-                        .join(isNe ? '। ' : '. ');
+                      // Verbatim level title + objective shown on screen (no extra off-course words)
                       const script = isNe
-                        ? `लेभल ${lvl.level}। ${lvl.titleNe}। उद्देश्य: ${lvl.objectiveNe}। अवधि: ${lvl.durationWeeks} हप्ता। मुख्य अध्यायहरू: ${chapterNames}`
-                        : `Level ${lvl.level}. ${lvl.titleEn}. Objective: ${lvl.objectiveEn}. Duration: ${lvl.durationWeeks} weeks. Key chapters: ${chapterNames}`;
+                        ? `${lvl.titleNe}। ${lvl.objectiveNe}`
+                        : `${lvl.titleEn}. ${lvl.objectiveEn}`;
                       void toggleNarration({
                         key: `bp-lvl-${lvl.level}`,
                         text: script,
@@ -375,46 +580,129 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                               ch.subtopics.toLowerCase().includes(query)
                             );
                           })
-                          .map((ch) => (
-                            <div
-                              key={ch.id}
-                              className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 transition-colors ${
-                                isDark
-                                  ? 'border-blue-300/10 bg-[#0A1830] hover:border-blue-400/35'
-                                  : 'border-[#E2ECFA] bg-[#F8FBFF] hover:border-[#9EC4F6] hover:bg-white'
-                              }`}
-                            >
-                              <div className="space-y-1">
-                                <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                                  <span className="font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
-                                    Ch {ch.id}
-                                  </span>
-                                  {ch.interactiveChapterId && (
-                                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                                      {isNe ? 'अन्तर्क्रियात्मक' : 'Interactive Lab'}
+                          .map((ch) => {
+                            const fullLesson = lessonByChapterId[ch.id];
+                            const lockInfo = fullLesson ? getLockInfo(ch.id) : { locked: false, requiredPrev: null, orderIdx: 0 };
+                            const isDone = fullLesson ? completedIds.includes(ch.id) : false;
+
+                            return (
+                              <div
+                                key={ch.id}
+                                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 transition-colors ${
+                                  lockInfo.locked
+                                    ? isDark
+                                      ? 'border-blue-300/10 bg-[#081226]/70 opacity-75'
+                                      : 'border-[#E2ECFA] bg-slate-50/90 opacity-85'
+                                    : isDone
+                                      ? isDark
+                                        ? 'border-emerald-500/35 bg-[#0A1D33]'
+                                        : 'border-emerald-200 bg-emerald-50/35'
+                                      : isDark
+                                        ? 'border-blue-300/10 bg-[#0A1830] hover:border-blue-400/35'
+                                        : 'border-[#E2ECFA] bg-[#F8FBFF] hover:border-[#9EC4F6] hover:bg-white'
+                                }`}
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                                    <span className="font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
+                                      Ch {ch.id}
                                     </span>
+                                    <div className="flex items-center gap-1.5 font-sans">
+                                      {fullLesson && isDone && (
+                                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
+                                          <CheckCircle2 className="h-3 w-3" />
+                                          <span>{isNe ? 'पूरा' : 'Done'}</span>
+                                        </span>
+                                      )}
+                                      {fullLesson && lockInfo.locked && (
+                                        <span className="text-amber-700 dark:text-amber-400 font-semibold inline-flex items-center gap-1">
+                                          <Lock className="h-3 w-3" />
+                                          <span>{isNe ? 'लक' : 'Locked'}</span>
+                                        </span>
+                                      )}
+                                      {fullLesson && !isDone && !lockInfo.locked && (
+                                        <span className="text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
+                                          {isNe ? 'पूर्ण पाठ' : 'Open'}
+                                        </span>
+                                      )}
+                                      {ch.interactiveChapterId && (
+                                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                          {isNe ? 'ल्याब' : 'Lab'}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="text-sm font-semibold leading-snug">
+                                    {isNe
+                                      ? fullLesson?.titleNe || ch.titleNe
+                                      : fullLesson?.titleEn || ch.titleEn}
+                                  </div>
+                                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                                    {ch.subtopics}
+                                  </p>
+                                  {fullLesson && (
+                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-2 pt-0.5">
+                                      <span>
+                                        {fullLesson.estimatedMinutes} {isNe ? 'मिनेट' : 'min'}
+                                      </span>
+                                      <span aria-hidden="true">·</span>
+                                      <span>
+                                        {fullLesson.quiz?.length || 0} {isNe ? 'क्विज' : 'quiz Qs'}
+                                      </span>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="font-mono">v{fullLesson.version}</span>
+                                    </div>
+                                  )}
+                                  {fullLesson && lockInfo.locked && lockInfo.requiredPrev && (
+                                    <p className="text-[10px] font-medium text-amber-700 dark:text-amber-400 pt-0.5">
+                                      {isNe
+                                        ? `अध्याय ${lockInfo.requiredPrev.chapterId} पूरा गरेपछि खुल्छ।`
+                                        : `Unlocks after completing Ch ${lockInfo.requiredPrev.chapterId}`}
+                                    </p>
                                   )}
                                 </div>
-                                <div className="text-sm font-semibold leading-snug">
-                                  {isNe ? ch.titleNe : ch.titleEn}
-                                </div>
-                                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                                  {ch.subtopics}
-                                </p>
-                              </div>
 
-                              {ch.interactiveChapterId && (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenInteractiveChapter(ch.interactiveChapterId!)}
-                                  className="self-start inline-flex items-center gap-1 text-xs font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer pt-1"
-                                >
-                                  <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>{isNe ? 'कक्षा खोल्नुहोस्' : 'Open Lesson'}</span>
-                                </button>
-                              )}
-                            </div>
-                          ))}
+                                {(fullLesson || ch.interactiveChapterId) && (
+                                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                                    {fullLesson && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleAttemptOpenLesson(fullLesson, ch.interactiveChapterId)
+                                        }
+                                        className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer ${
+                                          lockInfo.locked
+                                            ? 'text-slate-500 dark:text-slate-400'
+                                            : 'text-[#0E63E5] dark:text-[#60A5FA]'
+                                        }`}
+                                      >
+                                        {lockInfo.locked ? (
+                                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                        ) : (
+                                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                                        )}
+                                        <span>
+                                          {lockInfo.locked
+                                            ? isNe ? `लक (Ch ${lockInfo.requiredPrev?.chapterId} पछि)` : `Complete Ch ${lockInfo.requiredPrev?.chapterId}`
+                                            : isNe ? 'पाठ पढ्नुहोस्' : 'Read Lesson'}
+                                        </span>
+                                      </button>
+                                    )}
+                                    {ch.interactiveChapterId && (
+                                      <button
+                                        type="button"
+                                        onClick={() => onOpenInteractiveChapter(ch.interactiveChapterId!)}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                                      >
+                                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>{isNe ? 'ल्याब खोल्नुहोस्' : 'Open Lab'}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                       </div>
                     </div>
                   ))}
@@ -437,6 +725,19 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                           <li key={idx}>{item}</li>
                         ))}
                       </ul>
+                      <a
+                        href="https://studio.nepalai.tech"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 pt-1 font-semibold text-[#0E63E5] dark:text-sky-300 hover:underline"
+                      >
+                        <span>
+                          {isNe
+                            ? 'प्रत्यक्ष अभ्यासका लागि studio.nepalai.tech जानुहोस्'
+                            : 'Practice these exercises live on studio.nepalai.tech'}
+                        </span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
                     </div>
 
                     <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
@@ -476,6 +777,24 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
           </div>
         )}
       </div>
+
+      {activeLessonModal && (
+        <BlueprintLessonModal
+          lesson={activeLessonModal.lesson}
+          theme={theme}
+          language={language}
+          interactiveLabId={activeLessonModal.interactiveLabId}
+          onOpenInteractiveLab={onOpenInteractiveChapter}
+          isCompleted={completedIds.includes(activeLessonModal.lesson.chapterId)}
+          onMarkComplete={handleMarkLessonComplete}
+          previousLesson={activeModalPrev}
+          nextLesson={activeModalNext}
+          onOpenLesson={(next) => handleAttemptOpenLesson(next)}
+          stepIndex={activeModalOrderIdx >= 0 ? activeModalOrderIdx : undefined}
+          totalSteps={orderedPublishedLessons.length}
+          onClose={handleCloseModal}
+        />
+      )}
     </div>
   );
 };

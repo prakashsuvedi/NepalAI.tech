@@ -17,7 +17,7 @@ export const LmsErrorBoundary: React.FC<LmsErrorBoundaryProps> = ({
   onReset,
 }) => {
   if (error) {
-    let parsedFriendly = error.message || 'Unexpected Firestore LMS error occurred.';
+    let parsedFriendly = error.message || 'Unexpected database sync error occurred.';
     try {
       const parsed = JSON.parse(parsedFriendly);
       if (parsed?.error) {
@@ -38,8 +38,8 @@ export const LmsErrorBoundary: React.FC<LmsErrorBoundaryProps> = ({
         <ShieldAlert className="h-10 w-10 text-rose-500 mx-auto" />
         <h3 className="text-lg font-bold font-display">
           {isNe
-            ? 'Firebase LMS सिङ्क गर्न समस्या आयो'
-            : 'Firebase LMS Synchronization Notice'}
+            ? 'हाम्रो डाटाबेससँग जडान गर्न समस्या आयो'
+            : 'Database Synchronization Notice'}
         </h3>
         <p className="text-xs font-mono max-w-xl mx-auto break-words opacity-85">
           {parsedFriendly}

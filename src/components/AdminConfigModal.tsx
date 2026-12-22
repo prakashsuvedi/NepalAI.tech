@@ -3,6 +3,7 @@ import { ConsultingOffering, HeroConfig, InquiryLead, LeadStatus } from '../type
 import { AdminLeadsTab } from './AdminLeadsTab';
 import { AdminStudioTab } from './AdminStudioTab';
 import { AdminHealthTab } from './AdminHealthTab';
+import { AdminCurriculumTab } from './AdminCurriculumTab';
 import { useAdminData } from '../hooks/useAdminData';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -35,7 +36,8 @@ import {
   Radio,
   Cpu,
   Users,
-  HardDrive
+  HardDrive,
+  BookOpen
 } from 'lucide-react';
 
 interface AdminConfigModalProps {
@@ -59,7 +61,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   onSaveOfferings,
   onResetOfferings,
 }) => {
-  const [activeTab, setActiveTab] = useState<'leads' | 'studio' | 'health' | 'hero' | 'consulting' | 'cultural'>('leads');
+  const [activeTab, setActiveTab] = useState<'leads' | 'studio' | 'curriculum' | 'health' | 'hero' | 'consulting' | 'cultural'>('leads');
   const [localHero, setLocalHero] = useState<HeroConfig>(heroConfig);
   const [localOfferings, setLocalOfferings] = useState<ConsultingOffering[]>(offerings);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -482,6 +484,20 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
           <button
             role="tab"
+            aria-selected={activeTab === 'curriculum'}
+            onClick={() => setActiveTab('curriculum')}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer ${
+              activeTab === 'curriculum'
+                ? 'bg-sky-500 text-slate-950 font-bold'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Academy Curriculum</span>
+          </button>
+
+          <button
+            role="tab"
             aria-selected={activeTab === 'health'}
             onClick={() => setActiveTab('health')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer ${
@@ -865,6 +881,11 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 </p>
               </div>
             </div>
+          )}
+
+          {/* TAB: ACADEMY CURRICULUM EDITOR */}
+          {activeTab === 'curriculum' && (
+            <AdminCurriculumTab isSuperAdmin={isSuperAdmin} />
           )}
 
         </div>

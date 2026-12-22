@@ -8,12 +8,16 @@ export interface NarrationState {
   totalChunks: number;
   currentTime: number;
   duration: number;
+  engine?: 'studio' | 'browser' | null;
+  voiceLabel?: string;
   errorMessage?: string;
 }
 
 type Listener = (state: NarrationState) => void;
 
-const MAX_CHUNK_CHARS = 760;
+// Send up to 2,000 chars per request so an entire lesson section reads seamlessly
+// in 1 studio call instead of choppy fragments or burning 4× daily quota.
+const MAX_CHUNK_CHARS = 2000;
 
 const blobCache = new Map<string, string>();
 let currentAudio: HTMLAudioElement | null = null;
@@ -29,6 +33,7 @@ let activeState: NarrationState = {
   totalChunks: 0,
   currentTime: 0,
   duration: 0,
+  engine: null,
 };
 
 const listeners = new Set<Listener>();
@@ -74,7 +79,7 @@ function cleanTextForSpeech(raw: string): string {
 
 /**
  * Splits long English or Nepali (Devanagari danda `।`) text into sentence-safe chunks
- * so Gemini TTS reads ALL content faithfully start-to-finish without truncation.
+ * so narration reads EVERY word shown in the selected lesson/section without truncation.
  */
 export function splitIntoSpeechChunks(rawText: string, maxChars = MAX_CHUNK_CHARS): string[] {
   const cleaned = cleanTextForSpeech(rawText);
@@ -95,7 +100,6 @@ export function splitIntoSpeechChunks(rawText: string, maxChars = MAX_CHUNK_CHAR
         chunks.push(buf);
         buf = '';
       }
-      // Split overly long sentence by commas / spaces
       const words = sentence.split(/\s+/);
       let wordBuf = '';
       for (const word of words) {
@@ -142,10 +146,30 @@ function simpleHash(input: string): string {
   return (h >>> 0).toString(36);
 }
 
-async function fetchChunkBlobUrl(text: string, lang: Language, keyPrefix: string): Promise<string> {
-  const cacheKey = `${lang}:${keyPrefix}:${simpleHash(text)}`;
+interface FetchStudioAudioResult {
+  url: string;
+  voiceLabel?: string;
+}
+
+class StudioTtsError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function fetchChunkBlobUrl(text: string, lang: Language): Promise<FetchStudioAudioResult> {
+  const cacheKey = `${lang}:v2:${simpleHash(text)}`;
   const cached = blobCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    return {
+      url: cached,
+      voiceLabel: lang === 'ne' ? 'Studio Nepali (Kore)' : 'Studio English (Zephyr)',
+    };
+  }
 
   const res = await apiFetch('/api/tts/narrate', {
     method: 'POST',
@@ -153,19 +177,29 @@ async function fetchChunkBlobUrl(text: string, lang: Language, keyPrefix: string
     body: JSON.stringify({
       text,
       language: lang,
-      cacheKey,
     }),
   });
 
   if (!res.ok) {
-    throw new Error(`TTS HTTP ${res.status}`);
+    let errBody: any = null;
+    try {
+      errBody = await res.json();
+    } catch {
+      // ignore non-JSON
+    }
+    throw new StudioTtsError(
+      errBody?.error || `TTS HTTP ${res.status}`,
+      res.status,
+      errBody?.code
+    );
   }
+
   const payload = await res.json();
   if (!payload?.audioBase64) {
-    throw new Error('Empty audio payload');
+    throw new StudioTtsError('Empty audio payload', 502, 'TTS_EMPTY');
   }
   const url = base64ToBlobUrl(payload.audioBase64, payload.mimeType || 'audio/wav');
-  if (blobCache.size >= 60) {
+  if (blobCache.size >= 80) {
     const oldest = blobCache.keys().next().value;
     if (oldest) {
       const oldUrl = blobCache.get(oldest);
@@ -174,7 +208,10 @@ async function fetchChunkBlobUrl(text: string, lang: Language, keyPrefix: string
     }
   }
   blobCache.set(cacheKey, url);
-  return url;
+  return {
+    url,
+    voiceLabel: lang === 'ne' ? `Studio Nepali (${payload.voice || 'Kore'})` : `Studio English (${payload.voice || 'Zephyr'})`,
+  };
 }
 
 function stopBrowserSpeech() {
@@ -187,34 +224,51 @@ function stopBrowserSpeech() {
   }
 }
 
+/**
+ * Picks the highest-quality installed browser voice.
+ * Returns null for Nepali if NO genuine Nepali/Devanagari voice is installed
+ * so we NEVER silently play garbage or broken English pronunciation for Nepali text.
+ */
+function pickBestDeviceVoice(lang: Language): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (voices.length === 0) return null;
+
+  if (lang === 'ne') {
+    const neVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ne'));
+    if (neVoices.length > 0) {
+      return neVoices.find((v) => /natural|neural|google|enhanced/i.test(v.name)) || neVoices[0];
+    }
+    // Check Hindi/Devanagari voice only if clearly labeled
+    const hiVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('hi'));
+    if (hiVoices.length > 0) {
+      return hiVoices.find((v) => /natural|neural|google|enhanced/i.test(v.name)) || hiVoices[0];
+    }
+    return null;
+  }
+
+  const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  if (enVoices.length === 0) return null;
+
+  // Strongly prefer natural/neural/Google/Siri voices over robotic compact voices
+  const preferred = enVoices.find((v) => /natural|neural|online|google us english|google uk|samantha|enhanced|premium/i.test(v.name));
+  return preferred || enVoices[0];
+}
+
 function speakWithBrowserFallback(
   text: string,
   lang: Language,
   nonce: number,
+  voice: SpeechSynthesisVoice,
   onDone: () => void,
   onFail: () => void
 ) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    onFail();
-    return;
-  }
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices() || [];
-    const targetPrefix = lang === 'ne' ? ['ne-np', 'ne', 'hi-in', 'hi'] : ['en-us', 'en-gb', 'en'];
-    let matchedVoice: SpeechSynthesisVoice | undefined;
-    for (const prefix of targetPrefix) {
-      matchedVoice = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
-      if (matchedVoice) break;
-    }
-    if (matchedVoice) {
-      utter.voice = matchedVoice;
-      utter.lang = matchedVoice.lang;
-    } else {
-      utter.lang = lang === 'ne' ? 'ne-NP' : 'en-US';
-    }
-    utter.rate = Math.max(0.75, Math.min(1.4, currentRate));
+    utter.voice = voice;
+    utter.lang = voice.lang;
+    utter.rate = Math.max(0.8, Math.min(1.3, currentRate));
     utter.onend = () => {
       if (sessionNonce === nonce) onDone();
     };
@@ -252,6 +306,8 @@ export function stopNarration() {
     totalChunks: 0,
     currentTime: 0,
     duration: 0,
+    engine: null,
+    voiceLabel: undefined,
     errorMessage: undefined,
   });
 }
@@ -274,10 +330,10 @@ async function playChunkAt(index: number, key: string, nonce: number) {
   });
 
   try {
-    const blobUrl = await fetchChunkBlobUrl(chunkText, currentLang, `${key}:c${index}`);
+    const result = await fetchChunkBlobUrl(chunkText, currentLang);
     if (sessionNonce !== nonce) return;
 
-    const audio = new Audio(blobUrl);
+    const audio = new Audio(result.url);
     audio.playbackRate = currentRate;
     audio.onloadedmetadata = () => {
       if (sessionNonce === nonce) emit({ duration: audio.duration || 0 });
@@ -291,54 +347,87 @@ async function playChunkAt(index: number, key: string, nonce: number) {
     };
     audio.onerror = () => {
       if (sessionNonce !== nonce) return;
-      speakWithBrowserFallback(
-        chunkText,
-        currentLang,
-        nonce,
-        () => void playChunkAt(index + 1, key, nonce),
-        () => {
-          emit({
-            status: 'error',
-            errorMessage:
-              currentLang === 'ne'
-                ? 'अडियो प्ले गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।'
-                : 'Audio playback failed. Please try again.',
-          });
-        }
-      );
+      emit({
+        status: 'error',
+        engine: null,
+        errorMessage:
+          currentLang === 'ne'
+            ? 'अडियो फाइल प्ले गर्न सकिएन। कृपया फेरि क्लिक गरी प्रयास गर्नुहोस्।'
+            : 'Unable to play the audio clip. Please click Listen to retry.',
+      });
     };
 
     currentAudio = audio;
     await audio.play();
     if (sessionNonce === nonce) {
-      emit({ status: 'playing', chunkIndex: index, totalChunks: currentChunks.length });
+      emit({
+        status: 'playing',
+        engine: 'studio',
+        voiceLabel: result.voiceLabel,
+        chunkIndex: index,
+        totalChunks: currentChunks.length,
+        errorMessage: undefined,
+      });
     }
-  } catch {
+  } catch (err: any) {
     if (sessionNonce !== nonce) return;
-    // Smooth browser speech fallback when server TTS is unavailable/offline
-    emit({ status: 'playing', chunkIndex: index, totalChunks: currentChunks.length });
-    speakWithBrowserFallback(
-      chunkText,
-      currentLang,
-      nonce,
-      () => void playChunkAt(index + 1, key, nonce),
-      () => {
-        emit({
-          status: 'error',
-          errorMessage:
-            currentLang === 'ne'
-              ? 'अडियो सेवा हाल उपलब्ध छैन।'
-              : 'Audio narration is temporarily unavailable.',
-        });
-      }
-    );
+
+    const isQuota = err instanceof StudioTtsError && (err.status === 429 || err.code === 'TTS_QUOTA_EXCEEDED');
+    const deviceVoice = pickBestDeviceVoice(currentLang);
+
+    // Only fall back to device voice when a genuinely suitable voice exists
+    // (AND always show an honest status label so users know when Studio quota is reached).
+    if (deviceVoice) {
+      emit({
+        status: 'playing',
+        engine: 'browser',
+        voiceLabel: deviceVoice.name,
+        chunkIndex: index,
+        totalChunks: currentChunks.length,
+        errorMessage: isQuota
+          ? currentLang === 'ne'
+            ? `स्टुडियो आवाजको दैनिक सीमा पूरा भएकोले डिभाइस आवाज (${deviceVoice.name}) प्रयोग हुँदैछ।`
+            : `Daily studio voice limit reached — using your device voice (${deviceVoice.name}).`
+          : undefined,
+      });
+      speakWithBrowserFallback(
+        chunkText,
+        currentLang,
+        nonce,
+        deviceVoice,
+        () => void playChunkAt(index + 1, key, nonce),
+        () => {
+          emit({
+            status: 'error',
+            engine: null,
+            errorMessage:
+              currentLang === 'ne'
+                ? 'अडियो सेवा हाल उपलब्ध छैन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।'
+                : 'Audio narration is temporarily unavailable. Please try again shortly.',
+          });
+        }
+      );
+      return;
+    }
+
+    // No genuine Nepali/English device voice available — report honestly instead of playing silence/gibberish!
+    emit({
+      status: 'error',
+      engine: null,
+      errorMessage: isQuota
+        ? currentLang === 'ne'
+          ? 'स्टुडियो नेपाली आवाजको दैनिक सीमा पूरा भएको छ र यस डिभाइसमा नेपाली आवाज उपलब्ध छैन। कृपया केही समयपछि पुनः प्रयास गर्नुहोस् वा पाठ पढ्नुहोस्।'
+          : 'Daily studio voice limit has been reached. Please try again later while reading the lesson text.'
+        : currentLang === 'ne'
+          ? 'स्टुडियो नेपाली आवाज अहिले उपलब्ध छैन। कृपया पुनः प्रयास गर्नुहोस्।'
+          : 'Studio narration is temporarily unavailable. Please try again.',
+    });
   }
 }
 
 /**
  * Toggle narration for any Academy content block.
- * - Clicking same active key pauses/resumes when playing audio.
- * - Clicking a new key stops previous audio and reads the full new content verbatim.
+ * Pass ONLY the exact visible course text (no invented intros or off-course commentary).
  */
 export async function toggleNarration(params: {
   key: string;
@@ -351,7 +440,6 @@ export async function toggleNarration(params: {
     currentRate = rate;
   }
 
-  // Pause / resume same clip
   if (activeState.activeKey === key && currentAudio) {
     if (activeState.status === 'playing') {
       currentAudio.pause();
@@ -366,7 +454,6 @@ export async function toggleNarration(params: {
     }
   }
 
-  // Clicking same loading/fallback clip stops it
   if (activeState.activeKey === key && (activeState.status === 'loading' || activeState.status === 'playing')) {
     stopNarration();
     return;

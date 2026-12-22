@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
@@ -164,6 +165,14 @@ import {
   registerPublicCertificate,
   verifyAcademyCertificateById,
 } from "./src/services/academyStore.ts";
+import {
+  listCurriculumLessons,
+  upsertCurriculumLesson,
+  deleteOrResetCurriculumLesson,
+  updateCurriculumSettings,
+  isValidChapterId,
+} from "./src/services/curriculumStore.ts";
+import { ACADEMY_CHAPTERS } from "./src/data/aiAcademyCurriculum.ts";
 
 dotenv.config();
 
@@ -285,23 +294,36 @@ async function startServer() {
     });
   };
 
-  // Dedicated v1beta Gemini TTS client (required for speechMetadata & speechConfig)
+  // Dedicated module-scope v1beta Gemini TTS singleton (required for speech_metadata & speech_config)
+  let sharedAudioAi: GoogleGenAI | null = null;
+  let sharedAudioAiKey: string | null = null;
   const getGeminiTtsClient = () => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return null;
-    return new GoogleGenAI({
-      apiKey,
-      apiVersion: "v1beta",
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
+    if (!sharedAudioAi || sharedAudioAiKey !== apiKey) {
+      sharedAudioAiKey = apiKey;
+      sharedAudioAi = new GoogleGenAI({
+        apiKey,
+        apiVersion: "v1beta",
+        httpOptions: {
+          headers: {
+            "User-Agent": "aistudio-build",
+          },
         },
-      },
-    });
+      });
+    }
+    return sharedAudioAi;
   };
 
-  // Bounded in-memory cache for synthesized slide WAV clips (max 40 clips)
-  const ttsAudioCache = new Map<string, { audioBase64: string; mimeType: string }>();
+  // Persistent disk + bounded in-memory cache so each synthesized lesson plays instantly forever
+  // without re-consuming daily TTS quota across requests or server restarts.
+  const TTS_CACHE_DIR = path.resolve(process.cwd(), "data-tts-cache");
+  try {
+    if (!fs.existsSync(TTS_CACHE_DIR)) fs.mkdirSync(TTS_CACHE_DIR, { recursive: true });
+  } catch {
+    // Fallback to in-memory cache if filesystem is read-only
+  }
+  const ttsAudioCache = new Map<string, { audioBase64: string; mimeType: string; voice: string; model: string }>();
 
   // Resilient Gemini invoker with retry on 503/429 and model fallback
   const callGeminiWithRetryAndFallback = async (
@@ -898,13 +920,17 @@ const forex = await forexRes.json();`
     });
   });
 
-  // API: Gemini Neural Voice Narration for LMS Slides & Academy Content (/api/tts/narrate)
+  // API: Studio Neural Voice Narration for Exact Academy Content (/api/tts/narrate)
   app.post("/api/tts/narrate", async (req, res) => {
     try {
-      const { text, language = "ne", cacheKey } = req.body || {};
+      const { text, language = "ne" } = req.body || {};
       if (!text || typeof text !== "string" || !text.trim()) {
         return res.status(400).json({ error: "Narration text is required" });
       }
+
+      const isNe = language === "ne";
+      const targetVoice = isNe ? "Kore" : "Zephyr";
+      const targetLang = isNe ? "ne-NP" : "en-US";
 
       const cleanText = text
         .replace(/[`*_#<>[\]]/g, " ")
@@ -912,83 +938,156 @@ const forex = await forexRes.json();`
         .trim()
         .slice(0, 2200);
 
-      const resolvedKey =
-        typeof cacheKey === "string" && cacheKey.trim()
-          ? cacheKey.trim().slice(0, 140)
-          : `${language}:${cleanText.slice(0, 80)}`;
+      // Content-addressed SHA-256 cache key guarantees audio ALWAYS matches exact requested text
+      const digest = crypto
+        .createHash("sha256")
+        .update(`v2:${targetLang}:${targetVoice}:${cleanText}`)
+        .digest("hex");
+      const diskFile = path.join(TTS_CACHE_DIR, `${digest}.wav`);
 
-      const cached = ttsAudioCache.get(resolvedKey);
-      if (cached) {
+      const memCached = ttsAudioCache.get(digest);
+      if (memCached) {
         return res.json({
           success: true,
           cached: true,
-          mimeType: cached.mimeType,
-          audioBase64: cached.audioBase64,
+          engine: "studio",
+          voice: memCached.voice,
+          model: memCached.model,
+          mimeType: memCached.mimeType,
+          audioBase64: memCached.audioBase64,
         });
+      }
+
+      try {
+        if (fs.existsSync(diskFile)) {
+          const buf = fs.readFileSync(diskFile);
+          if (buf.length > 44) {
+            const b64 = buf.toString("base64");
+            ttsAudioCache.set(digest, {
+              audioBase64: b64,
+              mimeType: "audio/wav",
+              voice: targetVoice,
+              model: "cached-studio",
+            });
+            return res.json({
+              success: true,
+              cached: true,
+              engine: "studio",
+              voice: targetVoice,
+              model: "cached-studio",
+              mimeType: "audio/wav",
+              audioBase64: b64,
+            });
+          }
+        }
+      } catch {
+        // Proceed to live generation
       }
 
       const ttsAi = getGeminiTtsClient();
       if (!ttsAi) {
         return res.status(503).json({
-          error: "Gemini speech engine is not configured",
+          error: "Studio speech engine is not configured",
           code: "TTS_UNAVAILABLE",
         });
       }
 
-      const isNe = language === "ne";
+      const modelsToTry = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+      let base64Audio: string | undefined;
+      let usedModel = modelsToTry[0];
+      let lastError: any = null;
+      let sawQuotaLimit = false;
 
-      // Official Interactions API TTS call — passes ONLY the exact text to be read aloud
-      // (style guidance lives in speech_metadata annotation, never in the spoken text itself).
-      const interaction = await ttsAi.interactions.create({
-        model: "gemini-3.8-flash-lite-tts",
-        input: [
-          {
-            type: "text",
-            text: cleanText,
-            annotations: [
+      for (const modelName of modelsToTry) {
+        try {
+          const interaction = await ttsAi.interactions.create({
+            model: modelName,
+            input: [
               {
-                type: "speech_metadata",
-                style: isNe
-                  ? "Warm, clear, natural Nepali educator reading verbatim at a steady pace"
-                  : "Warm, articulate studio instructor reading verbatim at a clear natural pace",
+                type: "text",
+                text: cleanText,
+                annotations: [
+                  {
+                    type: "speech_metadata",
+                    style: isNe
+                      ? "Natural, warm, fluent native Nepali teacher speaking clearly word-for-word without adding or skipping any words"
+                      : "Natural, warm, human-sounding educator speaking clearly word-for-word without adding or skipping any words",
+                  },
+                ],
               },
             ],
-          },
-        ],
-        response_format: { type: "audio" },
-        generation_config: {
-          speech_config: [
-            {
-              language: isNe ? "ne-NP" : "en-US",
-              voice: isNe ? "Kore" : "Puck",
+            response_format: { type: "audio" },
+            generation_config: {
+              speech_config: [
+                {
+                  language: targetLang,
+                  voice: targetVoice,
+                },
+              ],
             },
-          ],
-        },
-        store: false,
-      });
-
-      const base64Audio = interaction.output_audio?.data;
-      if (!base64Audio) {
-        return res.status(502).json({ error: "No audio bytes returned from TTS model" });
+            store: false,
+          });
+          if (interaction.output_audio?.data) {
+            base64Audio = interaction.output_audio.data;
+            usedModel = modelName;
+            break;
+          }
+        } catch (modelErr: any) {
+          lastError = modelErr;
+          const msg = String(modelErr?.message || modelErr || "");
+          if (msg.includes("429") || msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("quota")) {
+            sawQuotaLimit = true;
+          }
+        }
       }
 
-      if (ttsAudioCache.size >= 80) {
+      if (!base64Audio) {
+        const msg = String(lastError?.message || "No audio bytes returned from speech engine");
+        if (sawQuotaLimit) {
+          return res.status(429).json({
+            error: isNe
+              ? "स्टुडियो आवाजको दैनिक निःशुल्क सीमा पूरा भएको छ। पहिले सुनिएका पाठ तुरुन्त चल्नेछन्।"
+              : "Daily studio voice quota has been reached. Previously cached lessons still play instantly.",
+            code: "TTS_QUOTA_EXCEEDED",
+          });
+        }
+        return res.status(502).json({ error: msg, code: "TTS_ERROR" });
+      }
+
+      if (ttsAudioCache.size >= 200) {
         const oldestKey = ttsAudioCache.keys().next().value;
         if (oldestKey) ttsAudioCache.delete(oldestKey);
       }
-      ttsAudioCache.set(resolvedKey, { audioBase64: base64Audio, mimeType: "audio/wav" });
+      ttsAudioCache.set(digest, {
+        audioBase64: base64Audio,
+        mimeType: "audio/wav",
+        voice: targetVoice,
+        model: usedModel,
+      });
+      try {
+        const tmpFile = `${diskFile}.tmp`;
+        fs.writeFileSync(tmpFile, Buffer.from(base64Audio, "base64"));
+        fs.renameSync(tmpFile, diskFile);
+      } catch {
+        // Non-fatal cache write failure
+      }
 
       return res.json({
         success: true,
         cached: false,
+        engine: "studio",
+        voice: targetVoice,
+        model: usedModel,
         mimeType: "audio/wav",
         audioBase64: base64Audio,
       });
     } catch (err: any) {
       console.error("TTS narrate error:", err?.message || err);
-      return res.status(502).json({
-        error: err?.message || "Neural speech synthesis failed",
-        code: "TTS_ERROR",
+      const errMsg = err?.message || "Neural speech synthesis failed";
+      const isQuota = String(errMsg).includes("429") || String(errMsg).toLowerCase().includes("quota");
+      return res.status(isQuota ? 429 : 502).json({
+        error: errMsg,
+        code: isQuota ? "TTS_QUOTA_EXCEEDED" : "TTS_ERROR",
       });
     }
   });
@@ -4904,6 +5003,208 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       return res.json({ success: true, ...cohort });
     } catch (error: any) {
       return res.status(500).json({ success: false, error: error?.message || "Failed to fetch cohort directory" });
+    }
+  });
+
+  // Public Academy Curriculum endpoint (published lessons only — never leaks drafts)
+  app.get("/api/academy/curriculum", (_req, res) => {
+    try {
+      const data = listCurriculumLessons(false);
+      return res.json({ success: true, ...data });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load curriculum lessons" });
+    }
+  });
+
+  // Public Level endpoint (/api/academy/curriculum/levels/:level)
+  app.get("/api/academy/curriculum/levels/:level", (req, res) => {
+    try {
+      const level = Number(req.params.level);
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+      const data = listCurriculumLessons(false);
+      const lessons = data.lessons.filter((l) => l.level === level);
+      return res.json({ success: true, level, count: lessons.length, lessons, settings: data.settings });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load level lessons" });
+    }
+  });
+
+  // Public single Lesson endpoint with structured per-section exact audio scripts
+  app.get("/api/academy/curriculum/lessons/:chapterId", (req, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format." });
+      }
+      const data = listCurriculumLessons(false);
+      const idx = data.lessons.findIndex((l) => l.chapterId === chapterId);
+      if (idx === -1) {
+        return res.status(404).json({ success: false, error: `Published lesson ${chapterId} not found.` });
+      }
+      const lesson = data.lessons[idx];
+      const sections = {
+        explanation: {
+          titleEn: "Simple Explanation",
+          titleNe: "सरल व्याख्या",
+          en: lesson.simpleExplanationEn,
+          ne: lesson.simpleExplanationNe,
+          endpoint: `/api/academy/curriculum/lessons/${chapterId}/sections/explanation`,
+        },
+        analogy: {
+          titleEn: "Real-World Nepal Analogy",
+          titleNe: "नेपालकै वास्तविक उदाहरण",
+          en: lesson.analogyEn,
+          ne: lesson.analogyNe,
+          endpoint: `/api/academy/curriculum/lessons/${chapterId}/sections/analogy`,
+        },
+        deep_dive: {
+          titleEn: "Technical Deep Dive",
+          titleNe: "प्राविधिक गहिराइ",
+          en: lesson.technicalDeepDiveEn,
+          ne: lesson.technicalDeepDiveNe,
+          endpoint: `/api/academy/curriculum/lessons/${chapterId}/sections/deep_dive`,
+        },
+        worked_example: {
+          titleEn: "Worked Example",
+          titleNe: "हल गरिएको उदाहरण",
+          en: lesson.workedExampleEn,
+          ne: lesson.workedExampleNe,
+          endpoint: `/api/academy/curriculum/lessons/${chapterId}/sections/worked_example`,
+        },
+        checklist: {
+          titleEn: "Practical Checklist",
+          titleNe: "व्यावहारिक अभ्यास सूची",
+          en: lesson.checklistEn.join(". "),
+          ne: lesson.checklistNe.join("। "),
+          endpoint: `/api/academy/curriculum/lessons/${chapterId}/sections/checklist`,
+        },
+      };
+      return res.json({
+        success: true,
+        lesson,
+        previousChapterId: idx > 0 ? data.lessons[idx - 1].chapterId : null,
+        nextChapterId: idx < data.lessons.length - 1 ? data.lessons[idx + 1].chapterId : null,
+        webUrl: `/learn?section=courses&blueprintChapter=${encodeURIComponent(chapterId)}`,
+        practiceUrl: "https://studio.nepalai.tech",
+        sections,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load lesson" });
+    }
+  });
+
+  // Public single Section endpoint with exact verbatim text
+  app.get("/api/academy/curriculum/lessons/:chapterId/sections/:sectionKey", (req, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      const sectionKey = String(req.params.sectionKey || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format." });
+      }
+      const data = listCurriculumLessons(false);
+      const lesson = data.lessons.find((l) => l.chapterId === chapterId);
+      if (!lesson) {
+        return res.status(404).json({ success: false, error: `Published lesson ${chapterId} not found.` });
+      }
+      const map: Record<string, { titleEn: string; titleNe: string; textEn: string; textNe: string }> = {
+        explanation: { titleEn: "Simple Explanation", titleNe: "सरल व्याख्या", textEn: lesson.simpleExplanationEn, textNe: lesson.simpleExplanationNe },
+        analogy: { titleEn: "Real-World Nepal Analogy", titleNe: "नेपालकै वास्तविक उदाहरण", textEn: lesson.analogyEn, textNe: lesson.analogyNe },
+        deep_dive: { titleEn: "Technical Deep Dive", titleNe: "प्राविधिक गहिराइ", textEn: lesson.technicalDeepDiveEn, textNe: lesson.technicalDeepDiveNe },
+        worked_example: { titleEn: "Worked Example", titleNe: "हल गरिएको उदाहरण", textEn: lesson.workedExampleEn, textNe: lesson.workedExampleNe },
+        checklist: { titleEn: "Practical Checklist", titleNe: "व्यावहारिक अभ्यास सूची", textEn: lesson.checklistEn.join(". "), textNe: lesson.checklistNe.join("। ") },
+      };
+      const found = map[sectionKey];
+      if (!found) {
+        return res.status(404).json({ success: false, error: "Section not found. Valid keys: explanation, analogy, deep_dive, worked_example, checklist." });
+      }
+      return res.json({ success: true, chapterId, sectionKey, ...found });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load section" });
+    }
+  });
+
+  // Public Flagship 12-Module Classroom endpoints
+  app.get("/api/academy/modules", (_req, res) => {
+    const modules = ACADEMY_CHAPTERS.map((ch, idx) => ({
+      id: ch.id,
+      number: ch.number,
+      levelEn: ch.levelEn,
+      levelNe: ch.levelNe,
+      titleEn: ch.titleEn,
+      titleNe: ch.titleNe,
+      subtitleEn: ch.subtitleEn,
+      subtitleNe: ch.subtitleNe,
+      previousModuleId: idx > 0 ? ACADEMY_CHAPTERS[idx - 1].id : null,
+      nextModuleId: idx < ACADEMY_CHAPTERS.length - 1 ? ACADEMY_CHAPTERS[idx + 1].id : null,
+      endpoint: `/api/academy/modules/${ch.id}`,
+      webUrl: `/learn?section=classroom&chapter=${encodeURIComponent(ch.id)}`,
+      practiceUrl: "https://studio.nepalai.tech",
+    }));
+    return res.json({ success: true, count: modules.length, modules });
+  });
+
+  app.get("/api/academy/modules/:chapterId", (req, res) => {
+    const chapterId = String(req.params.chapterId || "").trim();
+    const idx = ACADEMY_CHAPTERS.findIndex((ch) => ch.id === chapterId);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, error: `Module ${chapterId} not found.` });
+    }
+    const ch = ACADEMY_CHAPTERS[idx];
+    return res.json({
+      success: true,
+      module: ch,
+      previousModuleId: idx > 0 ? ACADEMY_CHAPTERS[idx - 1].id : null,
+      nextModuleId: idx < ACADEMY_CHAPTERS.length - 1 ? ACADEMY_CHAPTERS[idx + 1].id : null,
+      webUrl: `/learn?section=classroom&chapter=${encodeURIComponent(ch.id)}`,
+      practiceUrl: "https://studio.nepalai.tech",
+    });
+  });
+
+  // Protected Admin Curriculum list (includes drafts + override metadata)
+  app.get("/api/admin/academy/curriculum", requireAuth, requireSuperAdmin, (_req, res) => {
+    try {
+      const data = listCurriculumLessons(true);
+      return res.json({ success: true, ...data });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load admin curriculum" });
+    }
+  });
+
+  app.put("/api/academy/curriculum/lessons/:chapterId", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format (expected e.g. 0.1 or 4.11)." });
+      }
+      const adminId = req.user?.email || req.user?.uid || "admin";
+      const lesson = upsertCurriculumLesson(chapterId, req.body && typeof req.body === "object" ? req.body : {}, adminId);
+      return res.json({ success: true, lesson });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to save curriculum lesson" });
+    }
+  });
+
+  app.delete("/api/academy/curriculum/lessons/:chapterId", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format." });
+      }
+      const result = deleteOrResetCurriculumLesson(chapterId);
+      return res.json({ success: true, ...result });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to delete curriculum lesson" });
+    }
+  });
+
+  app.put("/api/academy/curriculum/settings", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const settings = updateCurriculumSettings(req.body && typeof req.body === "object" ? req.body : {});
+      return res.json({ success: true, settings });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to save curriculum settings" });
     }
   });
 

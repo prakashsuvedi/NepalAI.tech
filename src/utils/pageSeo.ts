@@ -343,7 +343,7 @@ export const PAGE_SEO_REGISTRY: PageSeoConfig[] = [
     titleNe: 'नेपाल AI नीति, नियम, गोपनीयता र प्रश्नोत्तर | NepalAI',
     titleEn: 'Compliance, NRB Rules, Privacy & FAQ | NepalAI',
     descriptionNe:
-      'NRB डलर कार्ड सीमा, eSewa/Khalti भुक्तानी, Firebase डेटा गोपनीयता, धारा ९५क कर र NepalAI प्लेटफर्म सम्बन्धी प्रमुख प्रश्नहरूको उत्तर।',
+      'NRB डलर कार्ड सीमा, eSewa/Khalti भुक्तानी, हाम्रो डाटाबेस सुरक्षा र गोपनीयता, धारा ९५क कर र NepalAI प्लेटफर्म सम्बन्धी प्रमुख प्रश्नहरूको उत्तर।',
     descriptionEn:
       'Answers on NRB $500 dollar card compliance, Section 95Ka 5% IT export TDS, data privacy isolation, and NepalAI enterprise SLAs.',
     keywords:
@@ -379,7 +379,7 @@ export const PAGE_SEO_REGISTRY: PageSeoConfig[] = [
             name: 'How is user data protected in the NepalAI Learning Academy?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'All course enrollments, milestone notes, quiz scores, and certificates are stored under strict per-UID Firebase security isolation.',
+              text: 'All course enrollments, milestone notes, quiz scores, and certificates are stored securely in our database with strict per-user privacy isolation.',
             },
           },
         ],

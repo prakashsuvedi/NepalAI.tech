@@ -104,6 +104,25 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   const [activeChapterId, setActiveChapterId] = useState<string>(
     initialChapterId || ACADEMY_CHAPTERS[0].id
   );
+  const [urlBlueprintChapterId, setUrlBlueprintChapterId] = useState<string | undefined>(undefined);
+  const [guestCompletedLessons, setGuestCompletedLessons] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('nepalai_guest_completed_chapters');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nepalai_guest_completed_chapters', JSON.stringify(guestCompletedLessons));
+    } catch {
+      // ignore storage errors
+    }
+  }, [guestCompletedLessons]);
 
   useEffect(() => {
     if (initialChapterId) {
@@ -111,6 +130,30 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       setMainView('classroom');
     }
   }, [initialChapterId]);
+
+  // Read shareable Academy URL endpoints (?section=...&chapter=...&blueprintChapter=...)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sec = params.get('section') as AcademyNavView | null;
+      const ch = params.get('chapter');
+      const bp = params.get('blueprintChapter');
+      const validViews: AcademyNavView[] = ['dashboard', 'courses', 'classroom', 'tutor', 'projects', 'glossary', 'exam', 'cohort'];
+      if (sec && validViews.includes(sec)) {
+        setMainView(sec);
+      }
+      if (ch && ACADEMY_CHAPTERS.some((c) => c.id === ch)) {
+        setActiveChapterId(ch);
+        if (!sec) setMainView('classroom');
+      }
+      if (bp) {
+        setUrlBlueprintChapterId(bp);
+        setMainView('courses');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Firebase Firestore LMS real-time state (strictly scoped to user.uid)
   const [lmsProfile, setLmsProfile] = useState<LmsLearnerProfile | null>(null);
@@ -305,7 +348,10 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
     enrollments[0];
 
   const completedLessons: string[] = Array.from(
-    new Set<string>(enrollments.flatMap((e) => (e.completedLessons || []) as string[]))
+    new Set<string>([
+      ...enrollments.flatMap((e) => (e.completedLessons || []) as string[]),
+      ...guestCompletedLessons,
+    ])
   );
   const mergedQuizScores: Record<string, number> = Object.assign(
     {},
@@ -323,15 +369,35 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
     ACADEMY_CHAPTERS.find((ch) => !completedLessons.includes(ch.id))?.id ||
     ACADEMY_CHAPTERS[0].id;
 
+  const syncAcademyUrl = (view: AcademyNavView, chapterId?: string) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('section', view);
+      if (view === 'classroom' && chapterId) {
+        url.searchParams.set('chapter', chapterId);
+      } else {
+        url.searchParams.delete('chapter');
+      }
+      if (view !== 'courses') {
+        url.searchParams.delete('blueprintChapter');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+  };
+
   const handleOpenChapterFromModule = (chapterId: string) => {
     setActiveChapterId(chapterId);
     setMainView('classroom');
     setMobileDrawerOpen(false);
+    syncAcademyUrl('classroom', chapterId);
   };
 
   const handleNavigateView = (view: AcademyNavView) => {
     setMainView(view);
     setMobileDrawerOpen(false);
+    syncAcademyUrl(view, view === 'classroom' ? activeChapterId : undefined);
   };
 
   const sidebarNavItems: Array<{
@@ -473,8 +539,22 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   };
 
   const handleToggleLessonComplete = async (chapterId: string) => {
+    const already = completedLessons.includes(chapterId);
+
+    // Guests can genuinely complete lessons sequentially (saved locally until they sign in)
     if (!user?.uid) {
-      triggerSignIn();
+      const nextList = already
+        ? guestCompletedLessons.filter((id) => id !== chapterId)
+        : Array.from(new Set([...guestCompletedLessons, chapterId]));
+      setGuestCompletedLessons(nextList);
+      showToast(
+        already
+          ? isNe ? 'पाठ स्थिति हटाइयो।' : 'Lesson unchecked.'
+          : isNe
+            ? 'बधाई छ! अर्को अध्याय खुल्यो। स्थायी सिङ्कका लागि साइन इन गर्नुहोस्।'
+            : 'Great job! Next module unlocked. Sign in anytime to save to our database.',
+        already ? 'info' : 'success'
+      );
       return;
     }
     const target = getWritableTargetEnrollment();
@@ -483,7 +563,6 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       return;
     }
 
-    const already = completedLessons.includes(chapterId);
     const updatedLessons = already
       ? completedLessons.filter((id) => id !== chapterId)
       : [...completedLessons, chapterId];
@@ -503,7 +582,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       showToast(
         already
           ? isNe ? 'पाठ स्थिति हटाइयो।' : 'Lesson unchecked.'
-          : isNe ? 'बधाई छ! +१०० XP Firebase मा सुरक्षित भयो।' : 'Lesson completed! +100 XP synced to Firebase.',
+          : isNe ? 'बधाई छ! +१०० XP हाम्रो डाटाबेसमा सुरक्षित भयो।' : 'Lesson completed! +100 XP saved to our database.',
         already ? 'info' : 'success'
       );
     } catch (err) {
@@ -515,10 +594,13 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
 
   const handleSaveQuizScore = async (chapterId: string, score: number, passCompleted: boolean) => {
     if (!user?.uid) {
+      if (passCompleted) {
+        setGuestCompletedLessons((prev) => (prev.includes(chapterId) ? prev : [...prev, chapterId]));
+      }
       showToast(
         isNe
-          ? `अभ्यास नतिजा: ${score}% (स्थायी सेभका लागि साइन इन गर्नुहोस्)`
-          : `Practice score: ${score}% (Sign in to save XP permanently)`,
+          ? `अभ्यास नतिजा: ${score}% (${passCompleted ? 'अर्को अध्याय खुल्यो! ' : ''}स्थायी सेभका लागि साइन इन गर्नुहोस्)`
+          : `Practice score: ${score}% (${passCompleted ? 'Next module unlocked! ' : ''}Sign in to save to our database)`,
         score >= 50 ? 'success' : 'info'
       );
       return;
@@ -546,8 +628,8 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       });
       showToast(
         score >= 80
-          ? isNe ? `उत्कृष्ट अंक (${score}%) Firebase मा सेभ भयो!` : `Great score (${score}%) saved!`
-          : isNe ? `क्विज अंक (${score}%) सेभ भयो।` : `Quiz score (${score}%) recorded.`,
+          ? isNe ? `उत्कृष्ट अंक (${score}%) हाम्रो डाटाबेसमा सेभ भयो!` : `Great score (${score}%) saved to our database!`
+          : isNe ? `क्विज अंक (${score}%) सेभ भयो।` : `Quiz score (${score}%) saved to our database.`,
         score >= 50 ? 'success' : 'info'
       );
     } catch (err) {
@@ -579,7 +661,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
         projectNotes: updatedNotes,
       });
       showToast(
-        isNe ? 'तपाईंको निजी प्रोजेक्ट नोट Firebase मा सुरक्षित गरियो।' : 'Project milestone saved securely to your Firebase account.',
+        isNe ? 'तपाईंको निजी प्रोजेक्ट नोट हाम्रो डाटाबेसमा सुरक्षित गरियो।' : 'Project milestone saved securely to our database.',
         'success'
       );
     } catch (err) {
@@ -639,8 +721,8 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
         });
         showToast(
           isNe
-            ? `बधाई छ! ${pct}% सहित आधिकारिक प्रमाणपत्र Firebase मा जारी भयो!`
-            : `Passed (${pct}%)! Immutable certificate issued to your account.`,
+            ? `बधाई छ! ${pct}% सहित आधिकारिक प्रमाणपत्र हाम्रो डाटाबेसमा जारी भयो!`
+            : `Passed (${pct}%)! Verified certificate saved to our database.`,
           'success'
         );
       } catch (err) {
@@ -745,7 +827,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
         certified: certificates.length > 0,
       });
       showToast(
-        isNe ? 'गोपनीयता र ट्र्याक सेटिंग्स अपडेट भयो।' : 'Profile & privacy visibility synced to Firebase.',
+        isNe ? 'गोपनीयता र ट्र्याक सेटिंग्स हाम्रो डाटाबेसमा अपडेट भयो।' : 'Profile & privacy visibility saved to our database.',
         'success'
       );
     } catch (err) {
@@ -982,10 +1064,12 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       onClearExternalSearch={() => setSidebarSearch('')}
                       onOpenInteractiveChapter={handleOpenChapterFromModule}
                       onOpenExam={() => handleNavigateView('exam')}
+                      initialBlueprintChapterId={urlBlueprintChapterId}
+                      onNotify={(msg, v) => showToast(msg, v)}
                     />
                   )}
 
-                  {/* VIEW 3: INTERACTIVE 12-MODULE CLASSROOM (100% Preserved Logic) */}
+                  {/* VIEW 3: INTERACTIVE 12-MODULE CLASSROOM */}
                   {mainView === 'classroom' && (
                     <LearningCurriculum
                       theme={theme}
@@ -995,14 +1079,18 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       activeChapterId={activeChapterId}
                       syncingProgress={syncingProgress}
                       isGuest={isGuest}
+                      guestCompletedLessons={guestCompletedLessons}
                       onRequestSignIn={triggerSignIn}
                       onSelectCourse={handleSelectCourse}
                       onEnrollCourse={handleEnrollCourse}
-                      onSelectChapter={setActiveChapterId}
+                      onSelectChapter={(chId) => {
+                        setActiveChapterId(chId);
+                        syncAcademyUrl('classroom', chId);
+                      }}
                       onToggleLessonComplete={handleToggleLessonComplete}
                       onSaveQuizScore={handleSaveQuizScore}
                       onSaveProjectNote={handleSaveProjectNote}
-                      onOpenExam={() => setMainView('exam')}
+                      onOpenExam={() => handleNavigateView('exam')}
                       onNotify={(msg, v) => showToast(msg, v)}
                     />
                   )}
@@ -1468,8 +1556,8 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                           <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                           <span>
                             {isNe
-                              ? 'तपाईंका निजी नोट, क्विज र इमेल Firebase नियमले पूर्ण रूपमा लुकाएका छन्।'
-                              : 'Your emails, quiz scores, and private project notes are strictly locked to your UID.'}
+                              ? 'तपाईंका निजी नोट, क्विज र इमेल हाम्रो डाटाबेसमा सुरक्षित रूपमा लुकाएका छन्।'
+                              : 'Your emails, quiz scores, and private project notes are safely isolated in our database.'}
                           </span>
                         </div>
 

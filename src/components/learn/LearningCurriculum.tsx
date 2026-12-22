@@ -29,6 +29,7 @@ import {
   Send,
   ChevronDown,
   ExternalLink,
+  Link2,
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import {
@@ -56,6 +57,7 @@ import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { apiFetch } from '../../utils/apiClient';
 import { buildStudioUrl } from '../../utils/studioLink';
 import { FREE_PREVIEW_CHAPTER_IDS } from '../AiLearningAcademy';
+import { LessonVisualDiagram } from './LessonVisualDiagram';
 
 export interface LearningCurriculumProps {
   theme: ThemeMode;
@@ -65,6 +67,7 @@ export interface LearningCurriculumProps {
   activeChapterId: string;
   syncingProgress: boolean;
   isGuest?: boolean;
+  guestCompletedLessons?: string[];
   onRequestSignIn?: () => void;
   onSelectCourse: (courseId: string) => void;
   onEnrollCourse: (course: LmsCourseCatalogItem) => void;
@@ -108,6 +111,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   activeChapterId,
   syncingProgress,
   isGuest = false,
+  guestCompletedLessons = [],
   onRequestSignIn,
   onSelectCourse,
   onEnrollCourse,
@@ -166,7 +170,10 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     enrollments[0];
 
   const allCompletedLessons = Array.from(
-    new Set(enrollments.flatMap((e) => e.completedLessons || []))
+    new Set([
+      ...enrollments.flatMap((e) => e.completedLessons || []),
+      ...guestCompletedLessons,
+    ])
   );
   const combinedQuizScores: Record<string, number> = Object.assign(
     {},
@@ -184,8 +191,6 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   const activeChapter =
     courseChapters.find((c) => c.id === activeChapterId) || ACADEMY_CHAPTERS[0];
   const deepContent = ACADEMY_DEEP_CONTENT[activeChapter.id];
-  const isChapterLockedForGuest =
-    isGuest && !FREE_PREVIEW_CHAPTER_IDS.includes(activeChapter.id);
 
   const activeIdxInCourse = courseChapters.findIndex((c) => c.id === activeChapter.id);
   const prevChapter = activeIdxInCourse > 0 ? courseChapters[activeIdxInCourse - 1] : null;
@@ -193,6 +198,17 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     activeIdxInCourse >= 0 && activeIdxInCourse < courseChapters.length - 1
       ? courseChapters[activeIdxInCourse + 1]
       : null;
+
+  // Strict sequential unlock helper — applies identically to BOTH guests and signed-in users
+  const isChapterSeqLocked = (chapterId: string): { locked: boolean; requiredPrev: typeof activeChapter | null } => {
+    const idx = courseChapters.findIndex((c) => c.id === chapterId);
+    if (idx <= 0) return { locked: false, requiredPrev: null };
+    const prev = courseChapters[idx - 1];
+    return { locked: !allCompletedLessons.includes(prev.id), requiredPrev: prev };
+  };
+
+  const activeLockInfo = isChapterSeqLocked(activeChapter.id);
+  const isChapterLockedForGuest = activeLockInfo.locked;
 
   const stopCurrentAudio = () => {
     stopNarration();
@@ -234,31 +250,77 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     setNarrationRate(audioRate);
   }, [audioRate]);
 
-  // Exact spoken script per slide OR entire lesson (verbatim in selected medium)
-  const spokenScriptText = (() => {
-    if (deepContent) {
-      const list = isNe ? deepContent.slideScriptsNe : deepContent.slideScriptsEn;
-      if (list[activeSlideIndex]) return list[activeSlideIndex];
+  // Exact spoken text matching the ACTUAL visible slide content word-for-word (no off-course narration)
+  const buildExactSlideText = (slideIdx: number): string => {
+    const sep = isNe ? '। ' : '. ';
+    if (slideIdx === 0) {
+      const takeaways = isNe ? activeChapter.keyTakeawaysNe : activeChapter.keyTakeawaysEn;
+      return [
+        isNe ? activeChapter.titleNe : activeChapter.titleEn,
+        isNe ? activeChapter.subtitleNe : activeChapter.subtitleEn,
+        isNe ? activeChapter.laymanHookNe : activeChapter.laymanHookEn,
+        ...takeaways,
+      ]
+        .filter(Boolean)
+        .join(sep);
+    }
+    if (slideIdx === 1) {
+      const flowParts = activeChapter.flowchart.map((s) =>
+        isNe
+          ? `${s.titleNe}। ${s.detailNe}। ${s.exampleNe}`
+          : `${s.titleEn}. ${s.detailEn}. ${s.exampleEn}`
+      );
+      return [
+        isNe ? activeChapter.flowchartTitleNe : activeChapter.flowchartTitleEn,
+        ...flowParts,
+      ]
+        .filter(Boolean)
+        .join(sep);
+    }
+    if (slideIdx === 2) {
+      const secParts = activeChapter.sections.map((sec) =>
+        isNe
+          ? `${sec.headingNe}। ${sec.bodyNe}`
+          : `${sec.headingEn}. ${sec.bodyEn}`
+      );
+      return secParts.filter(Boolean).join(sep);
+    }
+    if (slideIdx === 3) {
+      return isNe
+        ? `${activeChapter.titleNe}। यो प्रयोगात्मक मिनी-ल्याब चलाएर प्रम्प्ट, टोकन वा अटोमेसन आफैँ परीक्षण गर्नुहोस्।`
+        : `${activeChapter.titleEn}. Test this concept live in the interactive workbench below and copy results into your project note.`;
+    }
+    if (slideIdx === 4 && deepContent) {
+      return [
+        isNe ? deepContent.contestChallenge.titleNe : deepContent.contestChallenge.titleEn,
+        isNe ? deepContent.contestChallenge.briefNe : deepContent.contestChallenge.briefEn,
+        ...(isNe ? deepContent.contestChallenge.criteriaNe : deepContent.contestChallenge.criteriaEn),
+      ]
+        .filter(Boolean)
+        .join(sep);
+    }
+    if (slideIdx === 5) {
+      return [
+        ...activeChapter.quiz.map((q) => (isNe ? q.questionNe : q.questionEn)),
+        isNe ? activeChapter.projectMilestoneNe : activeChapter.projectMilestoneEn,
+      ]
+        .filter(Boolean)
+        .join(sep);
     }
     return isNe
       ? `${activeChapter.titleNe}। ${activeChapter.subtitleNe}। ${activeChapter.laymanHookNe}`
       : `${activeChapter.titleEn}. ${activeChapter.subtitleEn}. ${activeChapter.laymanHookEn}`;
-  })();
+  };
 
-  const fullLessonScriptText = (() => {
-    const parts: string[] = [
-      isNe
-        ? `${activeChapter.titleNe}। ${activeChapter.subtitleNe}`
-        : `${activeChapter.titleEn}. ${activeChapter.subtitleEn}`,
-    ];
-    if (deepContent) {
-      const list = isNe ? deepContent.slideScriptsNe : deepContent.slideScriptsEn;
-      parts.push(...list.filter(Boolean));
-    } else {
-      parts.push(isNe ? activeChapter.laymanHookNe : activeChapter.laymanHookEn);
-    }
-    return parts.join(isNe ? '। ' : '. ');
-  })();
+  const spokenScriptText = buildExactSlideText(activeSlideIndex);
+
+  const fullLessonScriptText = [
+    buildExactSlideText(0),
+    buildExactSlideText(1),
+    buildExactSlideText(2),
+  ]
+    .filter(Boolean)
+    .join(isNe ? '। ' : '. ');
 
   const handleToggleGeminiAudio = async (mode: 'slide' | 'full' = 'slide') => {
     setNarrationMode(mode);
@@ -559,8 +621,8 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                     {stageChapters.map((ch) => {
                       const isActive = ch.id === activeChapter.id;
                       const done = allCompletedLessons.includes(ch.id);
-                      const isFree = FREE_PREVIEW_CHAPTER_IDS.includes(ch.id);
-                      const locked = isGuest && !isFree;
+                      const seq = isChapterSeqLocked(ch.id);
+                      const locked = seq.locked;
                       return (
                         <button
                           key={ch.id}
@@ -569,9 +631,13 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                           className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-2.5 cursor-pointer ${
                             isActive
                               ? 'bg-slate-950 text-white dark:bg-sky-500/20 dark:text-white dark:border dark:border-sky-400/40'
-                              : isDark
-                                ? 'hover:bg-white/[0.04] text-slate-300'
-                                : 'hover:bg-[#F3F8FE] text-slate-800'
+                              : locked
+                                ? isDark
+                                  ? 'opacity-65 hover:bg-white/[0.03] text-slate-400'
+                                  : 'opacity-70 hover:bg-slate-100 text-slate-600'
+                                : isDark
+                                  ? 'hover:bg-white/[0.04] text-slate-300'
+                                  : 'hover:bg-[#F3F8FE] text-slate-800'
                           }`}
                         >
                           <div className="flex items-start gap-2.5 min-w-0">
@@ -594,7 +660,11 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                                 }`}
                               >
                                 {isNe ? ch.readingTimeNe : ch.readingTimeEn}
-                                {isFree && isGuest ? (isNe ? ' · निःशुल्क' : ' · Free') : ''}
+                                {locked && seq.requiredPrev
+                                  ? isNe
+                                    ? ` · पहिले ${seq.requiredPrev.number}`
+                                    : ` · After M${seq.requiredPrev.number}`
+                                  : ''}
                               </div>
                             </div>
                           </div>
@@ -645,33 +715,43 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
               </div>
 
               {!isChapterLockedForGuest && (
-                <button
-                  type="button"
-                  disabled={isCourseLocked || syncingProgress}
-                  onClick={() => {
-                    if (isGuest) {
-                      onRequestSignIn?.();
-                    } else {
-                      onToggleLessonComplete(activeChapter.id);
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
-                    isCourseLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-                  } ${
-                    isLessonCompleted
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950'
-                  }`}
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>
-                    {isGuest
-                      ? isNe ? 'प्रगति बचत गर्न साइन इन' : 'Sign In to Save Complete'
-                      : isLessonCompleted
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shareUrl = `${window.location.origin}/learn?section=classroom&chapter=${encodeURIComponent(activeChapter.id)}`;
+                      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                      onNotify?.(isNe ? 'पाठको प्रत्यक्ष लिङ्क कपी भयो!' : 'Lesson link copied!', 'success');
+                    }}
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      isDark ? 'border-blue-300/20 text-blue-100 hover:bg-white/10' : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#0A3572] hover:bg-[#E4F0FD]'
+                    }`}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span>{isNe ? 'लिङ्क' : 'Copy Link'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isCourseLocked || syncingProgress}
+                    onClick={() => onToggleLessonComplete(activeChapter.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                      isCourseLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                    } ${
+                      isLessonCompleted
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#0E63E5] hover:bg-[#1D75F5] text-white'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>
+                      {isLessonCompleted
                         ? isNe ? 'पाठ पूरा भयो ✓' : 'Completed ✓'
-                        : isNe ? 'पाठ पूरा चिन्ह लगाउनुहोस्' : 'Mark Complete'}
-                  </span>
-                </button>
+                        : nextChapter
+                          ? isNe ? 'पूरा गरी अर्को अध्याय खोल्नुहोस्' : 'Complete & Unlock Next'
+                          : isNe ? 'पाठ पूरा चिन्ह लगाउनुहोस्' : 'Mark Complete'}
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -802,12 +882,18 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                   />
                 )}
 
-                {audioUnavailable && (
-                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                {narration.activeKey === activeLessonKey && (narration.errorMessage || narration.voiceLabel) && (
+                  <p
+                    className={`text-xs ${
+                      audioUnavailable
+                        ? 'text-rose-700 dark:text-rose-400'
+                        : narration.engine === 'browser'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
                     {narration.errorMessage ||
-                      (isNe
-                        ? 'जेमिनी भ्वाइस अस्थायी रूपमा उपलब्ध छैन—तलको सफा वाचन पाठ पढ्न सक्नुहुन्छ।'
-                        : 'Voice stream is temporarily unavailable right now — the full clean narration transcript is shown below.')}
+                      (isNe ? `आवाज: ${narration.voiceLabel}` : `Voice: ${narration.voiceLabel}`)}
                   </p>
                 )}
 
@@ -847,42 +933,51 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
             )}
           </div>
 
-          {/* GUEST LOCK OVERLAY FOR CHAPTERS 3-12 */}
+          {/* STRICT SEQUENTIAL CHAPTER LOCK OVERLAY (Applies to BOTH guests and signed-in learners) */}
           {isChapterLockedForGuest ? (
             <div className={`rounded-2xl border p-8 sm:p-12 text-center space-y-5 ${subtlePanel}`}>
-              <Lock className="h-10 w-10 text-sky-700 dark:text-sky-400 mx-auto" />
+              <Lock className="h-10 w-10 text-[#0E63E5] dark:text-sky-400 mx-auto" />
               <div className="space-y-2 max-w-xl mx-auto">
                 <h3 className="text-xl font-bold font-display">
                   {isNe
-                    ? `अध्याय ${activeChapter.number} र बाँकी पाठ्यक्रम खोल्न साइन इन गर्नुहोस्`
-                    : `Sign In to Unlock Module ${activeChapter.number} & All 12 Masterclasses`}
+                    ? `अध्याय ${activeChapter.number} खोल्न पहिले अध्याय ${activeLockInfo.requiredPrev?.number || activeChapter.number - 1} पूरा गर्नुहोस्`
+                    : `Complete Module ${activeLockInfo.requiredPrev?.number || activeChapter.number - 1} First to Unlock Module ${activeChapter.number}`}
                 </h3>
                 <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {isNe
-                    ? 'अध्याय १ र २ बिना लग-इन निःशुल्क खुला छन्। बाँकी १० अध्याय, गहिरो प्राविधिक ढाँचा, व्यावहारिक प्रतियोगिता र आधिकारिक प्रमाणपत्रको लागि निःशुल्क खातामा साइन इन गर्नुहोस्।'
-                    : 'Modules 1 & 2 are freely open to preview. Sign in for free to unlock Modules 3–12, practical Nepal contests, progress sync, and your verified certificate.'}
+                    ? 'विषयलाई सजिलो र क्रमबद्ध तरिकाले बुझ्न हरेक अर्को अध्याय अघिल्लो अध्याय पूरा गरेपछि मात्र खुल्छ। पहिले अघिल्लो पाठ पूरा गरी अर्को अध्यायमा अघि बढ्नुहोस्।'
+                    : 'To keep your learning logical and easy to follow, every chapter unlocks automatically after you finish the preceding chapter. Finish the previous lesson to unlock this one.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onRequestSignIn?.()}
-                  className="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="h-4 w-4" />
-                  <span>{isNe ? 'निःशुल्क साइन इन गर्नुहोस्' : 'Sign In Free to Unlock'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectChapter('ch-01-what-is-ai-history')}
-                  className={`px-5 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                    isDark
-                      ? 'border-white/15 text-slate-200 hover:bg-white/5'
-                      : 'border-[#D9E6F7] text-slate-800 hover:bg-white'
-                  }`}
-                >
-                  {isNe ? 'निःशुल्क अध्याय १ मा फर्कनुहोस्' : 'Back to Free Module 1'}
-                </button>
+                {activeLockInfo.requiredPrev && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectChapter(activeLockInfo.requiredPrev!.id)}
+                    className="px-6 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>
+                      {isNe
+                        ? `अध्याय ${activeLockInfo.requiredPrev.number} मा जानुहोस्`
+                        : `Go to Module ${activeLockInfo.requiredPrev.number}`}
+                    </span>
+                  </button>
+                )}
+                {isGuest && (
+                  <button
+                    type="button"
+                    onClick={() => onRequestSignIn?.()}
+                    className={`px-5 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                      isDark
+                        ? 'border-white/15 text-slate-200 hover:bg-white/5'
+                        : 'border-[#D9E6F7] text-slate-800 hover:bg-white'
+                    }`}
+                  >
+                    <LogIn className="h-4 w-4" />
+                    <span>{isNe ? 'हाम्रो डाटाबेसमा प्रगति सिङ्क गर्न साइन इन' : 'Sign In to Sync to Our Database'}</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -941,6 +1036,21 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                 {/* SLIDE 1: MECHANICS FLOW */}
                 {activeSlideIndex === 1 && (
                   <div className="space-y-6 animate-fadeIn">
+                    <LessonVisualDiagram
+                      chapterId={activeChapter.id}
+                      theme={theme}
+                      language={language}
+                      titleEn={activeChapter.flowchartTitleEn}
+                      titleNe={activeChapter.flowchartTitleNe}
+                      customSteps={activeChapter.flowchart.slice(0, 4).map((s, idx) => ({
+                        badge: String(s.stepNum),
+                        labelEn: s.titleEn,
+                        labelNe: s.titleNe,
+                        subEn: s.detailEn.slice(0, 56) + (s.detailEn.length > 56 ? '…' : ''),
+                        subNe: s.detailNe.slice(0, 56) + (s.detailNe.length > 56 ? '…' : ''),
+                        accent: ['#0E63E5', '#0A3572', '#7C3AED', '#059669'][idx % 4],
+                      }))}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base font-bold font-display">
                         {isNe ? activeChapter.flowchartTitleNe : activeChapter.flowchartTitleEn}
@@ -1460,7 +1570,9 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                           <span>{isNe ? 'निजी प्रोजेक्ट कार्य (+३५ XP)' : 'Private Project Milestone Note (+35 XP)'}</span>
                         </h4>
                         <span className="text-[11px] font-mono text-slate-500">
-                          {isGuest ? (isNe ? 'साइन इन आवश्यक' : 'Sign In Required') : 'Firebase Synced'}
+                          {isGuest
+                            ? isNe ? 'अभ्यासका लागि साइन इन' : 'Sign In Required'
+                            : isNe ? 'हाम्रो डाटाबेसमा सुरक्षित' : 'Saved to our database'}
                         </span>
                       </div>
 

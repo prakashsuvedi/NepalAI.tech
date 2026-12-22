@@ -56,7 +56,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       title: isNepali ? 'निजी डेटा सुरक्षा र नियन्त्रण' : 'Isolated User Privacy',
       desc: isNepali
         ? 'प्रत्येक प्रयोगकर्ताको सिकाइ प्रगति, नोट र प्रमाणपत्र निजी खातामा मात्र सीमित।'
-        : 'Per-user Firebase data isolation for private notes, progress, and certificates.',
+        : 'Per-user isolated storage in our database for private notes, progress, and certificates.',
     },
   ];
 
