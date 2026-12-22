@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, MotionConfig } from 'motion/react';
 import { ThemeMode, Language } from '../types';
 import { 
   Sparkles, 
@@ -492,29 +493,47 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               </div>
 
               {/* Preset Selector Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sample document presets">
-                {Object.entries(PRESET_SAMPLE_DATA).map(([key]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleSelectPreset(key)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
-                      selectedPreset === key
-                        ? 'bg-slate-950 text-white dark:bg-sky-400 dark:text-slate-950 font-bold'
-                        : isDark
-                        ? 'bg-white/[0.05] text-slate-200 hover:text-white hover:bg-white/[0.1]'
-                        : 'bg-[#FAF9F6] border border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:bg-stone-100'
-                    }`}
-                  >
-                    {key === 'nagarikta' && (isNepali ? 'नागरिकता' : 'Citizenship')}
-                    {key === 'vat_bill' && (isNepali ? 'भ्याट बिल' : 'VAT Bill')}
-                    {key === 'lalpurja' && (isNepali ? 'लालपुर्जा' : 'Lalpurja')}
-                    {key === 'minutes' && (isNepali ? 'बैठक माइन्युट' : 'Minutes')}
-                    {key === 'study_notes' && (isNepali ? 'अध्ययन नोट' : 'Study Notes')}
-                    {key === 'budget_marketing' && (isNepali ? 'घरखर्च र अफर' : 'Budget & Offer')}
-                  </button>
-                ))}
-              </div>
+              <MotionConfig reducedMotion="user">
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Sample document presets">
+                  {Object.entries(PRESET_SAMPLE_DATA).map(([key]) => {
+                    const isSelected = selectedPreset === key;
+                    return (
+                      <motion.button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => handleSelectPreset(key)}
+                        className={`relative px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
+                          isSelected
+                            ? 'text-white dark:text-slate-950 font-bold'
+                            : isDark
+                            ? 'bg-white/[0.05] text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                            : 'bg-[#FAF9F6] border border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:bg-stone-100'
+                        }`}
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId="free-extractor-preset-active"
+                            transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.75 }}
+                            className="absolute inset-0 rounded-lg bg-slate-950 dark:bg-sky-400"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {key === 'nagarikta' && (isNepali ? 'नागरिकता' : 'Citizenship')}
+                          {key === 'vat_bill' && (isNepali ? 'भ्याट बिल' : 'VAT Bill')}
+                          {key === 'lalpurja' && (isNepali ? 'लालपुर्जा' : 'Lalpurja')}
+                          {key === 'minutes' && (isNepali ? 'बैठक माइन्युट' : 'Minutes')}
+                          {key === 'study_notes' && (isNepali ? 'अध्ययन नोट' : 'Study Notes')}
+                          {key === 'budget_marketing' && (isNepali ? 'घरखर्च र अफर' : 'Budget & Offer')}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </MotionConfig>
             </div>
 
             {/* Main Interactive Grid */}
@@ -1005,45 +1024,52 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-1 border-b border-[#E4E2DC] dark:border-white/[0.08] overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { id: 'all', labelEn: 'All AI News', labelNe: 'सबै समाचार' },
-                  { id: 'Models & LLMs', labelEn: 'Models & LLMs', labelNe: 'मोडल र LLM' },
-                  { id: 'AI Tools & Agents', labelEn: 'AI Tools & Agents', labelNe: 'एजेन्ट र टुल्स' },
-                  { id: 'Nepal AI Ecosystem', labelEn: 'Nepal AI Ecosystem', labelNe: 'नेपाल एआई' },
-                  { id: 'Research & Open Source', labelEn: 'Research & Open Source', labelNe: 'ओपन सोर्स' },
-                ] as const
-              ).map((cat) => {
-                const isActive = selectedNewsCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedNewsCategory(cat.id);
-                    }}
-                    className={`relative px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      isActive
-                        ? isDark
-                          ? 'text-sky-300'
-                          : 'text-sky-800'
-                        : isDark
-                          ? 'text-slate-400 hover:text-slate-200'
-                          : 'text-slate-600 hover:text-slate-950'
-                    }`}
-                  >
-                    <span>{isNepali ? cat.labelNe : cat.labelEn}</span>
-                    {isActive && (
-                      <span
-                        className="absolute inset-x-1 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <MotionConfig reducedMotion="user">
+              <div className="flex items-center gap-1 border-b border-[#E4E2DC] dark:border-white/[0.08] overflow-x-auto no-scrollbar" role="tablist">
+                {(
+                  [
+                    { id: 'all', labelEn: 'All AI News', labelNe: 'सबै समाचार' },
+                    { id: 'Models & LLMs', labelEn: 'Models & LLMs', labelNe: 'मोडल र LLM' },
+                    { id: 'AI Tools & Agents', labelEn: 'AI Tools & Agents', labelNe: 'एजेन्ट र टुल्स' },
+                    { id: 'Nepal AI Ecosystem', labelEn: 'Nepal AI Ecosystem', labelNe: 'नेपाल एआई' },
+                    { id: 'Research & Open Source', labelEn: 'Research & Open Source', labelNe: 'ओपन सोर्स' },
+                  ] as const
+                ).map((cat) => {
+                  const isActive = selectedNewsCategory === cat.id;
+                  return (
+                    <motion.button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => {
+                        setSelectedNewsCategory(cat.id);
+                      }}
+                      className={`relative px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                        isActive
+                          ? isDark
+                            ? 'text-sky-300'
+                            : 'text-sky-800'
+                          : isDark
+                            ? 'text-slate-400 hover:text-slate-200'
+                            : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      <span>{isNepali ? cat.labelNe : cat.labelEn}</span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="free-ai-news-tab-underline"
+                          transition={{ type: 'spring', stiffness: 480, damping: 32, mass: 0.7 }}
+                          className="absolute inset-x-1 bottom-0 h-[2px] bg-sky-700 dark:bg-sky-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </MotionConfig>
           </div>
 
           {isLoadingNews && (

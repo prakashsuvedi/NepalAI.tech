@@ -279,6 +279,50 @@
   animation: fadeSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop-enter {
+  animation: modalBackdropIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.modal-panel-enter {
+  animation: modalPanelIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.course-card-stagger {
+  animation: fadeSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--stagger, 0), 8) * 35ms);
+}
+
+.course-tile-motion {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.course-tile-motion:hover {
+  transform: translateY(-2px);
+}
+
+.diagram-step-progress {
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @keyframes shimmer {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
@@ -339,6 +383,81 @@
 
 [lang="ne"] .zen-prose {
   line-height: 1.92;
+}
+
+/* Subtle Spring Micro-Animations for Academy Quiz Modules */
+@keyframes quizSpringEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.004);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes quizOptionPop {
+  0% {
+    transform: scale(0.985);
+  }
+  55% {
+    transform: scale(1.016);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes quizTooltipSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.quiz-spring-enter {
+  animation: quizSpringEnter 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(min(var(--quiz-stagger, 0), 8) * 45ms);
+}
+
+.quiz-option-spring {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.quiz-option-spring:not(:disabled):hover {
+  transform: translateY(-1.5px) scale(1.005);
+}
+
+.quiz-option-spring:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.quiz-option-selected-pop {
+  animation: quizOptionPop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.quiz-feedback-spring {
+  animation: quizSpringEnter 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.quiz-tooltip-spring {
+  animation: quizTooltipSpring 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 /* Prefers-reduced-motion compliance */

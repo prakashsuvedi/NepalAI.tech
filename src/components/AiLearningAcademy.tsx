@@ -36,11 +36,13 @@ import { AcademyBlueprintExplorer } from './learn/AcademyBlueprintExplorer';
 import { AcademyAiTutorLab } from './learn/AcademyAiTutorLab';
 import { AcademyProjectsView } from './learn/AcademyProjectsView';
 import { AcademyCertificateCard } from './learn/AcademyCertificateCard';
+import { QuizVocabText } from './learn/QuizVocabText';
 import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch, safeFetchJson } from '../utils/apiClient';
 import { exportAcademyCertificatePdf } from '../utils/pdfExport';
 import {
   ACADEMY_COURSES,
+  FREE_PREVIEW_CHAPTER_IDS,
   LmsCertificateRecord,
   LmsCohortEntry,
   LmsCourseCatalogItem,
@@ -64,10 +66,7 @@ interface AiLearningAcademyProps {
   onOpenAuth?: () => void;
 }
 
-export const FREE_PREVIEW_CHAPTER_IDS = [
-  'ch-01-what-is-ai-history',
-  'ch-02-llm-tokens-context',
-];
+export { FREE_PREVIEW_CHAPTER_IDS };
 
 export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   theme,
@@ -1065,6 +1064,9 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                       onOpenInteractiveChapter={handleOpenChapterFromModule}
                       onOpenExam={() => handleNavigateView('exam')}
                       initialBlueprintChapterId={urlBlueprintChapterId}
+                      isGuest={isGuest}
+                      learnerName={lmsProfile?.displayName || authProfile?.fullName || user?.displayName || ''}
+                      onRequestSignIn={triggerSignIn}
                       onNotify={(msg, v) => showToast(msg, v)}
                     />
                   )}
@@ -1424,9 +1426,18 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                           {finalExamQuestions.map((q, idx) => (
-                            <div key={q.id} className={`p-4 rounded-xl border space-y-2.5 ${subtleDivider}`}>
+                            <div
+                              key={q.id}
+                              style={{ '--quiz-stagger': idx } as React.CSSProperties}
+                              className={`quiz-spring-enter p-4 rounded-xl border space-y-2.5 ${subtleDivider}`}
+                            >
                               <div className="text-xs sm:text-sm font-bold">
-                                Q{idx + 1}. {isNe ? q.questionNe : q.questionEn}
+                                Q{idx + 1}.{' '}
+                                <QuizVocabText
+                                  text={isNe ? q.questionNe : q.questionEn}
+                                  language={academyLang}
+                                  theme={theme}
+                                />
                               </div>
                               <div className="space-y-1.5">
                                 {(isNe ? q.optionsNe : q.optionsEn).map((opt, optIdx) => (
@@ -1434,15 +1445,15 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                                     key={optIdx}
                                     type="button"
                                     onClick={() => setExamAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                                    className={`w-full text-left p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                                    className={`quiz-option-spring w-full text-left p-2.5 rounded-lg border text-xs cursor-pointer ${
                                       examAnswers[q.id] === optIdx
-                                        ? 'bg-[#0E63E5] border-[#0E63E5] text-white font-semibold'
+                                        ? 'quiz-option-selected-pop bg-[#0E63E5] border-[#0E63E5] text-white font-semibold'
                                         : isDark
                                           ? 'border-blue-300/[0.14] bg-[#0B1933] text-blue-50 hover:border-[#60A5FA]/50'
                                           : 'border-[#DCE8F8] bg-[#F6FAFF] text-[#0A254E] hover:border-[#9EC4F6]'
                                     }`}
                                   >
-                                    {opt}
+                                    <QuizVocabText text={opt} language={academyLang} theme={theme} />
                                   </button>
                                 ))}
                               </div>

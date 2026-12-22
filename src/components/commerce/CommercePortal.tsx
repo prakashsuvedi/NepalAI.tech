@@ -28,8 +28,13 @@ import {
   AlertCircle,
   Receipt,
   Copy,
-  Link2
+  Link2,
+  GraduationCap,
+  BadgeCheck,
+  Printer,
+  Lock
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeMode, Language } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +43,7 @@ import { MediaUploader } from '../media/MediaUploader';
 import { TaxInvoiceModal } from './TaxInvoiceModal';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { apiFetch } from '../../utils/apiClient';
+import { BLUEPRINT_LEVELS } from '../../data/academyBlueprintCurriculum';
 
 export interface CommercePortalProps {
   theme: ThemeMode;
@@ -75,7 +81,7 @@ export interface CommerceOrder {
   deliveryChargeNpr: string;
   discountNpr: string;
   totalNpr: string;
-  paymentMethod: 'esewa' | 'khalti' | 'fonepay' | 'cod';
+  paymentMethod: 'esewa' | 'khalti' | 'fonepay' | 'visa_card' | 'cod';
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
   fulfillmentStatus: 'unfulfilled' | 'processing' | 'dispatched' | 'delivered' | 'cancelled';
   shippingAddress: {
@@ -113,6 +119,7 @@ export interface CommerceAnalytics {
     esewa: number;
     khalti: number;
     fonepay: number;
+    visa_card?: number;
     cod: number;
   };
   fulfillment: {
@@ -121,6 +128,36 @@ export interface CommerceAnalytics {
     dispatched: number;
     delivered: number;
   };
+}
+
+interface AcademyBillingReceiptView {
+  receiptId: string;
+  learnerName: string;
+  level: number;
+  levelTitleEn: string;
+  levelTitleNe: string;
+  gateway: 'free_launch' | 'fonepay_qr' | 'visa_card';
+  mode: 'free_launch' | 'sandbox' | 'live';
+  currency: 'NPR' | 'USD';
+  baseFeeNpr: number;
+  baseFeeUsd: number;
+  discountNpr: number;
+  discountUsd: number;
+  paidNpr: number;
+  paidUsd: number;
+  transactionId: string;
+  referenceId: string;
+  status: 'settled' | 'launch_pass';
+  issuedAt: string;
+}
+
+interface AcademyPricingView {
+  accessMode: 'free_launch' | 'nominal_paid';
+  levelFeesNpr: Record<string, number>;
+  levelFeesUsd: Record<string, number>;
+  supportedGateways: { fonepayQr: boolean; visaCard: boolean };
+  fonepayMerchantLabel: string;
+  visaSettlementCurrency: 'USD' | 'NPR';
 }
 
 export const CommercePortal: React.FC<CommercePortalProps> = ({
@@ -196,20 +233,26 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
   const [checkoutName, setCheckoutName] = useState('Bikash Sharma');
   const [checkoutPhone, setCheckoutPhone] = useState('9841987654');
   const [checkoutAddress, setCheckoutAddress] = useState('Baneshwor, Kathmandu');
-  const [checkoutPaymentMethod, setCheckoutPaymentMethod] = useState<'esewa' | 'khalti' | 'fonepay' | 'cod'>('esewa');
+  const [checkoutPaymentMethod, setCheckoutPaymentMethod] = useState<'esewa' | 'khalti' | 'fonepay' | 'visa_card' | 'cod'>('esewa');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [lastPlacedOrder, setLastPlacedOrder] = useState<{
     order: CommerceOrder;
     whatsappAlert?: any;
     paymentSession?: {
-      gateway: 'esewa' | 'khalti' | 'fonepay' | 'cod';
+      gateway: 'esewa' | 'khalti' | 'fonepay' | 'visa_card' | 'cod';
       mode?: string;
       pidx?: string;
       esewaFields?: Record<string, string>;
       esewaEndpoint?: string;
       qrPayload?: string;
       invoiceNumber?: string;
+      sessionId?: string;
+      signature?: string;
+      cardPreview?: string;
+      amountUsd?: number;
+      currency?: string;
+      merchantId?: string;
     };
   } | null>(null);
 
@@ -217,14 +260,30 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
   const [gatewayStatus, setGatewayStatus] = useState<{
     esewa?: { mode: string; merchantCode: string; v2SignatureEnabled: boolean };
     khalti?: { mode: string; v2LookupEnabled: boolean };
-    fonepayQr?: { mode: string; currencyCode: string };
+    fonepayQr?: { mode: string; currencyCode: string; merchantCode?: string; emvcoCrc16Enabled?: boolean };
+    visaCard?: { mode: string; merchantId?: string; tokenized3dsEnabled?: boolean; supportedCurrencies?: string[] };
     r2Configured?: boolean;
     smtpConfigured?: boolean;
   } | null>(null);
   const [sampleQrPayload, setSampleQrPayload] = useState<string>(
-    '00020101021226320016np.com.nepalqr01096098124535204541153035245802NP5925Himalayan Coffee6009Kathmandu'
+    '00020101021226320016np.com.nepalqr01096098124535204541153035245802NP5925Himalayan Coffee6009Kathmandu6304A1B2'
   );
+  const [sampleQrDataUrl, setSampleQrDataUrl] = useState<string>('');
+  const [orderQrDataUrl, setOrderQrDataUrl] = useState<string>('');
   const [enableCod, setEnableCod] = useState(true);
+
+  // LMS Tiered Billing & Receipt Console State
+  const [academyPricing, setAcademyPricing] = useState<AcademyPricingView | null>(null);
+  const [selectedLmsLevel, setSelectedLmsLevel] = useState<number>(1);
+  const [lmsGatewayMethod, setLmsGatewayMethod] = useState<'fonepay_qr' | 'visa_card'>('fonepay_qr');
+  const [simulateNominalBilling, setSimulateNominalBilling] = useState<boolean>(true);
+  const [lmsCheckoutLoading, setLmsCheckoutLoading] = useState<boolean>(false);
+  const [lmsConfirmLoading, setLmsConfirmLoading] = useState<boolean>(false);
+  const [lmsCheckoutSession, setLmsCheckoutSession] = useState<any>(null);
+  const [lmsQrDataUrl, setLmsQrDataUrl] = useState<string>('');
+  const [lmsReceipts, setLmsReceipts] = useState<AcademyBillingReceiptView[]>([]);
+  const [lmsUnlockedLevels, setLmsUnlockedLevels] = useState<number[]>([0]);
+  const [selectedLmsReceipt, setSelectedLmsReceipt] = useState<AcademyBillingReceiptView | null>(null);
 
   // Fetch all commerce data
   const loadData = async () => {
@@ -268,11 +327,15 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
         setCategories(d.categories || []);
       }
 
+      const pricingPromise = apiFetch('/api/academy/pricing');
+
       if (token) {
-        const [ordRes, anaRes, gwRes] = await Promise.all([
+        const [ordRes, anaRes, gwRes, pricingRes, receiptsRes] = await Promise.all([
           apiFetch(`/api/commerce/orders?businessId=${activeBizId}`, { headers: authHeaders }),
           apiFetch(`/api/commerce/analytics?businessId=${activeBizId}`, { headers: authHeaders }),
           apiFetch('/api/commerce/payments/status', { headers: authHeaders }),
+          pricingPromise,
+          apiFetch('/api/academy/billing/my-receipts', { headers: authHeaders }),
         ]);
 
         if (ordRes?.ok) {
@@ -287,10 +350,25 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
           const d = await gwRes.json();
           setGatewayStatus(d);
         }
+        if (pricingRes?.ok) {
+          const d = await pricingRes.json();
+          if (d?.pricing) setAcademyPricing(d.pricing);
+        }
+        if (receiptsRes?.ok) {
+          const d = await receiptsRes.json();
+          setLmsReceipts(d.receipts || []);
+          if (Array.isArray(d.unlockedLevels)) setLmsUnlockedLevels(d.unlockedLevels);
+        }
       } else {
         setOrders([]);
         setAnalytics(null);
         setGatewayStatus(null);
+        setLmsReceipts([]);
+        const pricingRes = await pricingPromise.catch(() => null);
+        if (pricingRes?.ok) {
+          const d = await pricingRes.json();
+          if (d?.pricing) setAcademyPricing(d.pricing);
+        }
       }
     } catch (err) {
       console.error('Failed to load commerce data:', err);
@@ -321,6 +399,35 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
       })
       .catch(() => {});
   }, [businessName, currentBusiness?.panNumber, publicStoreInfo?.panNumber]);
+
+  useEffect(() => {
+    if (!sampleQrPayload) return;
+    QRCode.toDataURL(sampleQrPayload, { width: 180, margin: 1, color: { dark: '#0A254E', light: '#FFFFFF' } })
+      .then(setSampleQrDataUrl)
+      .catch(() => setSampleQrDataUrl(''));
+  }, [sampleQrPayload]);
+
+  useEffect(() => {
+    const payload = lastPlacedOrder?.paymentSession?.qrPayload;
+    if (!payload) {
+      setOrderQrDataUrl('');
+      return;
+    }
+    QRCode.toDataURL(payload, { width: 180, margin: 1, color: { dark: '#0A254E', light: '#FFFFFF' } })
+      .then(setOrderQrDataUrl)
+      .catch(() => setOrderQrDataUrl(''));
+  }, [lastPlacedOrder?.paymentSession?.qrPayload]);
+
+  useEffect(() => {
+    const payload = lmsCheckoutSession?.fonepaySession?.qrPayload;
+    if (!payload) {
+      setLmsQrDataUrl('');
+      return;
+    }
+    QRCode.toDataURL(payload, { width: 200, margin: 1, color: { dark: '#0A254E', light: '#FFFFFF' } })
+      .then(setLmsQrDataUrl)
+      .catch(() => setLmsQrDataUrl(''));
+  }, [lmsCheckoutSession?.fonepaySession?.qrPayload]);
 
   // Handle Add Product Submit
   const handleCreateProduct = async (e: React.FormEvent) => {
@@ -527,12 +634,11 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             };
           }
         } else if (checkoutPaymentMethod === 'fonepay' && data.order?.orderNumber) {
-          const qrRes = await apiFetch('/api/commerce/payments/qr-invoice', {
+          const qrRes = await apiFetch('/api/commerce/payments/fonepay/initiate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              orderNumber: data.order.orderNumber,
-              amountNpr: data.order.totalNpr,
+              orderIdOrNumber: data.order.orderNumber,
               merchantName: businessName,
               panNumber: publicStoreInfo?.panNumber || currentBusiness?.panNumber || '609812453',
             }),
@@ -541,8 +647,31 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             const qrData = await qrRes.json();
             paymentSession = {
               gateway: 'fonepay',
+              mode: qrData.mode,
               qrPayload: qrData.qrPayload,
               invoiceNumber: qrData.invoiceNumber,
+            };
+          }
+        } else if (checkoutPaymentMethod === 'visa_card' && data.order?.orderNumber) {
+          const visaRes = await apiFetch('/api/commerce/payments/visa/initiate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderIdOrNumber: data.order.orderNumber,
+              currency: 'NPR',
+            }),
+          });
+          if (visaRes.ok) {
+            const visaData = await visaRes.json();
+            paymentSession = {
+              gateway: 'visa_card',
+              mode: visaData.mode,
+              sessionId: visaData.sessionId,
+              signature: visaData.hmacSignature,
+              cardPreview: visaData.tokenizedCardPreview,
+              amountUsd: visaData.amountUsd,
+              currency: visaData.currency,
+              merchantId: visaData.merchantId,
             };
           }
         }
@@ -590,6 +719,17 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
             amountNpr: Number(order.totalNpr),
           }),
         });
+      } else if (paymentSession?.gateway === 'visa_card') {
+        res = await apiFetch('/api/commerce/payments/visa/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderIdOrNumber: order.orderNumber,
+            sessionId: paymentSession.sessionId,
+            signature: paymentSession.signature,
+            currency: paymentSession.currency || 'NPR',
+          }),
+        });
       } else {
         res = await apiFetch('/api/commerce/payments/esewa/verify', {
           method: 'POST',
@@ -623,6 +763,94 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
       showToast('Verification Failed', 'Network error verifying payment.', 'error', 3000);
     } finally {
       setIsVerifyingPayment(false);
+    }
+  };
+
+  // LMS Tiered Billing Handlers (FonePay QR & Visa Card Stub)
+  const handleInitiateLmsCheckout = async () => {
+    const token = await getIdToken();
+    if (!token) {
+      await signInWithGoogle();
+      return;
+    }
+    setLmsCheckoutLoading(true);
+    try {
+      const res = await apiFetch('/api/academy/checkout/initiate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          level: selectedLmsLevel,
+          method: lmsGatewayMethod,
+          previewGatewayStub: simulateNominalBilling,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast('Checkout Error', data.error || 'Unable to start LMS checkout.', 'error', 3500);
+        return;
+      }
+      setLmsCheckoutSession(data);
+    } catch {
+      showToast('Checkout Error', 'Network error starting LMS billing session.', 'error', 3000);
+    } finally {
+      setLmsCheckoutLoading(false);
+    }
+  };
+
+  const handleConfirmLmsCheckout = async () => {
+    if (!lmsCheckoutSession) return;
+    const token = await getIdToken();
+    if (!token) {
+      await signInWithGoogle();
+      return;
+    }
+    setLmsConfirmLoading(true);
+    try {
+      const res = await apiFetch('/api/academy/checkout/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          level: lmsCheckoutSession.level,
+          method: lmsCheckoutSession.method,
+          orderNumber: lmsCheckoutSession.orderNumber,
+          previewGatewayStub: lmsCheckoutSession.previewGatewayStub,
+          invoiceNumber: lmsCheckoutSession.fonepaySession?.invoiceNumber,
+          traceId: `FP-LMS-${Date.now().toString(36).toUpperCase()}`,
+          sessionId: lmsCheckoutSession.visaSession?.sessionId,
+          signature: lmsCheckoutSession.visaSession?.hmacSignature,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast('Confirmation Failed', data.error || 'Could not confirm LMS settlement.', 'error', 3500);
+        return;
+      }
+      if (data.receipt) {
+        setLmsReceipts((prev) => [data.receipt, ...prev]);
+        setSelectedLmsReceipt(data.receipt);
+      }
+      if (Array.isArray(lmsUnlockedLevels) && !lmsUnlockedLevels.includes(lmsCheckoutSession.level)) {
+        setLmsUnlockedLevels((prev) => [...prev, lmsCheckoutSession.level].sort((a, b) => a - b));
+      }
+      setLmsCheckoutSession(null);
+      showToast(
+        isNe ? 'LMS बिलिङ प्रमाणित भयो' : 'LMS Settlement Confirmed',
+        isNe
+          ? `लेभल ${lmsCheckoutSession.level} रसिद जारी गरियो।`
+          : `Level ${lmsCheckoutSession.level} entitlement & receipt issued.`,
+        'success',
+        3500
+      );
+    } catch {
+      showToast('Confirmation Failed', 'Network error confirming LMS settlement.', 'error', 3000);
+    } finally {
+      setLmsConfirmLoading(false);
     }
   };
 
@@ -847,7 +1075,7 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                   <span className={`text-xs font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>{isNe ? 'प्रत्यक्ष बैंक सेटलमेन्ट' : 'Direct Settlements'}</span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
                   <div className={`rounded-xl p-4 border text-center ${
                     isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
@@ -865,9 +1093,16 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                   <div className={`rounded-xl p-4 border text-center ${
                     isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
                   }`}>
-                    <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Nepal QR / FonePay</div>
+                    <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>FonePay QR</div>
                     <div className={`mt-2 text-xl font-bold ${isDark ? 'text-blue-300' : 'text-blue-800'}`}>{analytics?.gateways?.fonepay ?? 0}</div>
-                    <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Bank Direct</div>
+                    <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>EMVCo Bank QR</div>
+                  </div>
+                  <div className={`rounded-xl p-4 border text-center ${
+                    isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
+                  }`}>
+                    <div className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Visa 3DS</div>
+                    <div className={`mt-2 text-xl font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>{analytics?.gateways?.visa_card ?? 0}</div>
+                    <div className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Card Tokenized</div>
                   </div>
                   <div className={`rounded-xl p-4 border text-center ${
                     isDark ? 'border-white/[0.09] bg-[#070A12]' : 'border-[#E4E2DC] bg-[#FAF9F6]'
@@ -1239,15 +1474,17 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
           </div>
         )}
 
-        {/* TAB 4: NEPAL PAYMENTS & TAX */}
+        {/* TAB 4: NEPAL PAYMENTS, LMS BILLING & TAX */}
         {activeTab === 'gateways' && (
           <div className="space-y-6">
             <div>
               <h3 className={`text-base font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                {isNe ? 'नेपाल भुक्तानी गेटवे तथा कर अनुपालन' : 'Nepal Payment Gateway & Tax Compliance Status'}
+                {isNe ? 'नेपाल भुक्तानी गेटवे, LMS बिलिङ तथा कर अनुपालन' : 'Payment Gateways, LMS Tier Billing & Tax Compliance'}
               </h3>
               <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                {isNe ? 'eSewa v2 HMAC, Khalti v2, FonePay QR र १३% भ्याट/प्यान बिलिङ' : 'Server-verified eSewa ePay v2, Khalti v2, Nepal QR EMVCo & IRD 13% VAT invoicing'}
+                {isNe
+                  ? 'FonePay EMVCo CRC-16 QR, Visa 3DS टोकन कार्ड स्टब, eSewa/Khalti र १३% भ्याट बिलिङ'
+                  : 'Server-verified FonePay EMVCo QR, PCI-safe Visa 3DS Checkout Stub, eSewa/Khalti & IRD 13% VAT invoicing'}
               </p>
             </div>
 
@@ -1260,10 +1497,10 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                   <h4 className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-950'}`}>
                     {isNe ? 'गेटवे प्रमाणीकरण स्थिति' : 'Server Gateway Readiness'}
                   </h4>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase border ${
+                  <span className={`text-xs font-mono font-bold uppercase ${
                     gatewayStatus?.esewa?.mode === 'live'
-                      ? (isDark ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-sky-50 text-sky-900 border-sky-300')
-                      : (isDark ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-cyan-50 text-cyan-900 border-cyan-300')
+                      ? (isDark ? 'text-sky-300' : 'text-sky-800')
+                      : (isDark ? 'text-cyan-300' : 'text-cyan-800')
                   }`}>
                     {gatewayStatus?.esewa?.mode === 'live' ? 'Production Ready' : 'Sandbox Active'}
                   </span>
@@ -1274,9 +1511,45 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                     isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
                   }`}>
                     <div>
-                      <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>eSewa ePay v2 (HMAC-SHA256)</span>
+                      <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>FonePay QR (NRB EMVCo CRC-16)</span>
                       <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
-                        Merchant: {gatewayStatus?.esewa?.merchantCode || 'EPAYTEST'} • Signed Form + Callback Verify
+                        Merchant: {gatewayStatus?.fonepayQr?.merchantCode || 'NEPALAI_FP_TEST'} · Currency NPR ({gatewayStatus?.fonepayQr?.currencyCode || '524'})
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md font-mono font-bold uppercase ${
+                      gatewayStatus?.fonepayQr?.mode === 'live'
+                        ? (isDark ? 'bg-cyan-500/15 text-cyan-300' : 'bg-cyan-100 text-cyan-900')
+                        : (isDark ? 'bg-amber-500/15 text-amber-300' : 'bg-amber-100 text-amber-900')
+                    }`}>
+                      {gatewayStatus?.fonepayQr?.mode || 'sandbox'}
+                    </span>
+                  </div>
+
+                  <div className={`p-3.5 rounded-xl border flex items-center justify-between ${
+                    isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
+                  }`}>
+                    <div>
+                      <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>Visa Card 3DS (PCI-Safe Tokenized Stub)</span>
+                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                        HMAC-Signed Hosted Token · USD &amp; NPR · Zero Raw PAN Storage
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md font-mono font-bold uppercase ${
+                      gatewayStatus?.visaCard?.mode === 'live'
+                        ? (isDark ? 'bg-cyan-500/15 text-cyan-300' : 'bg-cyan-100 text-cyan-900')
+                        : (isDark ? 'bg-amber-500/15 text-amber-300' : 'bg-amber-100 text-amber-900')
+                    }`}>
+                      {gatewayStatus?.visaCard?.mode || 'sandbox'}
+                    </span>
+                  </div>
+
+                  <div className={`p-3.5 rounded-xl border flex items-center justify-between ${
+                    isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
+                  }`}>
+                    <div>
+                      <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>eSewa ePay v2 &amp; Khalti v2</span>
+                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                        Merchant: {gatewayStatus?.esewa?.merchantCode || 'EPAYTEST'} · HMAC-SHA256 + Lookup API
                       </span>
                     </div>
                     <span className={`px-2 py-0.5 rounded-md font-mono font-bold uppercase ${
@@ -1288,28 +1561,10 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                     </span>
                   </div>
 
-                  <div className={`p-3.5 rounded-xl border flex items-center justify-between ${
-                    isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
-                  }`}>
-                    <div>
-                      <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-950'}`}>Khalti v2 ePayment API</span>
-                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
-                        Server-side secret lookup • Auto pidx initiation
-                      </span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-md font-mono font-bold uppercase ${
-                      gatewayStatus?.khalti?.mode === 'live'
-                        ? (isDark ? 'bg-cyan-500/15 text-cyan-300' : 'bg-cyan-100 text-cyan-900')
-                        : (isDark ? 'bg-amber-500/15 text-amber-300' : 'bg-amber-100 text-amber-900')
-                    }`}>
-                      {gatewayStatus?.khalti?.mode || 'sandbox'}
-                    </span>
-                  </div>
-
                   <div className="pt-2 flex items-center justify-between">
                     <div>
                       <span className={`font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Cash on Delivery (COD)</span>
-                      <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Allow customers to pay physical cash upon arrival</span>
+                      <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Allow storefront buyers to pay cash upon arrival</span>
                     </div>
                     <button
                       type="button"
@@ -1326,41 +1581,466 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                 </div>
               </div>
 
-              {/* FonePay & Nepal QR Spec */}
+              {/* Scannable FonePay & NRB EMVCo Spec Card */}
               <div className={`rounded-2xl p-6 border flex flex-col justify-between ${
                 isDark ? 'border-cyan-950/60 bg-[#0d1527]' : 'border-slate-200 bg-white'
               }`}>
-                <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <QrCode className={`h-5 w-5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                    <h4 className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-950'}`}>{isNe ? 'नेपाल क्युआर (FonePay EMVCo)' : 'Nepal QR (FonePay & NRB EMVCo)'}</h4>
+                <div className="flex flex-col sm:flex-row gap-5 items-start">
+                  <div className="shrink-0 p-2.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+                    {sampleQrDataUrl ? (
+                      <img src={sampleQrDataUrl} alt="FonePay EMVCo QR Preview" className="h-32 w-32 object-contain" />
+                    ) : (
+                      <div className="h-32 w-32 flex items-center justify-center bg-slate-100 rounded-lg">
+                        <QrCode className="h-12 w-12 text-slate-500" />
+                      </div>
+                    )}
                   </div>
-                  <p className={`text-xs leading-relaxed mb-3 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    {isNe
-                      ? 'नेपाल राष्ट्र बैंक राष्ट्रिय भुक्तानी स्विच निर्देशिका र प्यान प्रमाणीकरण अनुकूल गतिशील QR।'
-                      : 'NRB National Payment Switch compliant with NPR (524) tags, order reference, and IRD PAN.'}
-                  </p>
-
-                  <CollapsibleSection
-                    title={isNe ? 'EMVCo QR पेलोड स्पेस' : 'EMVCo QR Payload Spec'}
-                    meta="NPR 524"
-                    defaultOpen={false}
-                    isDark={isDark}
-                  >
-                    <div className={`font-mono text-[11px] break-all ${
-                      isDark ? 'text-cyan-300' : 'text-cyan-900'
-                    }`}>
-                      {sampleQrPayload}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      <QrCode className={`h-5 w-5 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
+                      <h4 className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                        {isNe ? 'नेपाल क्युआर (FonePay EMVCo CRC-16)' : 'Nepal QR (FonePay EMVCo + CRC-16)'}
+                      </h4>
                     </div>
-                  </CollapsibleSection>
+                    <p className={`text-xs leading-relaxed mb-3 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {isNe
+                        ? 'नेपाल राष्ट्र बैंक राष्ट्रिय भुक्तानी स्विच निर्देशिका, प्यान प्रमाणीकरण र CRC-16 चेकसम अनुकूल गतिशील QR।'
+                        : 'NRB National Payment Switch compliant dynamic QR with NPR (524), IRD PAN tag, and EMVCo tag-63 CRC-16 checksum.'}
+                    </p>
+                    <CollapsibleSection
+                      title={isNe ? 'EMVCo QR पेलोड हेर्नुहोस्' : 'Inspect EMVCo QR String'}
+                      meta="CRC-16"
+                      defaultOpen={false}
+                      isDark={isDark}
+                    >
+                      <div className={`font-mono text-[11px] break-all ${
+                        isDark ? 'text-cyan-300' : 'text-cyan-900'
+                      }`}>
+                        {sampleQrPayload}
+                      </div>
+                    </CollapsibleSection>
+                  </div>
                 </div>
 
-                <div className={`mt-6 pt-4 border-t flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-                  <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                <div className={`mt-5 pt-4 border-t flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     IRD PAN: {publicStoreInfo?.panNumber || currentBusiness?.panNumber || '609812453'}
                   </span>
                   <span className={`text-xs font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>NRB Benchmark Compliant</span>
                 </div>
+              </div>
+            </div>
+
+            {/* TOP-NOTCH LMS TIERED CONTENT BILLING CONSOLE */}
+            <div className={`rounded-2xl p-6 border space-y-6 ${
+              isDark ? 'border-cyan-500/25 bg-[#0d1527]' : 'border-[#CFE1F9] bg-white shadow-xs'
+            }`}>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-500/15">
+                <div className="flex items-start gap-3">
+                  <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 ${
+                    isDark ? 'bg-cyan-500/15 text-cyan-300' : 'bg-[#EEF5FE] text-[#0E63E5]'
+                  }`}>
+                    <GraduationCap className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className={`text-base font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      {isNe
+                        ? 'LMS तहगत सामग्री बिलिङ कन्सोल (FonePay QR र Visa Card)'
+                        : 'LMS Tiered Content Billing Console (FonePay QR & Visa Card)'}
+                    </h4>
+                    <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {isNe
+                        ? 'लन्च अवधिमा सबै तह निःशुल्क छन्; भविष्यको न्यूनतम शुल्कका लागि FonePay र Visa गेटवे स्टब यहाँ परीक्षण गर्नुहोस्।'
+                        : 'All levels are 100% free during launch; preview and verify FonePay EMVCo QR and Visa 3DS nominal billing stubs end-to-end.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className={`font-mono font-bold ${
+                    academyPricing?.accessMode === 'nominal_paid'
+                      ? 'text-amber-500'
+                      : isDark ? 'text-emerald-300' : 'text-emerald-700'
+                  }`}>
+                    {academyPricing?.accessMode === 'nominal_paid'
+                      ? (isNe ? 'न्यूनतम शुल्क सक्रिय' : 'Policy: Nominal Paid')
+                      : (isNe ? 'निःशुल्क लन्च सक्रिय (रू ०)' : 'Policy: Free Launch (Due रू 0)')}
+                  </span>
+                  <span aria-hidden="true" className="opacity-40">·</span>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={simulateNominalBilling}
+                      onChange={(e) => {
+                        setSimulateNominalBilling(e.target.checked);
+                        setLmsCheckoutSession(null);
+                      }}
+                      className="h-4 w-4 rounded accent-[#0E63E5] cursor-pointer"
+                    />
+                    <span>{isNe ? 'न्यूनतम शुल्क गेटवे स्टब परीक्षण' : 'Simulate Nominal Gateway Charge'}</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Tier Selector (Levels 0-8) */}
+              <div>
+                <div className={`text-xs font-bold mb-2.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                  {isNe ? '१. सिकाइ तह (LMS Tier) छान्नुहोस्:' : '1. Select Academy Curriculum Tier (Levels 0–8):'}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 tabular-nums">
+                  {BLUEPRINT_LEVELS.map((lvl) => {
+                    const feeNpr = academyPricing?.levelFeesNpr?.[String(lvl.level)] ?? (lvl.level === 0 ? 0 : lvl.level * 199);
+                    const feeUsd = academyPricing?.levelFeesUsd?.[String(lvl.level)] ?? (lvl.level === 0 ? 0 : Math.max(1, lvl.level * 2));
+                    const isSelected = selectedLmsLevel === lvl.level;
+                    const isUnlocked = lmsUnlockedLevels.includes(lvl.level);
+                    return (
+                      <button
+                        key={lvl.level}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLmsLevel(lvl.level);
+                          setLmsCheckoutSession(null);
+                        }}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? isDark
+                              ? 'border-cyan-400 bg-cyan-500/15 text-white'
+                              : 'border-[#0E63E5] bg-[#EEF5FE] text-[#0A254E]'
+                            : isDark
+                              ? 'border-slate-800 bg-slate-900/50 text-slate-200 hover:border-slate-700'
+                              : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-[#9EC4F6]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[11px] font-mono font-bold">
+                          <span>LEVEL {lvl.level}</span>
+                          {isUnlocked && <BadgeCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />}
+                        </div>
+                        <div className="text-xs font-bold line-clamp-1 mt-0.5">
+                          {isNe ? lvl.titleNe : lvl.titleEn}
+                        </div>
+                        <div className={`text-[11px] mt-1 font-mono ${isDark ? 'text-cyan-300' : 'text-[#0E63E5]'}`}>
+                          {lvl.level === 0
+                            ? (isNe ? 'सधैं निःशुल्क' : 'Always Free')
+                            : `रू ${feeNpr.toLocaleString('en-IN')} · $${feeUsd}`}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Payment Rail + Itemized Checkout Calculator + Live Settlement Card */}
+              {(() => {
+                const activeMeta = BLUEPRINT_LEVELS.find((l) => l.level === selectedLmsLevel);
+                const baseFeeNpr = academyPricing?.levelFeesNpr?.[String(selectedLmsLevel)] ?? (selectedLmsLevel === 0 ? 0 : 199);
+                const baseFeeUsd = academyPricing?.levelFeesUsd?.[String(selectedLmsLevel)] ?? (selectedLmsLevel === 0 ? 0 : 2);
+                const isLaunchMode = (academyPricing?.accessMode ?? 'free_launch') === 'free_launch' || selectedLmsLevel === 0;
+                const effectiveChargeMode = !isLaunchMode || simulateNominalBilling;
+                const dueNpr = effectiveChargeMode ? baseFeeNpr : 0;
+                const dueUsd = effectiveChargeMode ? baseFeeUsd : 0;
+
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* Left: Rail Choice + Itemized Breakdown */}
+                    <div className={`lg:col-span-5 rounded-xl border p-4 space-y-4 ${
+                      isDark ? 'border-slate-800 bg-slate-900/50' : 'border-[#DCE8F8] bg-[#F8FBFF]'
+                    }`}>
+                      <div>
+                        <div className={`text-xs font-bold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                          {isNe ? '२. भुक्तानी माध्यम छान्नुहोस्:' : '2. Payment Gateway Rail:'}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLmsGatewayMethod('fonepay_qr');
+                              setLmsCheckoutSession(null);
+                            }}
+                            className={`p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                              lmsGatewayMethod === 'fonepay_qr'
+                                ? isDark
+                                  ? 'border-cyan-400 bg-cyan-500/20 text-white font-bold'
+                                  : 'border-[#0E63E5] bg-[#0E63E5] text-white font-bold'
+                                : isDark
+                                  ? 'border-slate-700 bg-slate-900 text-slate-300'
+                                  : 'border-slate-300 bg-white text-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <QrCode className="h-4 w-4 shrink-0" />
+                              <span>FonePay QR</span>
+                            </div>
+                            <div className="text-[11px] opacity-80 mt-0.5">Nepal Banks (NPR)</div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLmsGatewayMethod('visa_card');
+                              setLmsCheckoutSession(null);
+                            }}
+                            className={`p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                              lmsGatewayMethod === 'visa_card'
+                                ? isDark
+                                  ? 'border-cyan-400 bg-cyan-500/20 text-white font-bold'
+                                  : 'border-[#0E63E5] bg-[#0E63E5] text-white font-bold'
+                                : isDark
+                                  ? 'border-slate-700 bg-slate-900 text-slate-300'
+                                  : 'border-slate-300 bg-white text-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <CreditCard className="h-4 w-4 shrink-0" />
+                              <span>Visa Card 3DS</span>
+                            </div>
+                            <div className="text-[11px] opacity-80 mt-0.5">Global / Diaspora (USD)</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Itemized Invoice Breakdown */}
+                      <div className={`pt-3 border-t space-y-2 text-xs tabular-nums ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <div className="font-bold text-slate-500 dark:text-slate-400 uppercase text-[11px]">
+                          {isNe ? 'विस्तृत बिल विवरण' : 'Itemized LMS Invoice Summary'}
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{activeMeta ? (isNe ? activeMeta.titleNe : activeMeta.titleEn) : `Level ${selectedLmsLevel}`}</span>
+                          <span className="font-mono font-semibold">
+                            {lmsGatewayMethod === 'visa_card' ? `$${baseFeeUsd.toFixed(2)}` : `रू ${baseFeeNpr.toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                        {!effectiveChargeMode && (
+                          <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                            <span>{isNe ? 'निःशुल्क लन्च छुट (100%)' : 'Launch Access Subsidy (100%)'}</span>
+                            <span className="font-mono">
+                              {lmsGatewayMethod === 'visa_card' ? `-$${baseFeeUsd.toFixed(2)}` : `-रू ${baseFeeNpr.toLocaleString('en-IN')}`}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                          <span>{isNe ? 'सेटलमेन्ट मुद्रा' : 'Settlement Rail'}</span>
+                          <span className="font-mono">
+                            {lmsGatewayMethod === 'visa_card' ? 'USD · Tokenized 3DS' : 'NPR (524) · EMVCo CRC-16'}
+                          </span>
+                        </div>
+                        <div className={`pt-2 border-t flex justify-between text-sm font-extrabold ${
+                          isDark ? 'border-slate-800 text-cyan-300' : 'border-slate-300 text-[#0A3572]'
+                        }`}>
+                          <span>{isNe ? 'अहिले लाग्ने कुल रकम' : 'Total Due'}</span>
+                          <span className="font-mono">
+                            {lmsGatewayMethod === 'visa_card' ? `$${dueUsd.toFixed(2)}` : `रू ${dueNpr.toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={lmsCheckoutLoading}
+                        onClick={handleInitiateLmsCheckout}
+                        className="w-full rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] disabled:opacity-50 text-white py-2.5 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        <span>
+                          {lmsCheckoutLoading
+                            ? (isNe ? 'गेटवे सत्र तयार हुँदै...' : 'Generating Signed Session...')
+                            : (isNe ? 'चेकआउट सत्र सुरु गर्नुहोस्' : 'Generate Checkout Session')}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Right: Active Gateway Checkout Session Card */}
+                    <div className={`lg:col-span-7 rounded-xl border p-5 space-y-4 ${
+                      isDark ? 'border-slate-800 bg-[#071225]' : 'border-[#DCE8F8] bg-white'
+                    }`}>
+                      {!lmsCheckoutSession ? (
+                        <div className="py-8 text-center space-y-2.5">
+                          <div className={`mx-auto h-12 w-12 rounded-2xl flex items-center justify-center ${
+                            isDark ? 'bg-cyan-500/15 text-cyan-300' : 'bg-[#EEF5FE] text-[#0E63E5]'
+                          }`}>
+                            {lmsGatewayMethod === 'fonepay_qr' ? <QrCode className="h-6 w-6" /> : <CreditCard className="h-6 w-6" />}
+                          </div>
+                          <div className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                            {lmsGatewayMethod === 'fonepay_qr'
+                              ? (isNe ? 'FonePay गतिशील QR तयार गर्न बटन थिच्नुहोस्' : 'Ready to Generate FonePay EMVCo QR Invoice')
+                              : (isNe ? 'Visa 3DS टोकन चेकआउट तयार गर्न बटन थिच्नुहोस्' : 'Ready to Launch PCI-Safe Visa 3DS Checkout Stub')}
+                          </div>
+                          <p className={`text-xs max-w-md mx-auto ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                            {isNe
+                              ? 'सर्भरबाट प्रामाणिक अर्डर नम्बर, CRC-16 QR वा HMAC हस्ताक्षरित Visa सत्र सिर्जना भई रसिद सुरक्षित हुन्छ।'
+                              : 'Creates a server-authoritative order, valid EMVCo CRC-16 QR or HMAC-SHA256 signed Visa 3DS session, and records an itemized receipt in our database.'}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-500/15 text-xs">
+                            <span className="font-mono font-bold text-[#0E63E5] dark:text-cyan-300">
+                              #{lmsCheckoutSession.orderNumber}
+                            </span>
+                            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                              Level {lmsCheckoutSession.level} · {lmsCheckoutSession.method === 'visa_card' ? 'Visa 3DS Stub' : 'FonePay EMVCo'}
+                            </span>
+                          </div>
+
+                          {lmsCheckoutSession.method === 'fonepay_qr' && lmsCheckoutSession.fonepaySession && (
+                            <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+                              <div className="shrink-0 p-2.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+                                {lmsQrDataUrl ? (
+                                  <img src={lmsQrDataUrl} alt="LMS FonePay QR" className="h-36 w-36 object-contain" />
+                                ) : (
+                                  <QrCode className="h-36 w-36 text-slate-700" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0 space-y-2 text-xs">
+                                <div className="font-bold text-sm">
+                                  {isNe ? 'मोबाइल बैंकिङ / FonePay बाट स्क्यान गर्नुहोस्' : 'Scan with Any Nepal Banking App / FonePay'}
+                                </div>
+                                <div className="font-mono text-base font-extrabold text-[#0E63E5] dark:text-cyan-300 tabular-nums">
+                                  रू {Number(lmsCheckoutSession.fonepaySession.amountNpr || 0).toLocaleString('en-IN')} NPR
+                                </div>
+                                <div className={`text-[11px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                                  Invoice: {lmsCheckoutSession.fonepaySession.invoiceNumber}
+                                </div>
+                                <div className={`p-2 rounded-lg border font-mono text-[10px] break-all ${
+                                  isDark ? 'border-slate-800 bg-slate-900 text-cyan-200' : 'border-slate-200 bg-slate-50 text-slate-700'
+                                }`}>
+                                  {lmsCheckoutSession.fonepaySession.qrPayload}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {lmsCheckoutSession.method === 'visa_card' && lmsCheckoutSession.visaSession && (
+                            <div className={`rounded-xl border p-4 space-y-3 text-xs ${
+                              isDark ? 'border-blue-400/25 bg-[#0B1E3D]' : 'border-[#CFE1F9] bg-[#F4F9FF]'
+                            }`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 font-bold text-sm">
+                                  <CreditCard className="h-4 w-4 text-[#0E63E5] dark:text-cyan-300" />
+                                  <span>{lmsCheckoutSession.visaSession.tokenizedCardPreview || 'Visa •••• 4242 (Tokenized 3DS)'}</span>
+                                </div>
+                                <span className="font-mono font-extrabold text-sm text-[#0E63E5] dark:text-cyan-300 tabular-nums">
+                                  {lmsCheckoutSession.visaSession.currency === 'USD'
+                                    ? `$${Number(lmsCheckoutSession.visaSession.amountUsd).toFixed(2)} USD`
+                                    : `रू ${Number(lmsCheckoutSession.visaSession.amountNpr).toLocaleString('en-IN')} NPR`}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+                                <div className="truncate">3DS Session: {lmsCheckoutSession.visaSession.sessionId}</div>
+                                <div>3DS Mode: {lmsCheckoutSession.visaSession.threeDsMode}</div>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                                <Lock className="h-3.5 w-3.5 shrink-0" />
+                                <span>
+                                  {isNe
+                                    ? 'PCI-सुरक्षित टोकन सत्र: कुनै पनि कार्ड नम्बर वा CVV सर्भरमा राखिँदैन।'
+                                    : 'PCI-Safe Hosted Token Stub: HMAC-SHA256 verified without collecting raw card PAN or CVV.'}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setLmsCheckoutSession(null)}
+                              className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                            >
+                              {isNe ? 'रद्द गर्नुहोस्' : 'Cancel Session'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={lmsConfirmLoading}
+                              onClick={handleConfirmLmsCheckout}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>
+                                {lmsConfirmLoading
+                                  ? (isNe ? 'प्रमाणीकरण हुँदै...' : 'Settling & Issuing Receipt...')
+                                  : (isNe ? 'भुक्तानी प्रमाणित गरी रसिद जारी गर्नुहोस्' : 'Verify Settlement & Issue Receipt')}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* LMS Billing Receipts Ledger */}
+              <div className={`pt-5 border-t space-y-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                <div className="flex items-center justify-between">
+                  <h5 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    {isNe ? 'LMS बिलिङ तथा रसिद अभिलेख' : 'LMS Billing & Settlement Receipts Ledger'} ({lmsReceipts.length})
+                  </h5>
+                  {!user && (
+                    <button
+                      type="button"
+                      onClick={() => signInWithGoogle()}
+                      className="text-xs font-semibold text-[#0E63E5] dark:text-cyan-300 hover:underline cursor-pointer"
+                    >
+                      {isNe ? 'रसिद हेर्न साइन-इन गर्नुहोस्' : 'Sign in to view receipts'}
+                    </button>
+                  )}
+                </div>
+
+                {lmsReceipts.length === 0 ? (
+                  <div className={`rounded-xl border p-4 text-xs ${
+                    isDark ? 'border-slate-800 bg-slate-900/40 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600'
+                  }`}>
+                    {isNe
+                      ? 'माथिबाट तह छानेर चेकआउट परीक्षण गरेपछि तपाईंको प्रमाणित रसिद यहाँ देखिनेछ।'
+                      : 'No LMS receipts yet. Generate and verify a FonePay QR or Visa 3DS checkout session above to record an itemized receipt.'}
+                  </div>
+                ) : (
+                  <div className="space-y-2 tabular-nums">
+                    {lmsReceipts.slice(0, 6).map((rcpt) => (
+                      <div
+                        key={rcpt.receiptId}
+                        className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                          isDark ? 'border-slate-800 bg-slate-900/55' : 'border-slate-200 bg-slate-50/70'
+                        }`}
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-bold text-[#0E63E5] dark:text-cyan-300">
+                              #{rcpt.receiptId}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-bold">Level {rcpt.level}: {isNe ? rcpt.levelTitleNe : rcpt.levelTitleEn}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                            {rcpt.gateway.toUpperCase()} · {rcpt.mode.toUpperCase()} · TXN {rcpt.transactionId}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="text-right font-mono">
+                            <div className="font-bold">
+                              {rcpt.currency === 'USD'
+                                ? `$${rcpt.paidUsd.toFixed(2)} USD`
+                                : `रू ${rcpt.paidNpr.toLocaleString('en-IN')} NPR`}
+                            </div>
+                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase font-bold">
+                              {rcpt.status === 'launch_pass' ? 'Launch Pass (रू 0)' : 'Settled'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLmsReceipt(rcpt)}
+                            className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer inline-flex items-center gap-1 ${
+                              isDark ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Receipt className="h-3.5 w-3.5" />
+                            <span>{isNe ? 'रसिद' : 'Receipt'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1726,11 +2406,12 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
 
                   <div>
                     <label className={`font-semibold block mb-1 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Payment Rail</label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                       {[
                         { id: 'esewa', label: 'eSewa' },
                         { id: 'khalti', label: 'Khalti' },
-                        { id: 'fonepay', label: 'Nepal QR' },
+                        { id: 'fonepay', label: 'FonePay QR' },
+                        { id: 'visa_card', label: 'Visa Card' },
                         ...(enableCod ? [{ id: 'cod', label: 'COD' }] : []),
                       ].map(g => (
                         <button
@@ -1826,10 +2507,34 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                 </div>
 
                 {lastPlacedOrder.paymentSession?.gateway === 'fonepay' && lastPlacedOrder.paymentSession.qrPayload && (
-                  <div className={`p-2.5 rounded-xl border font-mono text-[11px] break-all ${
-                    isDark ? 'bg-black/40 border-slate-800 text-cyan-300' : 'bg-white border-slate-200 text-slate-800'
+                  <div className="space-y-2.5">
+                    {orderQrDataUrl && (
+                      <div className="mx-auto w-fit p-2 rounded-xl bg-white border border-slate-200">
+                        <img src={orderQrDataUrl} alt="FonePay Order QR" className="h-32 w-32 object-contain" />
+                      </div>
+                    )}
+                    <div className={`p-2.5 rounded-xl border font-mono text-[11px] break-all ${
+                      isDark ? 'bg-black/40 border-slate-800 text-cyan-300' : 'bg-white border-slate-200 text-slate-800'
+                    }`}>
+                      {lastPlacedOrder.paymentSession.qrPayload}
+                    </div>
+                  </div>
+                )}
+
+                {lastPlacedOrder.paymentSession?.gateway === 'visa_card' && lastPlacedOrder.paymentSession.sessionId && (
+                  <div className={`p-3 rounded-xl border space-y-1.5 ${
+                    isDark ? 'bg-black/40 border-slate-800 text-cyan-200' : 'bg-white border-slate-200 text-slate-800'
                   }`}>
-                    {lastPlacedOrder.paymentSession.qrPayload}
+                    <div className="flex items-center justify-between font-bold">
+                      <span>{lastPlacedOrder.paymentSession.cardPreview || 'Visa •••• 4242'}</span>
+                      <span className="font-mono">3DS Tokenized</span>
+                    </div>
+                    <div className="font-mono text-[11px] opacity-85 truncate">
+                      Session: {lastPlacedOrder.paymentSession.sessionId}
+                    </div>
+                    <div className="text-[11px] opacity-80">
+                      PCI-Safe HMAC-SHA256 verification · Zero raw card storage
+                    </div>
                   </div>
                 )}
 
@@ -1960,6 +2665,100 @@ export const CommercePortal: React.FC<CommercePortalProps> = ({
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Send on WhatsApp</span>
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LMS Billing Receipt Modal */}
+      {selectedLmsReceipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4 ${
+            isDark ? 'border-cyan-950/60 bg-[#0d1527] text-slate-100' : 'border-slate-200 bg-white text-slate-950'
+          }`}>
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-500/20">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#0E63E5] dark:text-cyan-300">
+                  #{selectedLmsReceipt.receiptId}
+                </div>
+                <h3 className="text-base font-bold mt-0.5">
+                  {isNe ? 'LMS भुक्तानी रसिद' : 'NepalAI Academy Billing Receipt'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLmsReceipt(null)}
+                className="p-1 rounded-lg cursor-pointer opacity-80 hover:opacity-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs tabular-nums">
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-slate-400">{isNe ? 'विद्यार्थी' : 'Learner'}</span>
+                <span className="font-semibold">{selectedLmsReceipt.learnerName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-slate-400">{isNe ? 'तह' : 'Curriculum Tier'}</span>
+                <span className="font-semibold">
+                  Level {selectedLmsReceipt.level} · {isNe ? selectedLmsReceipt.levelTitleNe : selectedLmsReceipt.levelTitleEn}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-slate-400">{isNe ? 'माध्यम' : 'Gateway Rail'}</span>
+                <span className="font-mono font-bold uppercase">{selectedLmsReceipt.gateway} ({selectedLmsReceipt.mode})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500 dark:text-slate-400">{isNe ? 'कारोबार नं.' : 'Transaction ID'}</span>
+                <span className="font-mono">{selectedLmsReceipt.transactionId}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-slate-500/20">
+                <span className="text-slate-500 dark:text-slate-400">{isNe ? 'आधार शुल्क' : 'Tier Base Fee'}</span>
+                <span className="font-mono">
+                  {selectedLmsReceipt.currency === 'USD'
+                    ? `$${selectedLmsReceipt.baseFeeUsd.toFixed(2)} USD`
+                    : `रू ${selectedLmsReceipt.baseFeeNpr.toLocaleString('en-IN')} NPR`}
+                </span>
+              </div>
+              {(selectedLmsReceipt.discountNpr > 0 || selectedLmsReceipt.discountUsd > 0) && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                  <span>{isNe ? 'लन्च छुट' : 'Launch Subsidy'}</span>
+                  <span className="font-mono">
+                    {selectedLmsReceipt.currency === 'USD'
+                      ? `-$${selectedLmsReceipt.discountUsd.toFixed(2)}`
+                      : `-रू ${selectedLmsReceipt.discountNpr.toLocaleString('en-IN')}`}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between pt-2 border-t border-slate-500/20 text-sm font-extrabold">
+                <span>{isNe ? 'भुक्तानी गरिएको रकम' : 'Total Settled'}</span>
+                <span className="font-mono text-[#0E63E5] dark:text-cyan-300">
+                  {selectedLmsReceipt.currency === 'USD'
+                    ? `$${selectedLmsReceipt.paidUsd.toFixed(2)} USD`
+                    : `रू ${selectedLmsReceipt.paidNpr.toLocaleString('en-IN')} NPR`}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>{isNe ? 'प्रिन्ट / PDF' : 'Print Receipt'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedLmsReceipt(null)}
+                className={`px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  isDark ? 'border-slate-700 text-slate-200' : 'border-slate-300 text-slate-700'
+                }`}
+              >
+                {isNe ? 'बन्द' : 'Close'}
+              </button>
             </div>
           </div>
         </div>

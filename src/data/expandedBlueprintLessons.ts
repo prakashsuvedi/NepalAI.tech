@@ -1,4 +1,5 @@
 import { EXPANDED_CORE_LEVELS_0_TO_4_EXTRA } from './expandedCoreLevels0To4Lessons';
+import { EXPANDED_CORE_LEVELS_5_TO_8_EXTRA } from './expandedCoreLevels5To8Lessons';
 
 export interface CurriculumQuizQuestion {
   id: string;
@@ -39,10 +40,59 @@ export interface CurriculumLessonRecord {
   updatedBy?: string;
 }
 
+export interface AcademyPricingConfig {
+  accessMode: 'free_launch' | 'nominal_paid';
+  launchNoticeEn: string;
+  launchNoticeNe: string;
+  levelFeesNpr: Record<string, number>;
+  levelFeesUsd: Record<string, number>;
+  supportedGateways: {
+    fonepayQr: boolean;
+    visaCard: boolean;
+  };
+  fonepayMerchantLabel: string;
+  visaSettlementCurrency: 'USD' | 'NPR';
+}
+
+export const DEFAULT_ACADEMY_PRICING: AcademyPricingConfig = {
+  accessMode: 'free_launch',
+  launchNoticeEn: '100% Free during Launch Access · Future nominal fee via Fonepay QR & Visa Card',
+  launchNoticeNe: 'सुरुवाती चरणमा पूर्ण निःशुल्क · भविष्यमा सस्तो शुल्क (Fonepay QR र Visa Card)',
+  levelFeesNpr: {
+    '0': 0,
+    '1': 199,
+    '2': 299,
+    '3': 399,
+    '4': 499,
+    '5': 599,
+    '6': 699,
+    '7': 799,
+    '8': 999,
+  },
+  levelFeesUsd: {
+    '0': 0,
+    '1': 2,
+    '2': 3,
+    '3': 4,
+    '4': 5,
+    '5': 6,
+    '6': 7,
+    '7': 8,
+    '8': 9,
+  },
+  supportedGateways: {
+    fonepayQr: true,
+    visaCard: true,
+  },
+  fonepayMerchantLabel: 'NepalAI Learning Academy',
+  visaSettlementCurrency: 'USD',
+};
+
 export interface CurriculumSettings {
   defaultInstructorName: string;
   defaultInstructorRoleEn: string;
   defaultInstructorRoleNe: string;
+  pricing?: AcademyPricingConfig;
   updatedAt: string;
 }
 
@@ -50,10 +100,11 @@ export const DEFAULT_CURRICULUM_SETTINGS: CurriculumSettings = {
   defaultInstructorName: 'Prakash Suvedi',
   defaultInstructorRoleEn: 'Platform Owner · NepalAI Academy',
   defaultInstructorRoleNe: 'संस्थापक तथा मुख्य प्रशिक्षक · नेपालएआई एकेडेमी',
+  pricing: DEFAULT_ACADEMY_PRICING,
   updatedAt: '2026-12-21T00:00:00.000Z',
 };
 
-export const EXPANDED_LEVEL_0_4_LESSONS: CurriculumLessonRecord[] = [
+const RAW_LEVEL_0_4_LESSONS: CurriculumLessonRecord[] = [
   // ===================== LEVEL 0 =====================
   {
     chapterId: '0.1',
@@ -1394,12 +1445,19 @@ export const EXPANDED_LEVEL_0_4_LESSONS: CurriculumLessonRecord[] = [
     updatedAt: '2026-12-21T00:00:00.000Z',
   },
   ...EXPANDED_CORE_LEVELS_0_TO_4_EXTRA,
-].sort((a, b) => {
-  if (a.level !== b.level) return a.level - b.level;
-  const [am, an] = a.chapterId.split('.').map(Number);
-  const [bm, bn] = b.chapterId.split('.').map(Number);
-  return am === bm ? an - bn : am - bm;
-});
+  ...EXPANDED_CORE_LEVELS_5_TO_8_EXTRA,
+];
+
+export const EXPANDED_LEVEL_0_4_LESSONS: CurriculumLessonRecord[] = RAW_LEVEL_0_4_LESSONS.slice().sort(
+  (a, b) => {
+    if (a.level !== b.level) return a.level - b.level;
+    const [am, an] = a.chapterId.split('.').map(Number);
+    const [bm, bn] = b.chapterId.split('.').map(Number);
+    return am === bm ? an - bn : am - bm;
+  }
+);
+
+export const EXPANDED_LEVEL_0_8_LESSONS: CurriculumLessonRecord[] = EXPANDED_LEVEL_0_4_LESSONS;
 
 export const SEEDED_LESSON_MAP: Record<string, CurriculumLessonRecord> = Object.fromEntries(
   EXPANDED_LEVEL_0_4_LESSONS.map((lesson) => [lesson.chapterId, lesson])

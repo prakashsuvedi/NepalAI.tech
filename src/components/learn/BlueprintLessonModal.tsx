@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Code2,
+  Compass,
   Copy,
   Download,
   ExternalLink,
@@ -16,6 +18,7 @@ import {
   Loader2,
   PlayCircle,
   RotateCcw,
+  Sparkles,
   Square,
   UserCheck,
   Volume2,
@@ -25,12 +28,20 @@ import {
 import { Language, ThemeMode } from '../../types';
 import { CurriculumLessonRecord, CurriculumQuizQuestion } from '../../data/expandedBlueprintLessons';
 import {
+  getChapterGlossaryTerms,
+  LESSON_DEEP_GUIDES,
+  PlainGlossaryTerm,
+} from '../../data/lessonPlainGlossary';
+import {
   NarrationState,
   stopNarration,
   subscribeNarration,
   toggleNarration,
 } from '../../utils/academyAudio';
+import { buildLessonLanguageTexts } from '../../utils/lessonAudioSegments';
 import { LessonVisualDiagram } from './LessonVisualDiagram';
+import { PlainLanguageText } from './PlainLanguageText';
+import { QuizVocabText } from './QuizVocabText';
 
 interface BlueprintLessonModalProps {
   lesson: CurriculumLessonRecord;
@@ -96,6 +107,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
   });
   const [copiedChecklist, setCopiedChecklist] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [selectedKeyWord, setSelectedKeyWord] = useState<PlainGlossaryTerm | null>(null);
 
   const [quizSeed, setQuizSeed] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
@@ -125,6 +137,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
     }
     setSelectedAnswers({});
     setQuizSubmitted(false);
+    setSelectedKeyWord(null);
     setQuizSeed((s) => s + 1);
   }, [lesson.chapterId, storageKey]);
 
@@ -173,18 +186,26 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
     );
   };
 
-  const title = isNe ? lesson.titleNe || lesson.titleEn : lesson.titleEn;
-  const subtitle = isNe ? lesson.subtitleNe || lesson.subtitleEn : lesson.subtitleEn;
-  const simpleText = isNe
-    ? lesson.simpleExplanationNe || lesson.simpleExplanationEn
-    : lesson.simpleExplanationEn;
-  const analogyText = isNe ? lesson.analogyNe || lesson.analogyEn : lesson.analogyEn;
-  const deepDiveText = isNe
-    ? lesson.technicalDeepDiveNe || lesson.technicalDeepDiveEn
-    : lesson.technicalDeepDiveEn;
-  const exampleText = isNe
-    ? lesson.workedExampleNe || lesson.workedExampleEn
-    : lesson.workedExampleEn;
+  const langTexts = buildLessonLanguageTexts(lesson, language);
+  const title = langTexts.title;
+  const subtitle = langTexts.subtitle;
+  const simpleText = langTexts.explanation;
+  const analogyText = langTexts.analogy;
+  const deepDiveText = langTexts.deepDive;
+  const exampleText = langTexts.workedExample;
+
+  const deepGuide = LESSON_DEEP_GUIDES[lesson.chapterId];
+  const plainSummaryText = langTexts.plainSummary;
+  const commonMistakeAudioText = langTexts.commonMistake;
+
+  const keyGlossaryTerms = useMemo(
+    () =>
+      getChapterGlossaryTerms(
+        [lesson.titleEn, lesson.subtitleEn, lesson.simpleExplanationEn, lesson.technicalDeepDiveEn].join(' '),
+        6
+      ),
+    [lesson.titleEn, lesson.subtitleEn, lesson.simpleExplanationEn, lesson.technicalDeepDiveEn]
+  );
 
   const fullLessonAudioKey = `bp-lesson-${lesson.chapterId}-full`;
   const renderSectionListenBtn = (secKey: string, exactText: string, label?: string) => {
@@ -226,20 +247,10 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
   };
 
   const handleToggleFullAudio = () => {
-    // 100% verbatim visible course text — zero extra intros, outros, or invented commentary
-    const parts = [
-      title,
-      subtitle,
-      simpleText,
-      analogyText,
-      deepDiveText,
-      exampleText,
-      effectiveChecklist.join(isNe ? '। ' : '. '),
-    ].filter(Boolean);
-
+    // 100% verbatim visible course text shared with server pre-warmer
     void toggleNarration({
       key: fullLessonAudioKey,
-      text: parts.join(isNe ? '। ' : '. '),
+      text: langTexts.fullText,
       language,
     });
   };
@@ -337,7 +348,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-[#040B1A]/75 backdrop-blur-sm p-3 sm:p-5"
+      className="modal-backdrop-enter fixed inset-0 z-[110] flex items-center justify-center bg-[#040B1A]/75 backdrop-blur-sm p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="blueprint-lesson-title"
@@ -349,7 +360,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
       }}
     >
       <div
-        className={`relative w-full max-w-4xl max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${modalBg}`}
+        className={`modal-panel-enter relative w-full max-w-4xl max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${modalBg}`}
       >
         {/* Top Header */}
         <div className="px-5 sm:px-7 py-4 bg-[#0A3572] text-white shrink-0">
@@ -504,6 +515,97 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
             language={language}
           />
 
+          {/* In Simplest Everyday Words + Interactive Key Words Strip */}
+          {(plainSummaryText || keyGlossaryTerms.length > 0) && (
+            <section
+              className={`rounded-xl border p-4 sm:p-5 space-y-3 ${
+                isDark
+                  ? 'border-sky-400/20 bg-[#0A2044]'
+                  : 'border-[#CFE1F9] bg-[#F1F7FE]'
+              }`}
+            >
+              {plainSummaryText && (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0E63E5] dark:text-[#60A5FA]">
+                      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isNe ? 'सरल शब्दमा मुख्य कुरा (१० सेकेन्ड सारांश)' : 'In Simplest Everyday Words (10-Second Takeaway)'}
+                      </span>
+                    </div>
+                    {renderSectionListenBtn('simplest', plainSummaryText)}
+                  </div>
+                  <p className="text-sm font-medium leading-relaxed text-[#0A254E] dark:text-sky-50">
+                    {plainSummaryText}
+                  </p>
+                </div>
+              )}
+
+              {keyGlossaryTerms.length > 0 && (
+                <div className="pt-2 border-t border-[#D8E7FA] dark:border-blue-300/10 space-y-2">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-300">
+                    {isNe
+                      ? 'पाठका मुख्य शब्द सरल अर्थमा (हेर्न शब्द थिच्नुहोस्):'
+                      : 'Key Words Made Simple (tap any word to see plain meaning):'}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {keyGlossaryTerms.map((term) => {
+                      const active = selectedKeyWord?.id === term.id;
+                      return (
+                        <button
+                          key={term.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedKeyWord((prev) => (prev?.id === term.id ? null : term))
+                          }
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                            active
+                              ? 'border-[#0E63E5] bg-[#0E63E5] text-white'
+                              : isDark
+                                ? 'border-blue-300/20 bg-[#071225] text-blue-100 hover:border-blue-400/50'
+                                : 'border-[#CFE1F9] bg-white text-[#0A3572] hover:border-[#0E63E5]'
+                          }`}
+                        >
+                          {isNe ? term.termNe : term.termEn}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedKeyWord && (
+                    <div
+                      className={`animate-fadeIn rounded-lg border p-3 text-xs space-y-1 ${
+                        isDark
+                          ? 'border-blue-300/15 bg-[#071225] text-slate-200'
+                          : 'border-[#CFE1F9] bg-white text-[#0A254E]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 font-bold text-[#0E63E5] dark:text-[#60A5FA]">
+                        <span>
+                          {selectedKeyWord.termEn} · {selectedKeyWord.termNe}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKeyWord(null)}
+                          className="text-[11px] font-medium text-slate-400 hover:text-[#0E63E5] cursor-pointer"
+                        >
+                          {isNe ? 'बन्द' : 'Close'}
+                        </button>
+                      </div>
+                      <p className="leading-relaxed">
+                        {isNe ? selectedKeyWord.simpleNe : selectedKeyWord.simpleEn}
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <strong>{isNe ? 'उदाहरण: ' : 'Example: '}</strong>
+                        {isNe ? selectedKeyWord.dailyExampleNe : selectedKeyWord.dailyExampleEn}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Step 1: Simple Explanation */}
           <section className={`rounded-xl border p-4 sm:p-5 space-y-2.5 ${sectionCard}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -513,9 +615,16 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
               </div>
               {renderSectionListenBtn('explanation', simpleText)}
             </div>
-            <p className="text-sm leading-relaxed whitespace-pre-line">
-              {simpleText || (isNe ? 'यस पाठको सरल व्याख्या अझै थपिएको छैन।' : 'Simple explanation has not been added yet.')}
-            </p>
+            <PlainLanguageText
+              text={
+                simpleText ||
+                (isNe
+                  ? 'यस पाठको सरल व्याख्या अझै थपिएको छैन।'
+                  : 'Simple explanation has not been added yet.')
+              }
+              language={language}
+              theme={theme}
+            />
           </section>
 
           {/* Step 2: Real-World Nepal Analogy */}
@@ -528,12 +637,12 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                 </div>
                 {renderSectionListenBtn('analogy', analogyText)}
               </div>
-              <p className="text-sm leading-relaxed whitespace-pre-line">{analogyText}</p>
+              <PlainLanguageText text={analogyText} language={language} theme={theme} />
             </section>
           )}
 
-          {/* Step 3: Technical Deep Dive & Worked Example */}
-          {(deepDiveText || exampleText) && (
+          {/* Step 3: Technical Deep Dive, Worked Example & Common Mistake Guide */}
+          {(deepDiveText || exampleText || deepGuide) && (
             <section className={`rounded-xl border p-4 sm:p-5 space-y-4 ${sectionCard}`}>
               {deepDiveText && (
                 <div className="space-y-2">
@@ -544,7 +653,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                     </div>
                     {renderSectionListenBtn('deep-dive', deepDiveText)}
                   </div>
-                  <p className="text-sm leading-relaxed whitespace-pre-line">{deepDiveText}</p>
+                  <PlainLanguageText text={deepDiveText} language={language} theme={theme} />
                 </div>
               )}
 
@@ -560,9 +669,68 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                     </div>
                     {renderSectionListenBtn('example', exampleText)}
                   </div>
-                  <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-line">
-                    {exampleText}
-                  </p>
+                  <PlainLanguageText
+                    text={exampleText}
+                    language={language}
+                    theme={theme}
+                    className="text-xs sm:text-sm leading-relaxed whitespace-pre-line"
+                  />
+                </div>
+              )}
+
+              {deepGuide && (
+                <div
+                  className={`rounded-lg border p-3.5 space-y-3 ${
+                    isDark ? 'bg-[#071225] border-blue-300/12' : 'bg-white border-[#CFE1F9]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A3572] dark:text-blue-200">
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      <span>
+                        {isNe ? 'सामान्य गल्ती र सही बानी + वास्तविक उपयोग' : 'Common Beginner Trap vs. Smart Practice'}
+                      </span>
+                    </div>
+                    {renderSectionListenBtn('mistakes', commonMistakeAudioText)}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+                    <div
+                      className={`rounded-lg border p-3 space-y-1 ${
+                        isDark
+                          ? 'border-amber-400/20 bg-amber-950/20 text-amber-100'
+                          : 'border-amber-200 bg-amber-50/70 text-amber-950'
+                      }`}
+                    >
+                      <div className="font-bold text-amber-700 dark:text-amber-300">
+                        {isNe ? 'यस्तो गल्ती नगर्नुहोस्' : 'Avoid This Mistake'}
+                      </div>
+                      <p>{isNe ? deepGuide.commonMistakeNe : deepGuide.commonMistakeEn}</p>
+                    </div>
+
+                    <div
+                      className={`rounded-lg border p-3 space-y-1 ${
+                        isDark
+                          ? 'border-emerald-400/20 bg-emerald-950/20 text-emerald-100'
+                          : 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+                      }`}
+                    >
+                      <div className="font-bold text-emerald-700 dark:text-emerald-300">
+                        {isNe ? 'बदलामा यसो गर्नुहोस्' : 'Do This Instead'}
+                      </div>
+                      <p>{isNe ? deepGuide.doInsteadNe : deepGuide.doInsteadEn}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <Compass className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
+                    <p>
+                      <strong className="text-[#0A254E] dark:text-white">
+                        {isNe ? 'वास्तविक जीवन र करियरमा महत्व: ' : 'Why This Matters in Real Life: '}
+                      </strong>
+                      {isNe ? deepGuide.whyItMattersNe : deepGuide.whyItMattersEn}
+                    </p>
+                  </div>
                 </div>
               )}
             </section>
@@ -665,14 +833,21 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
           {totalQuestions > 0 && (
             <section className={`rounded-xl border p-4 sm:p-5 space-y-4 ${sectionCard}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#0A3572] dark:text-blue-200">
-                  <Award className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
-                  <span>
-                    {isNe ? 'चरण ५ · ज्ञान परीक्षण क्विज' : 'Step 5 · Knowledge Check Quiz'} ({totalQuestions})
-                  </span>
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0A3572] dark:text-blue-200">
+                    <Award className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
+                    <span>
+                      {isNe ? 'चरण ५ · ज्ञान परीक्षण क्विज' : 'Step 5 · Knowledge Check Quiz'} ({totalQuestions})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {isNe
+                      ? 'सरल अर्थ र नेपाली उदाहरण हेर्न थोप्ले रेखा (dotted) भएका शब्दमा छुन वा माउस लैजानुहोस्।'
+                      : 'Hover or tap dotted-underlined words for Grade-7 plain-language meanings without selecting an answer.'}
+                  </p>
                 </div>
                 {quizSubmitted && (
-                  <div className="flex items-center gap-3 text-xs font-bold">
+                  <div className="quiz-feedback-spring flex items-center gap-3 text-xs font-bold">
                     <span className={gradeBand.cls}>
                       {scorePct}% · {gradeBand.label}
                     </span>
@@ -703,12 +878,13 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                   return (
                     <div
                       key={q.id}
-                      className={`rounded-xl border p-4 space-y-2.5 ${
+                      style={{ '--quiz-stagger': qIdx } as React.CSSProperties}
+                      className={`quiz-spring-enter rounded-xl border p-4 space-y-2.5 ${
                         isDark ? 'bg-[#071225] border-blue-300/12' : 'bg-white border-[#DCE8F8]'
                       }`}
                     >
                       <div className="text-sm font-semibold">
-                        {qIdx + 1}. {prompt}
+                        {qIdx + 1}. <QuizVocabText text={prompt} language={language} theme={theme} />
                       </div>
 
                       <div className="grid grid-cols-1 gap-2">
@@ -722,12 +898,12 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                             : 'border-[#DCE8F8] bg-[#F8FBFF] hover:border-[#9EC4F6]';
                           if (quizSubmitted) {
                             if (isAnswerKey) {
-                              btnStyle = 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200';
+                              btnStyle = 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 quiz-feedback-spring';
                             } else if (isSelected && !isAnswerKey) {
                               btnStyle = 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-200';
                             }
                           } else if (isSelected) {
-                            btnStyle = 'border-[#0E63E5] bg-[#0E63E5]/10 text-[#0A3572] dark:text-white';
+                            btnStyle = 'border-[#0E63E5] bg-[#0E63E5]/10 text-[#0A3572] dark:text-white quiz-option-selected-pop';
                           }
 
                           return (
@@ -738,11 +914,11 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                               onClick={() =>
                                 setSelectedAnswers((prev) => ({ ...prev, [q.id]: origIdx }))
                               }
-                              className={`w-full text-left px-3 py-2 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 transition-colors ${
+                              className={`quiz-option-spring w-full text-left px-3 py-2 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 ${
                                 quizSubmitted ? 'cursor-default' : 'cursor-pointer'
                               } ${btnStyle}`}
                             >
-                              <span>{optText}</span>
+                              <QuizVocabText text={optText} language={language} theme={theme} />
                               {quizSubmitted && isAnswerKey && (
                                 <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
                               )}
@@ -756,11 +932,12 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
 
                       {quizSubmitted && explanation && (
                         <div
-                          className={`text-xs pt-1 ${
+                          className={`quiz-feedback-spring text-xs pt-1 ${
                             isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
-                          <strong>{isNe ? 'व्याख्या:' : 'Explanation:'}</strong> {explanation}
+                          <strong>{isNe ? 'व्याख्या:' : 'Explanation:'}</strong>{' '}
+                          <QuizVocabText text={explanation} language={language} theme={theme} />
                         </div>
                       )}
                     </div>
@@ -779,7 +956,7 @@ export const BlueprintLessonModal: React.FC<BlueprintLessonModalProps> = ({
                     type="button"
                     disabled={answeredCount < totalQuestions}
                     onClick={handleSubmitQuiz}
-                    className="px-4 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                    className="quiz-option-spring px-4 py-2 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold cursor-pointer"
                   >
                     {isNe ? 'उत्तर जाँच गर्नुहोस्' : 'Check Answers'}
                   </button>

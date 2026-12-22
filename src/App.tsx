@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { lazyWithRetry, prefetchModule } from './utils/lazyWithRetry';
+import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { AboutSection } from './components/AboutSection';
@@ -35,25 +37,25 @@ import { AiIntelligenceShowcase } from './components/ai/AiIntelligenceShowcase';
 import { resolveTrendsRouteFromPath, TrendsRouteMatch } from './utils/trendsSeo';
 
 // Lazy-loaded primary portals & tools (downloaded only when navigated to)
-const CommandCenter = lazy(() => import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter })));
-const NepalToolsDirectory = lazy(() => import('./components/NepalToolsDirectory').then((m) => ({ default: m.NepalToolsDirectory })));
-const DailyEssentialTools = lazy(() => import('./components/DailyEssentialTools').then((m) => ({ default: m.DailyEssentialTools })));
-const NepalTrendsPortal = lazy(() => import('./components/trends/NepalTrendsPortal').then((m) => ({ default: m.NepalTrendsPortal })));
-const FreeAIToolsSection = lazy(() => import('./components/FreeAIToolsSection').then((m) => ({ default: m.FreeAIToolsSection })));
-const ConsultingSection = lazy(() => import('./components/ConsultingSection').then((m) => ({ default: m.ConsultingSection })));
-const FAQSection = lazy(() => import('./components/FAQSection').then((m) => ({ default: m.FAQSection })));
-const ContactSection = lazy(() => import('./components/ContactSection').then((m) => ({ default: m.ContactSection })));
-const CommercePortal = lazy(() => import('./components/commerce/CommercePortal').then((m) => ({ default: m.CommercePortal })));
-const AiLearningAcademy = lazy(() => import('./components/AiLearningAcademy').then((m) => ({ default: m.AiLearningAcademy })));
+const CommandCenter = lazyWithRetry(() => import('./components/CommandCenter').then((m) => ({ default: m.CommandCenter })));
+const NepalToolsDirectory = lazyWithRetry(() => import('./components/NepalToolsDirectory').then((m) => ({ default: m.NepalToolsDirectory })));
+const DailyEssentialTools = lazyWithRetry(() => import('./components/DailyEssentialTools').then((m) => ({ default: m.DailyEssentialTools })));
+const NepalTrendsPortal = lazyWithRetry(() => import('./components/trends/NepalTrendsPortal').then((m) => ({ default: m.NepalTrendsPortal })));
+const FreeAIToolsSection = lazyWithRetry(() => import('./components/FreeAIToolsSection').then((m) => ({ default: m.FreeAIToolsSection })));
+const ConsultingSection = lazyWithRetry(() => import('./components/ConsultingSection').then((m) => ({ default: m.ConsultingSection })));
+const FAQSection = lazyWithRetry(() => import('./components/FAQSection').then((m) => ({ default: m.FAQSection })));
+const ContactSection = lazyWithRetry(() => import('./components/ContactSection').then((m) => ({ default: m.ContactSection })));
+const CommercePortal = lazyWithRetry(() => import('./components/commerce/CommercePortal').then((m) => ({ default: m.CommercePortal })));
+const AiLearningAcademy = lazyWithRetry(() => import('./components/AiLearningAcademy').then((m) => ({ default: m.AiLearningAcademy })));
 
 // Lazy-loaded heavy modals (downloaded only on user interaction)
-const StackCalculatorModal = lazy(() => import('./components/StackCalculatorModal').then((m) => ({ default: m.StackCalculatorModal })));
-const ConsultationModal = lazy(() => import('./components/ConsultationModal').then((m) => ({ default: m.ConsultationModal })));
-const AdminConfigModal = lazy(() => import('./components/AdminConfigModal').then((m) => ({ default: m.AdminConfigModal })));
-const PrivacyPolicyModal = lazy(() => import('./components/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal })));
-const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })));
-const HamroAIChatModal = lazy(() => import('./components/HamroAIChatModal').then((m) => ({ default: m.HamroAIChatModal })));
-const AuthModal = lazy(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
+const StackCalculatorModal = lazyWithRetry(() => import('./components/StackCalculatorModal').then((m) => ({ default: m.StackCalculatorModal })));
+const ConsultationModal = lazyWithRetry(() => import('./components/ConsultationModal').then((m) => ({ default: m.ConsultationModal })));
+const AdminConfigModal = lazyWithRetry(() => import('./components/AdminConfigModal').then((m) => ({ default: m.AdminConfigModal })));
+const PrivacyPolicyModal = lazyWithRetry(() => import('./components/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal })));
+const GlobalSearchModal = lazyWithRetry(() => import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })));
+const HamroAIChatModal = lazyWithRetry(() => import('./components/HamroAIChatModal').then((m) => ({ default: m.HamroAIChatModal })));
+const AuthModal = lazyWithRetry(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
 
 const PageLoadingFallback: React.FC<{ isDark: boolean }> = ({ isDark }) => (
   <div className="w-full" aria-busy="true">
@@ -156,11 +158,11 @@ export default function App() {
   // Quietly prefetch primary lazy routes during browser idle time for instant navigation
   useEffect(() => {
     const prefetch = () => {
-      void import('./components/AiLearningAcademy');
-      void import('./components/DailyEssentialTools');
-      void import('./components/FreeAIToolsSection');
-      void import('./components/NepalToolsDirectory');
-      void import('./components/trends/NepalTrendsPortal');
+      prefetchModule(() => import('./components/AiLearningAcademy'));
+      prefetchModule(() => import('./components/DailyEssentialTools'));
+      prefetchModule(() => import('./components/FreeAIToolsSection'));
+      prefetchModule(() => import('./components/NepalToolsDirectory'));
+      prefetchModule(() => import('./components/trends/NepalTrendsPortal'));
     };
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -541,6 +543,12 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-x-hidden" id="main-content">
+          <RouteErrorBoundary
+            resetKey={currentPage}
+            theme={theme}
+            language={language}
+            onNavigateHome={() => handleSelectPage('home')}
+          >
           <Suspense fallback={<PageLoadingFallback isDark={isDark} />}>
           <>
             {currentPage === 'home' && (
@@ -805,6 +813,7 @@ export default function App() {
             )}
           </>
           </Suspense>
+          </RouteErrorBoundary>
 
           {/* Bottom Page Navigation (Shown on inner tool/directory pages, hidden on Home and focused LMS) */}
           {currentPage !== 'home' && currentPage !== 'learn' && (

@@ -15,6 +15,7 @@ import { Language, ThemeMode } from '../../types';
 import { BlueprintLevel } from '../../data/academyBlueprintCurriculum';
 import { CurriculumLessonRecord, CurriculumQuizQuestion } from '../../data/expandedBlueprintLessons';
 import { AcademyCertificateCard } from './AcademyCertificateCard';
+import { QuizVocabText } from './QuizVocabText';
 import { getAuthHeaders } from '../../services/studioAdminService';
 import { safeFetchJson } from '../../utils/apiClient';
 
@@ -265,9 +266,9 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
           <div className="flex items-center gap-2.5 shrink-0">
             {mode === 'running' && (
               <div
-                className={`px-3 py-1.5 rounded-lg font-mono text-sm font-bold inline-flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg font-mono text-sm font-bold inline-flex items-center gap-1.5 transition-colors ${
                   remainingSeconds <= 120
-                    ? 'bg-amber-400 text-[#061834] animate-pulse'
+                    ? 'bg-amber-400 text-[#061834] ring-2 ring-amber-200/70'
                     : 'bg-white/15 text-white'
                 }`}
               >
@@ -370,10 +371,14 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                 const chosen = answers[q.id];
 
                 return (
-                  <div key={q.id} className={`rounded-xl border p-4 space-y-2.5 ${cardBg}`}>
+                  <div
+                    key={q.id}
+                    style={{ '--quiz-stagger': idx } as React.CSSProperties}
+                    className={`quiz-spring-enter rounded-xl border p-4 space-y-2.5 ${cardBg}`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="text-sm font-semibold">
-                        {idx + 1}. {prompt}
+                        {idx + 1}. <QuizVocabText text={prompt} language={language} theme={theme} />
                       </div>
                       <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
                         Ch {item.chapterId}
@@ -388,15 +393,15 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                             key={origIdx}
                             type="button"
                             onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: origIdx }))}
-                            className={`w-full text-left px-3.5 py-2 rounded-lg border text-xs sm:text-sm transition-colors cursor-pointer ${
+                            className={`quiz-option-spring w-full text-left px-3.5 py-2 rounded-lg border text-xs sm:text-sm cursor-pointer ${
                               selected
-                                ? 'border-[#0E63E5] bg-[#0E63E5]/12 text-[#0A3572] dark:text-white font-semibold'
+                                ? 'quiz-option-selected-pop border-[#0E63E5] bg-[#0E63E5]/12 text-[#0A3572] dark:text-white font-semibold'
                                 : isDark
                                   ? 'border-blue-300/15 bg-[#071225] hover:border-blue-400/40'
                                   : 'border-[#DCE8F8] bg-white hover:border-[#9EC4F6]'
                             }`}
                           >
-                            {text}
+                            <QuizVocabText text={text} language={language} theme={theme} />
                           </button>
                         );
                       })}
@@ -409,7 +414,7 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleSubmit()}
-                  className="px-5 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] text-white text-sm font-bold cursor-pointer"
+                  className="quiz-option-spring px-5 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#1D75F5] text-white text-sm font-bold cursor-pointer"
                 >
                   {isNe
                     ? `परीक्षा बुझाउनुहोस् (${answeredCount}/${totalQuestions})`
@@ -422,7 +427,7 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
           {mode === 'result' && result && (
             <div className="space-y-5">
               <div
-                className={`rounded-2xl border p-6 text-center space-y-3 ${
+                className={`quiz-feedback-spring rounded-2xl border p-6 text-center space-y-3 ${
                   result.passed
                     ? isDark
                       ? 'border-emerald-500/40 bg-emerald-950/25'
@@ -491,7 +496,8 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                   return (
                     <div
                       key={q.id}
-                      className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                      style={{ '--quiz-stagger': idx } as React.CSSProperties}
+                      className={`quiz-spring-enter rounded-xl border p-3.5 text-xs space-y-1.5 ${
                         isOk
                           ? 'border-emerald-500/35 bg-emerald-500/5'
                           : 'border-rose-500/35 bg-rose-500/5'
@@ -503,17 +509,32 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                         ) : (
                           <XCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
                         )}
-                        <span>{idx + 1}. {isNe ? q.questionNe || q.questionEn : q.questionEn}</span>
+                        <span>
+                          {idx + 1}.{' '}
+                          <QuizVocabText
+                            text={isNe ? q.questionNe || q.questionEn : q.questionEn}
+                            language={language}
+                            theme={theme}
+                          />
+                        </span>
                       </div>
                       <div className="pl-6 text-slate-600 dark:text-slate-300">
                         <strong className="text-emerald-700 dark:text-emerald-300">
                           {isNe ? 'सही उत्तर:' : 'Correct:'}
                         </strong>{' '}
-                        {opts[q.correctIndex] ?? q.optionsEn[q.correctIndex]}
+                        <QuizVocabText
+                          text={opts[q.correctIndex] ?? q.optionsEn[q.correctIndex] ?? ''}
+                          language={language}
+                          theme={theme}
+                        />
                       </div>
                       {(q.explanationEn || q.explanationNe) && (
                         <div className="pl-6 text-slate-500 dark:text-slate-400">
-                          {isNe ? q.explanationNe || q.explanationEn : q.explanationEn}
+                          <QuizVocabText
+                            text={isNe ? q.explanationNe || q.explanationEn : q.explanationEn}
+                            language={language}
+                            theme={theme}
+                          />
                         </div>
                       )}
                     </div>

@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  AcademyPricingConfig,
   CurriculumLessonRecord,
   CurriculumQuizQuestion,
   CurriculumSettings,
+  DEFAULT_ACADEMY_PRICING,
   DEFAULT_CURRICULUM_SETTINGS,
   EXPANDED_LEVEL_0_4_LESSONS,
 } from '../data/expandedBlueprintLessons';
@@ -17,6 +19,58 @@ interface CurriculumStoreFile {
 const STORE_PATH = path.resolve(process.cwd(), 'data-curriculum.json');
 const CHAPTER_ID_REGEX = /^[0-9]{1,2}\.[0-9]{1,2}$/;
 
+function sanitizePricingConfig(
+  raw: unknown,
+  fallback: AcademyPricingConfig = DEFAULT_ACADEMY_PRICING
+): AcademyPricingConfig {
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const accessMode = input.accessMode === 'nominal_paid' ? 'nominal_paid' : 'free_launch';
+
+  const rawNpr = input.levelFeesNpr && typeof input.levelFeesNpr === 'object'
+    ? (input.levelFeesNpr as Record<string, unknown>)
+    : {};
+  const rawUsd = input.levelFeesUsd && typeof input.levelFeesUsd === 'object'
+    ? (input.levelFeesUsd as Record<string, unknown>)
+    : {};
+
+  const levelFeesNpr: Record<string, number> = {};
+  const levelFeesUsd: Record<string, number> = {};
+  for (let lvl = 0; lvl <= 8; lvl++) {
+    const k = String(lvl);
+    if (lvl === 0) {
+      levelFeesNpr[k] = 0;
+      levelFeesUsd[k] = 0;
+      continue;
+    }
+    const nprVal = Number(rawNpr[k]);
+    const usdVal = Number(rawUsd[k]);
+    levelFeesNpr[k] = Number.isFinite(nprVal)
+      ? Math.max(0, Math.min(25000, Math.round(nprVal)))
+      : fallback.levelFeesNpr[k] ?? 199;
+    levelFeesUsd[k] = Number.isFinite(usdVal)
+      ? Math.max(0, Math.min(250, Math.round(usdVal * 100) / 100))
+      : fallback.levelFeesUsd[k] ?? 2;
+  }
+
+  const gwRaw = input.supportedGateways && typeof input.supportedGateways === 'object'
+    ? (input.supportedGateways as Record<string, unknown>)
+    : {};
+
+  return {
+    accessMode,
+    launchNoticeEn: clampStr(input.launchNoticeEn, 200, fallback.launchNoticeEn),
+    launchNoticeNe: clampStr(input.launchNoticeNe, 200, fallback.launchNoticeNe),
+    levelFeesNpr,
+    levelFeesUsd,
+    supportedGateways: {
+      fonepayQr: typeof gwRaw.fonepayQr === 'boolean' ? gwRaw.fonepayQr : fallback.supportedGateways.fonepayQr,
+      visaCard: typeof gwRaw.visaCard === 'boolean' ? gwRaw.visaCard : fallback.supportedGateways.visaCard,
+    },
+    fonepayMerchantLabel: clampStr(input.fonepayMerchantLabel, 80, fallback.fonepayMerchantLabel),
+    visaSettlementCurrency: input.visaSettlementCurrency === 'NPR' ? 'NPR' : 'USD',
+  };
+}
+
 function loadStore(): CurriculumStoreFile {
   try {
     if (fs.existsSync(STORE_PATH)) {
@@ -27,6 +81,7 @@ function loadStore(): CurriculumStoreFile {
         settings: {
           ...DEFAULT_CURRICULUM_SETTINGS,
           ...(raw?.settings && typeof raw.settings === 'object' ? raw.settings : {}),
+          pricing: sanitizePricingConfig(raw?.settings?.pricing, DEFAULT_ACADEMY_PRICING),
         },
       };
     }
@@ -36,7 +91,10 @@ function loadStore(): CurriculumStoreFile {
   return {
     lessons: {},
     deletedSeededIds: [],
-    settings: { ...DEFAULT_CURRICULUM_SETTINGS },
+    settings: {
+      ...DEFAULT_CURRICULUM_SETTINGS,
+      pricing: sanitizePricingConfig(undefined, DEFAULT_ACADEMY_PRICING),
+    },
   };
 }
 
@@ -237,8 +295,13 @@ export function deleteOrResetCurriculumLesson(chapterId: string): {
   return { mode: 'deleted', chapterId: safeId };
 }
 
+export function getAcademyPricingSettings(): AcademyPricingConfig {
+  return loadStore().settings.pricing || sanitizePricingConfig(undefined, DEFAULT_ACADEMY_PRICING);
+}
+
 export function updateCurriculumSettings(payload: Record<string, unknown>): CurriculumSettings {
   const store = loadStore();
+  const prevPricing = store.settings.pricing || DEFAULT_ACADEMY_PRICING;
   store.settings = {
     defaultInstructorName:
       clampStr(payload.defaultInstructorName, 80) || store.settings.defaultInstructorName || 'Prakash Suvedi',
@@ -246,6 +309,10 @@ export function updateCurriculumSettings(payload: Record<string, unknown>): Curr
       clampStr(payload.defaultInstructorRoleEn, 120) || store.settings.defaultInstructorRoleEn,
     defaultInstructorRoleNe:
       clampStr(payload.defaultInstructorRoleNe, 120) || store.settings.defaultInstructorRoleNe,
+    pricing:
+      payload.pricing !== undefined
+        ? sanitizePricingConfig(payload.pricing, prevPricing)
+        : prevPricing,
     updatedAt: new Date().toISOString(),
   };
   saveStore(store);

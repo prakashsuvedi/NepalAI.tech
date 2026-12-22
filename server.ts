@@ -22,6 +22,10 @@ import {
   initiateKhaltiPayment,
   getGatewayReadinessStatus,
   generateNepalQRInvoicePayload,
+  createFonepayQrSession,
+  verifyFonepayQrPayment,
+  createVisaCardSession,
+  verifyVisaCardPayment,
   generateWhatsAppOrderAlert
 } from "./src/lib/payments/nepalPayments";
 import {
@@ -164,15 +168,25 @@ import {
   getPublicCohortDirectory,
   registerPublicCertificate,
   verifyAcademyCertificateById,
+  getUserAcademyEntitlements,
+  grantUserAcademyLevelEntitlement,
+  createAcademyBillingReceipt,
+  getAcademyBillingReceiptsForUser,
+  getAllAcademyBillingReceiptsForAdmin,
 } from "./src/services/academyStore.ts";
+import { BLUEPRINT_LEVELS } from "./src/data/academyBlueprintCurriculum.ts";
 import {
   listCurriculumLessons,
   upsertCurriculumLesson,
   deleteOrResetCurriculumLesson,
   updateCurriculumSettings,
+  getAcademyPricingSettings,
   isValidChapterId,
 } from "./src/services/curriculumStore.ts";
 import { ACADEMY_CHAPTERS } from "./src/data/aiAcademyCurriculum.ts";
+import { collectExactLessonAudioSegments } from "./src/utils/lessonAudioSegments.ts";
+import { PLAIN_GLOSSARY_TERMS, LESSON_DEEP_GUIDES } from "./src/data/lessonPlainGlossary.ts";
+import { getLessonDiagramConfig } from "./src/data/lessonDiagramCatalog.ts";
 
 dotenv.config();
 
@@ -920,6 +934,452 @@ const forex = await forexRes.json();`
     });
   });
 
+  interface StudioTtsResult {
+    cached: boolean;
+    voice: string;
+    model: string;
+    mimeType: string;
+    audioBase64: string;
+  }
+
+  class StudioTtsSynthesisError extends Error {
+    status: number;
+    code: string;
+    constructor(message: string, status: number, code: string) {
+      super(message);
+      this.status = status;
+      this.code = code;
+    }
+  }
+
+  function cleanTextForStudioSpeech(raw: string): string {
+    return raw
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[`*_#<>[\]]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 2200);
+  }
+
+  function getStudioTtsMeta(text: string, language: "en" | "ne") {
+    const isNe = language === "ne";
+    const targetVoice = isNe ? "Kore" : "Zephyr";
+    const targetLang = isNe ? "ne-NP" : "en-US";
+    const cleanText = cleanTextForStudioSpeech(text);
+    const digest = crypto
+      .createHash("sha256")
+      .update(`v2:${targetLang}:${targetVoice}:${cleanText}`)
+      .digest("hex");
+    const diskFile = path.join(TTS_CACHE_DIR, `${digest}.wav`);
+    return { isNe, targetVoice, targetLang, cleanText, digest, diskFile };
+  }
+
+  function isStudioTtsCached(text: string, language: "en" | "ne"): boolean {
+    const { cleanText, digest, diskFile } = getStudioTtsMeta(text, language);
+    if (!cleanText) return true;
+    if (ttsAudioCache.has(digest)) return true;
+    try {
+      return fs.existsSync(diskFile) && fs.statSync(diskFile).size > 44;
+    } catch {
+      return false;
+    }
+  }
+
+  async function synthesizeAndCacheStudioTts(
+    text: string,
+    language: "en" | "ne"
+  ): Promise<StudioTtsResult> {
+    const { isNe, targetVoice, targetLang, cleanText, digest, diskFile } = getStudioTtsMeta(
+      text,
+      language
+    );
+    if (!cleanText) {
+      throw new StudioTtsSynthesisError("Narration text is required", 400, "TTS_EMPTY");
+    }
+
+    const memCached = ttsAudioCache.get(digest);
+    if (memCached) {
+      return {
+        cached: true,
+        voice: memCached.voice,
+        model: memCached.model,
+        mimeType: memCached.mimeType,
+        audioBase64: memCached.audioBase64,
+      };
+    }
+
+    try {
+      if (fs.existsSync(diskFile)) {
+        const buf = fs.readFileSync(diskFile);
+        if (buf.length > 44) {
+          const b64 = buf.toString("base64");
+          ttsAudioCache.set(digest, {
+            audioBase64: b64,
+            mimeType: "audio/wav",
+            voice: targetVoice,
+            model: "cached-studio",
+          });
+          return {
+            cached: true,
+            voice: targetVoice,
+            model: "cached-studio",
+            mimeType: "audio/wav",
+            audioBase64: b64,
+          };
+        }
+      }
+    } catch {
+      // Proceed to live generation
+    }
+
+    const ttsAi = getGeminiTtsClient();
+    if (!ttsAi) {
+      throw new StudioTtsSynthesisError(
+        "Studio speech engine is not configured",
+        503,
+        "TTS_UNAVAILABLE"
+      );
+    }
+
+    const modelsToTry = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+    let base64Audio: string | undefined;
+    let usedModel = modelsToTry[0];
+    let lastError: any = null;
+    let sawQuotaLimit = false;
+
+    for (const modelName of modelsToTry) {
+      try {
+        const interaction = await ttsAi.interactions.create({
+          model: modelName,
+          input: [
+            {
+              type: "text",
+              text: cleanText,
+              annotations: [
+                {
+                  type: "speech_metadata",
+                  style: isNe
+                    ? "Natural, warm, fluent native Nepali teacher speaking clearly word-for-word without adding or skipping any words"
+                    : "Natural, warm, human-sounding educator speaking clearly word-for-word without adding or skipping any words",
+                },
+              ],
+            },
+          ],
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [
+              {
+                language: targetLang,
+                voice: targetVoice,
+              },
+            ],
+          },
+          store: false,
+        });
+        if (interaction.output_audio?.data) {
+          base64Audio = interaction.output_audio.data;
+          usedModel = modelName;
+          break;
+        }
+      } catch (modelErr: any) {
+        lastError = modelErr;
+        const msg = String(modelErr?.message || modelErr || "");
+        if (
+          msg.includes("429") ||
+          msg.toLowerCase().includes("rate limit") ||
+          msg.toLowerCase().includes("quota")
+        ) {
+          sawQuotaLimit = true;
+        }
+      }
+    }
+
+    if (!base64Audio) {
+      const msg = String(lastError?.message || "No audio bytes returned from speech engine");
+      if (sawQuotaLimit) {
+        throw new StudioTtsSynthesisError(
+          isNe
+            ? "स्टुडियो आवाजको दैनिक निःशुल्क सीमा पूरा भएको छ। पहिले सुनिएका पाठ तुरुन्त चल्नेछन्।"
+            : "Daily studio voice quota has been reached. Previously cached lessons still play instantly.",
+          429,
+          "TTS_QUOTA_EXCEEDED"
+        );
+      }
+      throw new StudioTtsSynthesisError(msg, 502, "TTS_ERROR");
+    }
+
+    if (ttsAudioCache.size >= 200) {
+      const oldestKey = ttsAudioCache.keys().next().value;
+      if (oldestKey) ttsAudioCache.delete(oldestKey);
+    }
+    ttsAudioCache.set(digest, {
+      audioBase64: base64Audio,
+      mimeType: "audio/wav",
+      voice: targetVoice,
+      model: usedModel,
+    });
+    try {
+      const tmpFile = `${diskFile}.tmp`;
+      fs.writeFileSync(tmpFile, Buffer.from(base64Audio, "base64"));
+      fs.renameSync(tmpFile, diskFile);
+    } catch {
+      // Non-fatal cache write failure
+    }
+
+    return {
+      cached: false,
+      voice: targetVoice,
+      model: usedModel,
+      mimeType: "audio/wav",
+      audioBase64: base64Audio,
+    };
+  }
+
+  function readCachedStudioTtsBase64(
+    text: string,
+    language: "en" | "ne"
+  ): { audioBase64: string; mimeType: string; voice: string } | null {
+    const { cleanText, digest, diskFile, targetVoice } = getStudioTtsMeta(text, language);
+    if (!cleanText) return null;
+    const mem = ttsAudioCache.get(digest);
+    if (mem?.audioBase64) {
+      return { audioBase64: mem.audioBase64, mimeType: mem.mimeType, voice: mem.voice };
+    }
+    try {
+      if (fs.existsSync(diskFile)) {
+        const buf = fs.readFileSync(diskFile);
+        if (buf.length > 44) {
+          const b64 = buf.toString("base64");
+          return { audioBase64: b64, mimeType: "audio/wav", voice: targetVoice };
+        }
+      }
+    } catch {
+      // Ignore cache read error
+    }
+    return null;
+  }
+
+  interface AudioWarmJobStatus {
+    chapterId: string;
+    state: "idle" | "warming" | "completed" | "quota_paused" | "error";
+    totalSegments: number;
+    cachedSegments: number;
+    newlySynthesized: number;
+    startedAt: string;
+    updatedAt: string;
+    message?: string;
+  }
+
+  interface LevelAudioWarmJobStatus {
+    level: number;
+    state: "idle" | "warming" | "completed" | "quota_paused" | "error";
+    totalLessons: number;
+    totalSegments: number;
+    cachedSegments: number;
+    newlySynthesized: number;
+    startedAt: string;
+    updatedAt: string;
+    message?: string;
+  }
+
+  const audioWarmJobs = new Map<string, AudioWarmJobStatus>();
+  const activeChapterWarmPromises = new Map<string, Promise<AudioWarmJobStatus>>();
+  const levelWarmJobs = new Map<number, LevelAudioWarmJobStatus>();
+  const activeLevelWarmPromises = new Map<number, Promise<LevelAudioWarmJobStatus>>();
+
+  function collectLessonAudioSegments(lesson: any) {
+    return collectExactLessonAudioSegments(lesson, { includeSectionClips: true });
+  }
+
+  function getLessonAudioCoverage(lesson: any) {
+    const segments = collectLessonAudioSegments(lesson);
+    const cachedSegments = segments.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+    return {
+      chapterId: String(lesson.chapterId),
+      level: Number(lesson.level ?? 0),
+      totalSegments: segments.length,
+      cachedSegments,
+      percentCached: segments.length > 0 ? Math.round((cachedSegments / segments.length) * 100) : 100,
+      job: audioWarmJobs.get(String(lesson.chapterId)) || null,
+    };
+  }
+
+  function getLevelAudioCoverageSnapshot(level: number, lessonsInput?: any[]) {
+    const source = lessonsInput || listCurriculumLessons(false).lessons;
+    const levelLessons = source.filter((l) => l.level === level && l.status === "published");
+    let totalSegments = 0;
+    let cachedSegments = 0;
+    for (const lesson of levelLessons) {
+      const segs = collectLessonAudioSegments(lesson);
+      totalSegments += segs.length;
+      cachedSegments += segs.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+    }
+    const existingJob = levelWarmJobs.get(level);
+    return {
+      level,
+      publishedLessons: levelLessons.length,
+      totalSegments,
+      cachedSegments,
+      percentCached: totalSegments > 0 ? Math.round((cachedSegments / totalSegments) * 100) : 100,
+      isWarming: existingJob?.state === "warming",
+      state: existingJob?.state || (totalSegments > 0 && cachedSegments >= totalSegments ? "completed" : "idle"),
+      message: existingJob?.message,
+      updatedAt: existingJob?.updatedAt,
+    };
+  }
+
+  async function warmLessonStudioAudio(lesson: any): Promise<AudioWarmJobStatus> {
+    const chapterId = String(lesson.chapterId);
+    const inFlight = activeChapterWarmPromises.get(chapterId);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const runner = (async (): Promise<AudioWarmJobStatus> => {
+      const segments = collectLessonAudioSegments(lesson);
+      const now = new Date().toISOString();
+      const initialCached = segments.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+
+      const status: AudioWarmJobStatus = {
+        chapterId,
+        state: initialCached >= segments.length ? "completed" : "warming",
+        totalSegments: segments.length,
+        cachedSegments: initialCached,
+        newlySynthesized: 0,
+        startedAt: now,
+        updatedAt: now,
+        message:
+          initialCached >= segments.length
+            ? "All English and Nepali studio audio segments are already cached."
+            : "Warming English and Nepali studio audio segments in background.",
+      };
+      audioWarmJobs.set(chapterId, status);
+
+      if (status.state === "completed") {
+        return status;
+      }
+
+      for (const seg of segments) {
+        if (isStudioTtsCached(seg.text, seg.language)) {
+          continue;
+        }
+        try {
+          const res = await synthesizeAndCacheStudioTts(seg.text, seg.language);
+          status.cachedSegments += 1;
+          if (!res.cached) status.newlySynthesized += 1;
+          status.updatedAt = new Date().toISOString();
+          audioWarmJobs.set(chapterId, { ...status });
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        } catch (err: any) {
+          status.updatedAt = new Date().toISOString();
+          if (err instanceof StudioTtsSynthesisError && err.code === "TTS_QUOTA_EXCEEDED") {
+            status.state = "quota_paused";
+            status.message = err.message;
+            audioWarmJobs.set(chapterId, { ...status });
+            return status;
+          }
+          status.state = "error";
+          status.message = err?.message || "Studio audio warming paused";
+          audioWarmJobs.set(chapterId, { ...status });
+          return status;
+        }
+      }
+
+      status.state = "completed";
+      status.updatedAt = new Date().toISOString();
+      status.message = `Studio audio warmed (${status.cachedSegments}/${status.totalSegments} segments ready).`;
+      audioWarmJobs.set(chapterId, { ...status });
+      return status;
+    })();
+
+    activeChapterWarmPromises.set(chapterId, runner);
+    try {
+      return await runner;
+    } finally {
+      activeChapterWarmPromises.delete(chapterId);
+    }
+  }
+
+  async function warmLevelStudioAudio(level: number): Promise<LevelAudioWarmJobStatus> {
+    const inFlight = activeLevelWarmPromises.get(level);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const runner = (async (): Promise<LevelAudioWarmJobStatus> => {
+      const data = listCurriculumLessons(true);
+      const levelLessons = data.lessons.filter((l) => l.level === level && l.status === "published");
+      const now = new Date().toISOString();
+
+      let totalSegments = 0;
+      let cachedSegments = 0;
+      for (const l of levelLessons) {
+        const segs = collectLessonAudioSegments(l);
+        totalSegments += segs.length;
+        cachedSegments += segs.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+      }
+
+      const job: LevelAudioWarmJobStatus = {
+        level,
+        state: cachedSegments >= totalSegments ? "completed" : "warming",
+        totalLessons: levelLessons.length,
+        totalSegments,
+        cachedSegments,
+        newlySynthesized: 0,
+        startedAt: now,
+        updatedAt: now,
+        message:
+          cachedSegments >= totalSegments
+            ? `All ${totalSegments} studio audio segments for Level ${level} are already cached.`
+            : `Pre-warming Level ${level} (${levelLessons.length} lessons, ${totalSegments - cachedSegments} segments remaining).`,
+      };
+      levelWarmJobs.set(level, { ...job });
+
+      if (job.state === "completed") {
+        return job;
+      }
+
+      for (const lesson of levelLessons) {
+        const chapterResult = await warmLessonStudioAudio(lesson);
+        job.newlySynthesized += chapterResult.newlySynthesized;
+        const snapshot = getLevelAudioCoverageSnapshot(level, data.lessons);
+        job.cachedSegments = snapshot.cachedSegments;
+        job.totalSegments = snapshot.totalSegments;
+        job.updatedAt = new Date().toISOString();
+
+        if (chapterResult.state === "quota_paused") {
+          job.state = "quota_paused";
+          job.message = chapterResult.message || `Paused at daily studio quota (${job.cachedSegments}/${job.totalSegments} cached).`;
+          levelWarmJobs.set(level, { ...job });
+          return job;
+        }
+        if (chapterResult.state === "error") {
+          job.state = "error";
+          job.message = chapterResult.message || `Level ${level} pre-warm paused.`;
+          levelWarmJobs.set(level, { ...job });
+          return job;
+        }
+        levelWarmJobs.set(level, { ...job });
+      }
+
+      const finalSnapshot = getLevelAudioCoverageSnapshot(level, data.lessons);
+      job.cachedSegments = finalSnapshot.cachedSegments;
+      job.totalSegments = finalSnapshot.totalSegments;
+      job.state = "completed";
+      job.updatedAt = new Date().toISOString();
+      job.message = `Level ${level} studio audio pre-warmed (${job.cachedSegments}/${job.totalSegments} clips cached).`;
+      levelWarmJobs.set(level, { ...job });
+      return job;
+    })();
+
+    activeLevelWarmPromises.set(level, runner);
+    try {
+      return await runner;
+    } finally {
+      activeLevelWarmPromises.delete(level);
+    }
+  }
+
   // API: Studio Neural Voice Narration for Exact Academy Content (/api/tts/narrate)
   app.post("/api/tts/narrate", async (req, res) => {
     try {
@@ -927,161 +1387,21 @@ const forex = await forexRes.json();`
       if (!text || typeof text !== "string" || !text.trim()) {
         return res.status(400).json({ error: "Narration text is required" });
       }
-
-      const isNe = language === "ne";
-      const targetVoice = isNe ? "Kore" : "Zephyr";
-      const targetLang = isNe ? "ne-NP" : "en-US";
-
-      const cleanText = text
-        .replace(/[`*_#<>[\]]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 2200);
-
-      // Content-addressed SHA-256 cache key guarantees audio ALWAYS matches exact requested text
-      const digest = crypto
-        .createHash("sha256")
-        .update(`v2:${targetLang}:${targetVoice}:${cleanText}`)
-        .digest("hex");
-      const diskFile = path.join(TTS_CACHE_DIR, `${digest}.wav`);
-
-      const memCached = ttsAudioCache.get(digest);
-      if (memCached) {
-        return res.json({
-          success: true,
-          cached: true,
-          engine: "studio",
-          voice: memCached.voice,
-          model: memCached.model,
-          mimeType: memCached.mimeType,
-          audioBase64: memCached.audioBase64,
-        });
-      }
-
-      try {
-        if (fs.existsSync(diskFile)) {
-          const buf = fs.readFileSync(diskFile);
-          if (buf.length > 44) {
-            const b64 = buf.toString("base64");
-            ttsAudioCache.set(digest, {
-              audioBase64: b64,
-              mimeType: "audio/wav",
-              voice: targetVoice,
-              model: "cached-studio",
-            });
-            return res.json({
-              success: true,
-              cached: true,
-              engine: "studio",
-              voice: targetVoice,
-              model: "cached-studio",
-              mimeType: "audio/wav",
-              audioBase64: b64,
-            });
-          }
-        }
-      } catch {
-        // Proceed to live generation
-      }
-
-      const ttsAi = getGeminiTtsClient();
-      if (!ttsAi) {
-        return res.status(503).json({
-          error: "Studio speech engine is not configured",
-          code: "TTS_UNAVAILABLE",
-        });
-      }
-
-      const modelsToTry = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
-      let base64Audio: string | undefined;
-      let usedModel = modelsToTry[0];
-      let lastError: any = null;
-      let sawQuotaLimit = false;
-
-      for (const modelName of modelsToTry) {
-        try {
-          const interaction = await ttsAi.interactions.create({
-            model: modelName,
-            input: [
-              {
-                type: "text",
-                text: cleanText,
-                annotations: [
-                  {
-                    type: "speech_metadata",
-                    style: isNe
-                      ? "Natural, warm, fluent native Nepali teacher speaking clearly word-for-word without adding or skipping any words"
-                      : "Natural, warm, human-sounding educator speaking clearly word-for-word without adding or skipping any words",
-                  },
-                ],
-              },
-            ],
-            response_format: { type: "audio" },
-            generation_config: {
-              speech_config: [
-                {
-                  language: targetLang,
-                  voice: targetVoice,
-                },
-              ],
-            },
-            store: false,
-          });
-          if (interaction.output_audio?.data) {
-            base64Audio = interaction.output_audio.data;
-            usedModel = modelName;
-            break;
-          }
-        } catch (modelErr: any) {
-          lastError = modelErr;
-          const msg = String(modelErr?.message || modelErr || "");
-          if (msg.includes("429") || msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("quota")) {
-            sawQuotaLimit = true;
-          }
-        }
-      }
-
-      if (!base64Audio) {
-        const msg = String(lastError?.message || "No audio bytes returned from speech engine");
-        if (sawQuotaLimit) {
-          return res.status(429).json({
-            error: isNe
-              ? "स्टुडियो आवाजको दैनिक निःशुल्क सीमा पूरा भएको छ। पहिले सुनिएका पाठ तुरुन्त चल्नेछन्।"
-              : "Daily studio voice quota has been reached. Previously cached lessons still play instantly.",
-            code: "TTS_QUOTA_EXCEEDED",
-          });
-        }
-        return res.status(502).json({ error: msg, code: "TTS_ERROR" });
-      }
-
-      if (ttsAudioCache.size >= 200) {
-        const oldestKey = ttsAudioCache.keys().next().value;
-        if (oldestKey) ttsAudioCache.delete(oldestKey);
-      }
-      ttsAudioCache.set(digest, {
-        audioBase64: base64Audio,
-        mimeType: "audio/wav",
-        voice: targetVoice,
-        model: usedModel,
-      });
-      try {
-        const tmpFile = `${diskFile}.tmp`;
-        fs.writeFileSync(tmpFile, Buffer.from(base64Audio, "base64"));
-        fs.renameSync(tmpFile, diskFile);
-      } catch {
-        // Non-fatal cache write failure
-      }
-
+      const targetLang = language === "ne" ? "ne" : "en";
+      const result = await synthesizeAndCacheStudioTts(text, targetLang);
       return res.json({
         success: true,
-        cached: false,
+        cached: result.cached,
         engine: "studio",
-        voice: targetVoice,
-        model: usedModel,
-        mimeType: "audio/wav",
-        audioBase64: base64Audio,
+        voice: result.voice,
+        model: result.model,
+        mimeType: result.mimeType,
+        audioBase64: result.audioBase64,
       });
     } catch (err: any) {
+      if (err instanceof StudioTtsSynthesisError) {
+        return res.status(err.status).json({ error: err.message, code: err.code });
+      }
       console.error("TTS narrate error:", err?.message || err);
       const errMsg = err?.message || "Neural speech synthesis failed";
       const isQuota = String(errMsg).includes("429") || String(errMsg).toLowerCase().includes("quota");
@@ -3348,37 +3668,140 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     }
   });
 
+  // 12.2 POST /api/commerce/payments/fonepay/initiate (Server-authoritative FonePay EMVCo QR session)
+  app.post("/api/commerce/payments/fonepay/initiate", async (req, res) => {
+    try {
+      const { orderIdOrNumber, merchantName, panNumber, city } = req.body || {};
+      if (!orderIdOrNumber) {
+        return res.status(400).json({ error: "orderIdOrNumber is required" });
+      }
+      const order = await getOrderByIdOrNumber(String(orderIdOrNumber));
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      const session = createFonepayQrSession({
+        orderNumber: order.orderNumber,
+        amountNpr: order.totalNpr,
+        merchantName: typeof merchantName === "string" && merchantName.trim() ? merchantName.trim() : "NepalAI Commerce",
+        panNumber: typeof panNumber === "string" ? panNumber : undefined,
+        city: typeof city === "string" ? city : "Kathmandu",
+        purpose: `Order #${order.orderNumber}`,
+      });
+      return res.json(session);
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || "Failed to initiate FonePay QR session" });
+    }
+  });
+
   // 12.5 POST /api/commerce/payments/fonepay/verify
   app.post("/api/commerce/payments/fonepay/verify", async (req, res) => {
     try {
-      const { orderIdOrNumber, traceId, amountNpr } = req.body;
+      const { orderIdOrNumber, traceId, amountNpr } = req.body || {};
       if (!orderIdOrNumber || !traceId) {
         return res.status(400).json({ error: "orderIdOrNumber and traceId are required" });
       }
-      const order = await getOrderByIdOrNumber(orderIdOrNumber);
+      const order = await getOrderByIdOrNumber(String(orderIdOrNumber));
       if (!order) {
         return res.status(404).json({ error: "Order not found" });
       }
 
-      const paidNpr = Number(amountNpr ?? order.totalNpr);
+      const check = verifyFonepayQrPayment({
+        invoiceNumber: `INV-${order.orderNumber.replace(/[^A-Za-z0-9]/g, "")}`,
+        traceId: String(traceId).trim(),
+        amountNpr: amountNpr ?? order.totalNpr,
+        expectedAmountNpr: Number(order.totalNpr),
+      });
+      if (!check.verified) {
+        return res.status(400).json({ success: false, ...check });
+      }
+
       const updatedOrder = await recordVerifiedPayment({
         orderIdOrNumber: order.id,
         gateway: "fonepay",
-        transactionId: String(traceId).trim(),
-        amountNpr: paidNpr,
-        rawResponse: { mode: "nepal_qr_emvco_reconciled", traceId: String(traceId).trim() },
+        transactionId: check.transactionId,
+        amountNpr: check.amountNpr,
+        rawResponse: check.rawResponse,
       });
 
       return res.json({
         success: true,
-        verified: true,
-        gateway: "fonepay",
-        transactionId: String(traceId).trim(),
-        amountNpr: paidNpr,
+        ...check,
         order: updatedOrder,
       });
     } catch (err: any) {
-      return res.status(400).json({ success: false, error: err.message || "Failed to reconcile Nepal QR payment" });
+      return res.status(400).json({ success: false, error: err?.message || "Failed to reconcile Nepal QR payment" });
+    }
+  });
+
+  // 12.7 POST /api/commerce/payments/visa/initiate (PCI-safe Tokenized Visa 3DS Checkout Stub)
+  app.post("/api/commerce/payments/visa/initiate", async (req, res) => {
+    try {
+      const { orderIdOrNumber, currency } = req.body || {};
+      if (!orderIdOrNumber) {
+        return res.status(400).json({ error: "orderIdOrNumber is required" });
+      }
+      const order = await getOrderByIdOrNumber(String(orderIdOrNumber));
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      const totalNpr = Number(order.totalNpr) || 0;
+      const approxUsd = Math.max(1, Math.round((totalNpr / 135) * 100) / 100);
+      const session = createVisaCardSession({
+        orderNumber: order.orderNumber,
+        amountNpr: totalNpr,
+        amountUsd: approxUsd,
+        currency: currency === "USD" ? "USD" : "NPR",
+        customerName: order.shippingAddress?.fullName,
+        description: `Order #${order.orderNumber}`,
+      });
+      return res.json(session);
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || "Failed to initiate Visa 3DS checkout" });
+    }
+  });
+
+  // 12.8 POST /api/commerce/payments/visa/verify (HMAC-verified Visa 3DS settlement)
+  app.post("/api/commerce/payments/visa/verify", async (req, res) => {
+    try {
+      const { orderIdOrNumber, sessionId, signature, authCode, currency } = req.body || {};
+      if (!orderIdOrNumber || !sessionId) {
+        return res.status(400).json({ error: "orderIdOrNumber and sessionId are required" });
+      }
+      const order = await getOrderByIdOrNumber(String(orderIdOrNumber));
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      const totalNpr = Number(order.totalNpr) || 0;
+      const approxUsd = Math.max(1, Math.round((totalNpr / 135) * 100) / 100);
+      const verification = verifyVisaCardPayment({
+        sessionId: String(sessionId),
+        orderNumber: order.orderNumber,
+        amountNpr: totalNpr,
+        amountUsd: approxUsd,
+        currency: currency === "USD" ? "USD" : "NPR",
+        signature: typeof signature === "string" ? signature : undefined,
+        authCode: typeof authCode === "string" ? authCode : undefined,
+      });
+
+      if (!verification.verified) {
+        return res.status(400).json({ success: false, ...verification });
+      }
+
+      const updatedOrder = await recordVerifiedPayment({
+        orderIdOrNumber: order.id,
+        gateway: "visa_card",
+        transactionId: verification.transactionId,
+        amountNpr: totalNpr,
+        rawResponse: verification.rawResponse,
+      });
+
+      return res.json({
+        success: true,
+        ...verification,
+        order: updatedOrder,
+      });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err?.message || "Failed to verify Visa Card payment" });
     }
   });
 
@@ -5180,9 +5603,303 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       }
       const adminId = req.user?.email || req.user?.uid || "admin";
       const lesson = upsertCurriculumLesson(chapterId, req.body && typeof req.body === "object" ? req.body : {}, adminId);
-      return res.json({ success: true, lesson });
+      let audioWarm: AudioWarmJobStatus | null = null;
+      if (lesson.status === "published") {
+        const segments = collectLessonAudioSegments(lesson);
+        const cachedSegments = segments.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+        audioWarm = {
+          chapterId: lesson.chapterId,
+          state: cachedSegments >= segments.length ? "completed" : "warming",
+          totalSegments: segments.length,
+          cachedSegments,
+          newlySynthesized: 0,
+          startedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          message:
+            cachedSegments >= segments.length
+              ? "All English and Nepali studio audio clips ready."
+              : "Warming English and Nepali studio audio in background.",
+        };
+        audioWarmJobs.set(lesson.chapterId, audioWarm);
+        void warmLessonStudioAudio(lesson);
+      }
+      return res.json({ success: true, lesson, audioWarm });
     } catch (error: any) {
       return res.status(400).json({ success: false, error: error?.message || "Failed to save curriculum lesson" });
+    }
+  });
+
+  app.post("/api/academy/curriculum/lessons/:chapterId/warm-audio", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format." });
+      }
+      const data = listCurriculumLessons(true);
+      const lesson = data.lessons.find((l) => l.chapterId === chapterId);
+      if (!lesson) {
+        return res.status(404).json({ success: false, error: `Lesson ${chapterId} not found.` });
+      }
+      const segments = collectLessonAudioSegments(lesson);
+      const cachedSegments = segments.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+      const initialStatus: AudioWarmJobStatus = {
+        chapterId: lesson.chapterId,
+        state: cachedSegments >= segments.length ? "completed" : "warming",
+        totalSegments: segments.length,
+        cachedSegments,
+        newlySynthesized: 0,
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        message:
+          cachedSegments >= segments.length
+            ? `All ${segments.length} studio audio segments are already cached on disk.`
+            : `Warming ${segments.length - cachedSegments} remaining studio audio segments in background.`,
+      };
+      audioWarmJobs.set(lesson.chapterId, initialStatus);
+      if (cachedSegments < segments.length) {
+        void warmLessonStudioAudio(lesson);
+      }
+      return res.json({ success: true, audioWarm: initialStatus });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to warm lesson audio" });
+    }
+  });
+
+  app.get("/api/academy/curriculum/lessons/:chapterId/warm-status", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const chapterId = String(req.params.chapterId || "").trim();
+      if (!isValidChapterId(chapterId)) {
+        return res.status(400).json({ success: false, error: "Invalid chapter ID format." });
+      }
+      const existing = audioWarmJobs.get(chapterId);
+      if (existing) {
+        return res.json({ success: true, audioWarm: existing });
+      }
+      const data = listCurriculumLessons(true);
+      const lesson = data.lessons.find((l) => l.chapterId === chapterId);
+      if (!lesson) {
+        return res.status(404).json({ success: false, error: `Lesson ${chapterId} not found.` });
+      }
+      const segments = collectLessonAudioSegments(lesson);
+      const cachedSegments = segments.filter((s) => isStudioTtsCached(s.text, s.language)).length;
+      return res.json({
+        success: true,
+        audioWarm: {
+          chapterId,
+          state: cachedSegments >= segments.length ? "completed" : "idle",
+          totalSegments: segments.length,
+          cachedSegments,
+          newlySynthesized: 0,
+          startedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to fetch warm status" });
+    }
+  });
+
+  // Admin: Pre-warm all published lessons in an entire level (0-8)
+  app.post("/api/academy/curriculum/levels/:level/warm-audio", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const level = Number(req.params.level);
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+      const data = listCurriculumLessons(true);
+      const snapshot = getLevelAudioCoverageSnapshot(level, data.lessons);
+      if (snapshot.publishedLessons === 0) {
+        return res.status(404).json({ success: false, error: `No published lessons found for Level ${level}.` });
+      }
+
+      const initialJob: LevelAudioWarmJobStatus = {
+        level,
+        state: snapshot.cachedSegments >= snapshot.totalSegments ? "completed" : "warming",
+        totalLessons: snapshot.publishedLessons,
+        totalSegments: snapshot.totalSegments,
+        cachedSegments: snapshot.cachedSegments,
+        newlySynthesized: 0,
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        message:
+          snapshot.cachedSegments >= snapshot.totalSegments
+            ? `All ${snapshot.totalSegments} studio audio segments for Level ${level} are already cached.`
+            : `Pre-warming Level ${level} audio in background (${snapshot.cachedSegments}/${snapshot.totalSegments} currently cached).`,
+      };
+      levelWarmJobs.set(level, initialJob);
+      if (snapshot.cachedSegments < snapshot.totalSegments) {
+        void warmLevelStudioAudio(level);
+      }
+      return res.json({ success: true, levelWarm: initialJob });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to pre-warm level studio audio" });
+    }
+  });
+
+  // Admin: Overview of audio cache coverage across all levels & chapters
+  app.get("/api/academy/curriculum/levels/warm-status", requireAuth, requireSuperAdmin, (_req: AuthRequest, res) => {
+    try {
+      const data = listCurriculumLessons(true);
+      const levels = [];
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        levels.push(getLevelAudioCoverageSnapshot(lvl, data.lessons));
+      }
+      const chapters = data.lessons.map((l) => getLessonAudioCoverage(l));
+      return res.json({ success: true, levels, chapters });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load level warm coverage" });
+    }
+  });
+
+  // Public learner-safe summary of offline study pack & cached audio readiness per level
+  app.get("/api/academy/study-pack/coverage", (_req, res) => {
+    try {
+      const data = listCurriculumLessons(false);
+      const levels = [];
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        const snap = getLevelAudioCoverageSnapshot(lvl, data.lessons);
+        levels.push({
+          level: lvl,
+          publishedLessons: snap.publishedLessons,
+          totalAudioSegments: snap.totalSegments,
+          cachedAudioSegments: snap.cachedSegments,
+          audioReadinessPct: snap.percentCached,
+          notesAndDiagramsReady: snap.publishedLessons > 0,
+        });
+      }
+      return res.json({ success: true, levels });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to read study pack coverage" });
+    }
+  });
+
+  // Offline Study Pack Download Payload per Level (Level 0 open to guests; Levels 1-8 require sign-in + active tier entitlement)
+  app.get("/api/academy/study-pack/:level", optionalAuth, (req: AuthRequest, res) => {
+    try {
+      const level = Number(req.params.level);
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+
+      if (level >= 1 && !req.user) {
+        return res.status(401).json({
+          success: false,
+          error: `Sign in free to download the Level ${level} Offline Study Pack. Level 0 Orientation is always free without signing in.`,
+          code: "AUTH_REQUIRED_FOR_LEVEL",
+        });
+      }
+
+      const pricing = getAcademyPricingSettings();
+      if (level >= 1 && req.user && pricing.accessMode === "nominal_paid") {
+        const entitlements = getUserAcademyEntitlements(req.user.uid, pricing.accessMode);
+        if (!entitlements.unlockedLevels.includes(level)) {
+          return res.status(403).json({
+            success: false,
+            error: `Level ${level} Offline Study Pack requires an active unlock for Level ${level}.`,
+            code: "LEVEL_ENTITLEMENT_REQUIRED",
+          });
+        }
+      }
+
+      const levelMeta = BLUEPRINT_LEVELS.find((l) => l.level === level);
+      if (!levelMeta) {
+        return res.status(404).json({ success: false, error: `Level ${level} metadata not found.` });
+      }
+
+      const data = listCurriculumLessons(false);
+      const lessons = data.lessons.filter((l) => l.level === level);
+      const deepGuides: Record<string, (typeof LESSON_DEEP_GUIDES)[string]> = {};
+      const diagrams: Record<string, ReturnType<typeof getLessonDiagramConfig>> = {};
+      const glossaryMap = new Map<string, (typeof PLAIN_GLOSSARY_TERMS)[number]>();
+
+      const audioClips: Array<{
+        chapterId: string;
+        sectionKey: string;
+        sectionLabel: string;
+        language: "en" | "ne";
+        voice: string;
+        mimeType: string;
+        audioBase64: string;
+      }> = [];
+
+      const MAX_PACK_AUDIO_CHARS = 16_000_000;
+      let totalAudioBase64Chars = 0;
+      let totalAvailableSegments = 0;
+      let totalCachedSegments = 0;
+      let truncatedBySizeLimit = false;
+
+      for (const lesson of lessons) {
+        const guide = LESSON_DEEP_GUIDES[lesson.chapterId];
+        if (guide) {
+          deepGuides[lesson.chapterId] = guide;
+        }
+        diagrams[lesson.chapterId] = getLessonDiagramConfig(lesson.chapterId);
+
+        const corpus = [
+          lesson.titleEn,
+          lesson.subtitleEn,
+          lesson.simpleExplanationEn,
+          lesson.technicalDeepDiveEn,
+          lesson.workedExampleEn,
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        for (const term of PLAIN_GLOSSARY_TERMS) {
+          if (term.aliases.some((a) => corpus.includes(a.toLowerCase()))) {
+            glossaryMap.set(term.id, term);
+          }
+        }
+
+        const segs = collectLessonAudioSegments(lesson);
+        totalAvailableSegments += segs.length;
+
+        // Prioritize full lesson EN/NE clips before individual section clips if bundle size grows
+        const prioritized = [
+          ...segs.filter((s) => s.sectionKey.startsWith("full")),
+          ...segs.filter((s) => !s.sectionKey.startsWith("full")),
+        ];
+
+        for (const seg of prioritized) {
+          const cachedAudio = readCachedStudioTtsBase64(seg.text, seg.language);
+          if (!cachedAudio) continue;
+          totalCachedSegments += 1;
+          if (totalAudioBase64Chars + cachedAudio.audioBase64.length <= MAX_PACK_AUDIO_CHARS) {
+            totalAudioBase64Chars += cachedAudio.audioBase64.length;
+            audioClips.push({
+              chapterId: lesson.chapterId,
+              sectionKey: seg.sectionKey,
+              sectionLabel: seg.sectionLabel,
+              language: seg.language,
+              voice: cachedAudio.voice,
+              mimeType: cachedAudio.mimeType,
+              audioBase64: cachedAudio.audioBase64,
+            });
+          } else {
+            truncatedBySizeLimit = true;
+          }
+        }
+      }
+
+      return res.json({
+        success: true,
+        generatedAt: new Date().toISOString(),
+        level,
+        levelMeta,
+        lessons,
+        deepGuides,
+        diagrams,
+        glossaryTerms: Array.from(glossaryMap.values()),
+        audioClips,
+        audioStats: {
+          totalAvailableSegments,
+          cachedSegments: totalCachedSegments,
+          embeddedClips: audioClips.length,
+          truncatedBySizeLimit,
+        },
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to build offline study pack" });
     }
   });
 
@@ -5213,15 +5930,17 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       const body = req.body || {};
       const certificateId = typeof body.certificateId === "string" ? body.certificateId.trim() : "";
       const examScore = typeof body.examScore === "number" ? body.examScore : Number(body.examScore);
+      const courseId = (typeof body.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : "course-mastery-all").slice(0, 80);
+      const minPass = courseId.startsWith("blueprint-level-") ? 70 : 80;
       if (!/^[A-Za-z0-9_-]{4,64}$/.test(certificateId)) {
         return res.status(400).json({ success: false, error: "Invalid certificateId format." });
       }
-      if (!Number.isFinite(examScore) || examScore < 80 || examScore > 100) {
-        return res.status(400).json({ success: false, error: "Certificate requires a verified score between 80 and 100." });
+      if (!Number.isFinite(examScore) || examScore < minPass || examScore > 100) {
+        return res.status(400).json({ success: false, error: `Certificate requires a verified score between ${minPass} and 100.` });
       }
       const totalModulesRaw = Number(body.totalModules);
       const totalModules = Number.isFinite(totalModulesRaw)
-        ? Math.max(1, Math.min(24, Math.round(totalModulesRaw)))
+        ? Math.max(1, Math.min(40, Math.round(totalModulesRaw)))
         : 12;
 
       const certificate = registerPublicCertificate({
@@ -5231,7 +5950,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
             ? body.recipientName.trim()
             : req.user?.name || "NepalAI Graduate"
         ).slice(0, 80),
-        courseId: (typeof body.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : "course-mastery-all").slice(0, 80),
+        courseId,
         courseTitle: (
           typeof body.courseTitle === "string" && body.courseTitle.trim()
             ? body.courseTitle.trim()
@@ -5245,6 +5964,321 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       return res.status(201).json({ success: true, certificate });
     } catch (error: any) {
       return res.status(400).json({ success: false, error: error?.message || "Failed to register certificate" });
+    }
+  });
+
+  app.get("/api/academy/pricing", (_req, res) => {
+    try {
+      const pricing = getAcademyPricingSettings();
+      return res.json({
+        success: true,
+        isCurrentlyFreeLaunch: pricing.accessMode === "free_launch",
+        pricing,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load academy pricing" });
+    }
+  });
+
+  app.get("/api/academy/entitlements/me", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const pricing = getAcademyPricingSettings();
+      const entitlements = getUserAcademyEntitlements(req.user!.uid, pricing.accessMode);
+      return res.json({
+        success: true,
+        isCurrentlyFreeLaunch: pricing.accessMode === "free_launch",
+        ...entitlements,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load entitlements" });
+    }
+  });
+
+  app.post("/api/academy/checkout/preview", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const body = req.body || {};
+      const level = Number(body.level);
+      const method = body.method === "visa_card" ? "visa_card" : "fonepay_qr";
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+      const pricing = getAcademyPricingSettings();
+      const isFreeNow = pricing.accessMode === "free_launch" || level === 0;
+      const futureFeeNpr = pricing.levelFeesNpr[String(level)] ?? 0;
+      const futureFeeUsd = pricing.levelFeesUsd[String(level)] ?? 0;
+      const dueNowNpr = isFreeNow ? 0 : futureFeeNpr;
+      const dueNowUsd = isFreeNow ? 0 : futureFeeUsd;
+      const refCode = `NAI-L${level}-${String(Date.now()).slice(-6)}`;
+
+      const fonepayPreview =
+        method === "fonepay_qr" && pricing.supportedGateways.fonepayQr
+          ? generateNepalQRInvoicePayload({
+              orderNumber: refCode,
+              amountNpr: isFreeNow ? futureFeeNpr : dueNowNpr,
+              merchantName: pricing.fonepayMerchantLabel || "NepalAI Learning Academy",
+              city: "Kathmandu",
+            })
+          : null;
+
+      return res.json({
+        success: true,
+        level,
+        method,
+        accessMode: pricing.accessMode,
+        isCurrentlyFree: isFreeNow,
+        dueNowNpr,
+        dueNowUsd,
+        futureFeeNpr,
+        futureFeeUsd,
+        supportedGateways: pricing.supportedGateways,
+        referenceCode: refCode,
+        fonepayPreview,
+      });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to generate checkout preview" });
+    }
+  });
+
+  app.post("/api/admin/academy/entitlements/grant", requireAuth, requireSuperAdmin, (req: AuthRequest, res) => {
+    try {
+      const body = req.body || {};
+      const userUid = typeof body.userUid === "string" ? body.userUid.trim() : "";
+      const level = Number(body.level);
+      const grantedBy =
+        body.grantedBy === "fonepay_qr" ||
+        body.grantedBy === "visa_card" ||
+        body.grantedBy === "free_launch"
+          ? body.grantedBy
+          : "admin_scholarship";
+      const referenceId =
+        typeof body.referenceId === "string" && body.referenceId.trim()
+          ? body.referenceId.trim()
+          : `SCHOLAR-${Date.now()}`;
+      if (!userUid || !/^[A-Za-z0-9_-]{3,128}$/.test(userUid)) {
+        return res.status(400).json({ success: false, error: "Valid userUid is required." });
+      }
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+      const pricing = getAcademyPricingSettings();
+      const record = grantUserAcademyLevelEntitlement({
+        userUid,
+        level,
+        grantedBy,
+        referenceId,
+        amountNpr: Number(body.amountNpr ?? pricing.levelFeesNpr[String(level)] ?? 0),
+        amountUsd: Number(body.amountUsd ?? pricing.levelFeesUsd[String(level)] ?? 0),
+      });
+      return res.status(201).json({ success: true, entitlement: record });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to grant level entitlement" });
+    }
+  });
+
+  // Server-authoritative LMS Tiered Checkout Stub (FonePay QR & Visa Card 3DS)
+  app.post("/api/academy/checkout/initiate", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const body = req.body || {};
+      const level = Number(body.level);
+      const method: "fonepay_qr" | "visa_card" = body.method === "visa_card" ? "visa_card" : "fonepay_qr";
+      const previewGatewayStub = Boolean(body.previewGatewayStub);
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+
+      const pricing = getAcademyPricingSettings();
+      const levelMeta = BLUEPRINT_LEVELS.find((l) => l.level === level);
+      const baseFeeNpr = pricing.levelFeesNpr[String(level)] ?? 0;
+      const baseFeeUsd = pricing.levelFeesUsd[String(level)] ?? 0;
+      const isLaunchFree = pricing.accessMode === "free_launch" || level === 0;
+      const billableNpr = isLaunchFree && !previewGatewayStub ? 0 : baseFeeNpr;
+      const billableUsd = isLaunchFree && !previewGatewayStub ? 0 : baseFeeUsd;
+      const orderNumber = `LMS-L${level}-${req.user!.uid.slice(0, 4).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+
+      if (method === "fonepay_qr" && !pricing.supportedGateways.fonepayQr) {
+        return res.status(400).json({ success: false, error: "FonePay QR gateway is currently disabled in pricing settings." });
+      }
+      if (method === "visa_card" && !pricing.supportedGateways.visaCard) {
+        return res.status(400).json({ success: false, error: "Visa Card gateway is currently disabled in pricing settings." });
+      }
+
+      const fonepaySession =
+        method === "fonepay_qr"
+          ? createFonepayQrSession({
+              orderNumber,
+              amountNpr: billableNpr > 0 ? billableNpr : baseFeeNpr,
+              merchantName: pricing.fonepayMerchantLabel || "NepalAI Learning Academy",
+              purpose: `Level ${level} LMS Tier`,
+            })
+          : null;
+
+      const visaSession =
+        method === "visa_card"
+          ? createVisaCardSession({
+              orderNumber,
+              amountUsd: billableUsd > 0 ? billableUsd : baseFeeUsd,
+              amountNpr: billableNpr > 0 ? billableNpr : baseFeeNpr,
+              currency: pricing.visaSettlementCurrency || "USD",
+              customerName: req.user?.name || "NepalAI Learner",
+              customerEmail: req.user?.email,
+              description: `Level ${level} LMS Tier`,
+            })
+          : null;
+
+      return res.json({
+        success: true,
+        orderNumber,
+        level,
+        levelTitleEn: levelMeta?.titleEn || `Level ${level}`,
+        levelTitleNe: levelMeta?.titleNe || `तह ${level}`,
+        method,
+        accessMode: pricing.accessMode,
+        isLaunchFree,
+        previewGatewayStub,
+        baseFeeNpr,
+        baseFeeUsd,
+        dueNowNpr: isLaunchFree ? 0 : baseFeeNpr,
+        dueNowUsd: isLaunchFree ? 0 : baseFeeUsd,
+        simulatedGatewayAmountNpr: baseFeeNpr,
+        simulatedGatewayAmountUsd: baseFeeUsd,
+        fonepaySession,
+        visaSession,
+      });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to initiate LMS checkout" });
+    }
+  });
+
+  app.post("/api/academy/checkout/confirm", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const body = req.body || {};
+      const level = Number(body.level);
+      const method: "fonepay_qr" | "visa_card" | "free_launch" =
+        body.method === "visa_card"
+          ? "visa_card"
+          : body.method === "fonepay_qr"
+            ? "fonepay_qr"
+            : "free_launch";
+      if (!Number.isInteger(level) || level < 0 || level > 8) {
+        return res.status(400).json({ success: false, error: "Level must be an integer between 0 and 8." });
+      }
+
+      const pricing = getAcademyPricingSettings();
+      const levelMeta = BLUEPRINT_LEVELS.find((l) => l.level === level);
+      const baseFeeNpr = pricing.levelFeesNpr[String(level)] ?? 0;
+      const baseFeeUsd = pricing.levelFeesUsd[String(level)] ?? 0;
+      const isLaunchFree = pricing.accessMode === "free_launch" || level === 0;
+      const orderNumber =
+        typeof body.orderNumber === "string" && body.orderNumber.trim()
+          ? body.orderNumber.trim().slice(0, 64)
+          : `LMS-L${level}-${Date.now().toString(36).toUpperCase()}`;
+
+      let transactionId = `LAUNCH-PASS-L${level}-${Date.now().toString(36).toUpperCase()}`;
+      let mode: "free_launch" | "sandbox" | "live" = "free_launch";
+      let currency: "NPR" | "USD" = method === "visa_card" ? (pricing.visaSettlementCurrency || "USD") : "NPR";
+
+      if (method === "fonepay_qr" && (pricing.accessMode === "nominal_paid" || body.previewGatewayStub)) {
+        const traceId = String(body.traceId || `FP-STUB-${Date.now().toString(36).toUpperCase()}`);
+        const invoiceNumber = String(body.invoiceNumber || `INV-${orderNumber.replace(/[^A-Za-z0-9]/g, "")}`);
+        const check = verifyFonepayQrPayment({
+          invoiceNumber,
+          traceId,
+          amountNpr: baseFeeNpr,
+          expectedAmountNpr: baseFeeNpr,
+        });
+        if (!check.verified) {
+          return res.status(400).json({ success: false, error: check.message });
+        }
+        transactionId = check.transactionId;
+        mode = check.rawResponse?.mode?.includes("live") ? "live" : "sandbox";
+        currency = "NPR";
+      } else if (method === "visa_card" && (pricing.accessMode === "nominal_paid" || body.previewGatewayStub)) {
+        const sessionId = String(body.sessionId || "");
+        const check = verifyVisaCardPayment({
+          sessionId,
+          orderNumber,
+          amountUsd: baseFeeUsd,
+          amountNpr: baseFeeNpr,
+          currency,
+          signature: typeof body.signature === "string" ? body.signature : undefined,
+        });
+        if (!check.verified) {
+          return res.status(400).json({ success: false, error: check.message });
+        }
+        transactionId = check.transactionId;
+        mode = check.rawResponse?.mode?.includes("live") ? "live" : "sandbox";
+      }
+
+      const entitlement = grantUserAcademyLevelEntitlement({
+        userUid: req.user!.uid,
+        level,
+        grantedBy: isLaunchFree && !body.previewGatewayStub ? "free_launch" : method,
+        referenceId: transactionId,
+        amountNpr: isLaunchFree && !body.previewGatewayStub ? 0 : baseFeeNpr,
+        amountUsd: isLaunchFree && !body.previewGatewayStub ? 0 : baseFeeUsd,
+      });
+
+      const paidNpr = isLaunchFree && !body.previewGatewayStub ? 0 : baseFeeNpr;
+      const paidUsd = isLaunchFree && !body.previewGatewayStub ? 0 : baseFeeUsd;
+
+      const receipt = createAcademyBillingReceipt({
+        userUid: req.user!.uid,
+        learnerName: req.user?.name || req.user?.email?.split("@")[0] || "NepalAI Learner",
+        level,
+        levelTitleEn: levelMeta?.titleEn || `Level ${level}`,
+        levelTitleNe: levelMeta?.titleNe || `तह ${level}`,
+        gateway: isLaunchFree && !body.previewGatewayStub ? "free_launch" : method,
+        mode: isLaunchFree && !body.previewGatewayStub ? "free_launch" : mode,
+        currency,
+        baseFeeNpr,
+        baseFeeUsd,
+        discountNpr: isLaunchFree && !body.previewGatewayStub ? baseFeeNpr : 0,
+        discountUsd: isLaunchFree && !body.previewGatewayStub ? baseFeeUsd : 0,
+        paidNpr,
+        paidUsd,
+        transactionId,
+        referenceId: orderNumber,
+        status: isLaunchFree && !body.previewGatewayStub ? "launch_pass" : "settled",
+      });
+
+      return res.status(201).json({
+        success: true,
+        verified: true,
+        entitlement,
+        receipt,
+      });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error?.message || "Failed to confirm LMS checkout" });
+    }
+  });
+
+  app.get("/api/academy/billing/my-receipts", requireAuth, (req: AuthRequest, res) => {
+    try {
+      const pricing = getAcademyPricingSettings();
+      const entitlements = getUserAcademyEntitlements(req.user!.uid, pricing.accessMode);
+      const receipts = getAcademyBillingReceiptsForUser(req.user!.uid);
+      return res.json({
+        success: true,
+        accessMode: pricing.accessMode,
+        unlockedLevels: entitlements.unlockedLevels,
+        receipts,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load billing receipts" });
+    }
+  });
+
+  app.get("/api/admin/academy/billing/ledger", requireAuth, requireSuperAdmin, (_req: AuthRequest, res) => {
+    try {
+      const pricing = getAcademyPricingSettings();
+      const receipts = getAllAcademyBillingReceiptsForAdmin(40);
+      return res.json({
+        success: true,
+        pricing,
+        receipts,
+      });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load admin billing ledger" });
     }
   });
 

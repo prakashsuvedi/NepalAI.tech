@@ -1,5 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ThemeMode, Language } from '../types';
 import { TRANSLATIONS } from '../data/translations';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
@@ -66,14 +66,15 @@ import { convertFromSqFeet, convertFromRopaniSystem, convertFromBighaSystem, con
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { EmptyState } from './ui/EmptyState';
 import { Badge } from './ui/Badge';
-const EvMobilityCalculator = lazy(() => import('./daily/EvMobilityCalculator').then((m) => ({ default: m.EvMobilityCalculator })));
-const NepseCapitalTerminal = lazy(() => import('./daily/NepseCapitalTerminal').then((m) => ({ default: m.NepseCapitalTerminal })));
-const ItExportRemittanceTerminal = lazy(() => import('./daily/ItExportRemittanceTerminal').then((m) => ({ default: m.ItExportRemittanceTerminal })));
-const BullionJewelryTerminal = lazy(() => import('./daily/BullionJewelryTerminal').then((m) => ({ default: m.BullionJewelryTerminal })));
-const KhataBillSnapper = lazy(() => import('./daily/KhataBillSnapper').then((m) => ({ default: m.KhataBillSnapper })));
-const ContractRiskScanner = lazy(() => import('./daily/ContractRiskScanner').then((m) => ({ default: m.ContractRiskScanner })));
-const HealthReportTranslator = lazy(() => import('./daily/HealthReportTranslator').then((m) => ({ default: m.HealthReportTranslator })));
-const SarkariCounterNavigator = lazy(() => import('./daily/SarkariCounterNavigator').then((m) => ({ default: m.SarkariCounterNavigator })));
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+const EvMobilityCalculator = lazyWithRetry(() => import('./daily/EvMobilityCalculator').then((m) => ({ default: m.EvMobilityCalculator })));
+const NepseCapitalTerminal = lazyWithRetry(() => import('./daily/NepseCapitalTerminal').then((m) => ({ default: m.NepseCapitalTerminal })));
+const ItExportRemittanceTerminal = lazyWithRetry(() => import('./daily/ItExportRemittanceTerminal').then((m) => ({ default: m.ItExportRemittanceTerminal })));
+const BullionJewelryTerminal = lazyWithRetry(() => import('./daily/BullionJewelryTerminal').then((m) => ({ default: m.BullionJewelryTerminal })));
+const KhataBillSnapper = lazyWithRetry(() => import('./daily/KhataBillSnapper').then((m) => ({ default: m.KhataBillSnapper })));
+const ContractRiskScanner = lazyWithRetry(() => import('./daily/ContractRiskScanner').then((m) => ({ default: m.ContractRiskScanner })));
+const HealthReportTranslator = lazyWithRetry(() => import('./daily/HealthReportTranslator').then((m) => ({ default: m.HealthReportTranslator })));
+const SarkariCounterNavigator = lazyWithRetry(() => import('./daily/SarkariCounterNavigator').then((m) => ({ default: m.SarkariCounterNavigator })));
 import { ReactiveResultPanel } from './ui/ReactiveResultPanel';
 import { exportFxAuditPdf, exportTaxComputationPdf, exportOfficialLetterPdf } from '../utils/pdfExport';
 import { LETTER_STARTER_PROMPTS, VOICE_SAMPLE_SCENARIOS, buildSovereignLetterDraft } from '../utils/letterDrafter';
@@ -1626,162 +1627,188 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
         </div>
 
         {/* Searchable, Filterable Daily AI Utilities Directory Controls */}
-        <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          {/* Category Filter Tabs */}
-          <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl border ${
-            isDark ? 'bg-[#0E1420] border-white/[0.09]' : 'bg-white border-[#E4E2DC]'
-          }`}>
-            {[
-              { id: 'all', labelEn: 'All Tools', labelNe: 'सबै', count: DAILY_UTILITIES_DIRECTORY.length },
-              { id: 'ai', labelEn: 'AI Copilots', labelNe: 'एआई सहयात्री', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.isAiPowered).length },
-              { id: 'financial', labelEn: 'Finance & Tax', labelNe: 'वित्तीय र कर', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'financial').length },
-              { id: 'legal', labelEn: 'Legal & Ward', labelNe: 'कानुनी र वडा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'legal').length },
-              { id: 'linguistic', labelEn: 'Voice & Health', labelNe: 'आवाज र स्वास्थ्य', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'linguistic').length },
-              { id: 'mobility', labelEn: 'EV Mobility', labelNe: 'ईभी सवारी', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'mobility').length },
-              { id: 'agri', labelEn: 'Market & Land', labelNe: 'बजार र जग्गा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'agri').length },
-            ].map((cat) => {
-              const isSelected = utilityCategoryFilter === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setUtilityCategoryFilter(cat.id as any)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
-                    isSelected
-                      ? isDark
-                        ? 'bg-sky-400 text-slate-950 font-bold'
-                        : 'bg-slate-950 text-white font-bold'
-                      : isDark
-                        ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                        : 'text-slate-700 hover:text-slate-950 hover:bg-stone-100'
-                  }`}
-                >
-                  <span>{isNe ? cat.labelNe : cat.labelEn}</span>
-                  <span className="text-xs opacity-90 font-mono">({cat.count})</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Utility Keyword Search */}
-          <div className="relative w-full md:w-80 shrink-0">
-            <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`} aria-hidden="true" />
-            <input
-              type="text"
-              value={utilitySearch}
-              onChange={(e) => setUtilitySearch(e.target.value)}
-              placeholder={isNe ? 'सेवा खोज्नुहोस् (उदा: खाता, तमसुक, कर)...' : 'Filter tools (khata, contract, 95ka, ev)...'}
-              className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm border focus:outline-hidden focus:ring-2 focus:ring-sky-500/40 min-h-[44px] ${
-                isDark
-                  ? 'border-white/15 bg-[#0E1420] text-slate-100 placeholder:text-slate-400'
-                  : 'border-[#E4E2DC] bg-white text-slate-950 placeholder:text-slate-500'
-              }`}
-            />
-            {utilitySearch && (
-              <button
-                type="button"
-                onClick={() => setUtilitySearch('')}
-                className={`absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer ${
-                  isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-950'
-                }`}
-                aria-label="Clear utility search"
-              >
-                <XCircle className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Tab Controls with 44px+ touch targets */}
-        {filteredDailyTools.length === 0 ? (
-          <div className="mt-8">
-            <EmptyState
-              icon={<Search className="h-6 w-6 text-slate-400" />}
-              title={isNe ? 'कुनै उपयोगिता फेला परेन' : 'No Utilities Matched Your Search'}
-              description={
-                isNe
-                  ? `"${utilitySearch}" सँग सम्बन्धित कुनै उपयोगिता भेटिएन। कृपया अर्को शब्द खोजी गर्नुहोस्।`
-                  : `No utility matched "${utilitySearch}". Try searching for 'khata', 'contract', '95ka', 'ev', or 'tax'.`
-              }
-              actionLabel={isNe ? 'फिल्टर हटाउनुहोस्' : 'Reset Filter'}
-              onAction={() => {
-                setUtilitySearch('');
-                setUtilityCategoryFilter('all');
-              }}
-            />
-          </div>
-        ) : (
-          <div className="mt-5 space-y-2.5">
+        <MotionConfig reducedMotion="user">
+          <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* Category Filter Tabs */}
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2"
+              className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl border ${
+                isDark ? 'bg-[#0E1420] border-white/[0.09]' : 'bg-white border-[#E4E2DC]'
+              }`}
               role="tablist"
-              aria-label="Daily AI Utilities Selection"
+              aria-label={isNe ? 'दैनिक उपकरण वर्ग' : 'Daily utility categories'}
             >
-              {displayedDailyTools.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
+              {[
+                { id: 'all', labelEn: 'All Tools', labelNe: 'सबै', count: DAILY_UTILITIES_DIRECTORY.length },
+                { id: 'ai', labelEn: 'AI Copilots', labelNe: 'एआई सहयात्री', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.isAiPowered).length },
+                { id: 'financial', labelEn: 'Finance & Tax', labelNe: 'वित्तीय र कर', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'financial').length },
+                { id: 'legal', labelEn: 'Legal & Ward', labelNe: 'कानुनी र वडा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'legal').length },
+                { id: 'linguistic', labelEn: 'Voice & Health', labelNe: 'आवाज र स्वास्थ्य', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'linguistic').length },
+                { id: 'mobility', labelEn: 'EV Mobility', labelNe: 'ईभी सवारी', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'mobility').length },
+                { id: 'agri', labelEn: 'Market & Land', labelNe: 'बजार र जग्गा', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.category === 'agri').length },
+              ].map((cat) => {
+                const isSelected = utilityCategoryFilter === cat.id;
                 return (
-                  <button
-                    key={tab.id}
-                    role="tab"
-                    aria-selected={isActive}
+                  <motion.button
+                    key={cat.id}
                     type="button"
-                    onClick={() => handleSelectToolTab(tab.id as ActiveToolTab)}
-                    className={`relative min-h-[46px] p-2 sm:p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                      isActive
+                    role="tab"
+                    aria-selected={isSelected}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => setUtilityCategoryFilter(cat.id as any)}
+                    className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
+                      isSelected
                         ? isDark
-                          ? 'bg-sky-400 text-slate-950 border-sky-400 font-bold'
-                          : 'bg-slate-950 text-white border-slate-950 font-bold'
+                          ? 'text-slate-950 font-bold'
+                          : 'text-white font-bold'
                         : isDark
-                          ? 'border-white/[0.09] bg-[#0E1420] text-slate-300 hover:text-white hover:border-white/25'
-                          : 'border-[#E4E2DC] bg-white text-slate-700 hover:text-slate-950 hover:border-stone-400'
+                          ? 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                          : 'text-slate-700 hover:text-slate-950 hover:bg-stone-100'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{isNe ? tab.labelNe : tab.labelEn}</span>
-                    {tab.isAiPowered && (
-                      <span
-                        className={`text-[9px] font-mono font-extrabold px-1 rounded shrink-0 ${
-                          isActive
-                            ? isDark ? 'bg-slate-950/15 text-slate-950' : 'bg-white/20 text-white'
-                            : isDark ? 'bg-sky-500/15 text-sky-300' : 'bg-sky-100 text-sky-800'
-                        }`}
-                      >
-                        AI
-                      </span>
+                    {isSelected && (
+                      <motion.span
+                        layoutId="daily-utility-cat-active"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.75 }}
+                        className={`absolute inset-0 rounded-lg ${isDark ? 'bg-sky-400' : 'bg-slate-950'}`}
+                        aria-hidden="true"
+                      />
                     )}
-                  </button>
+                    <span className="relative z-10">{isNe ? cat.labelNe : cat.labelEn}</span>
+                    <span className="relative z-10 text-xs opacity-90 font-mono">({cat.count})</span>
+                  </motion.button>
                 );
               })}
             </div>
-          </div>
-        )}
 
-        {/* Active Tool Interactive Container */}
-        <AnimatePresence mode="wait">
-          {isHydrating || isHydratingLocal ? (
-            <motion.div
-              key="daily-skeleton"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mt-6"
-            >
-              <BentoGridSkeleton theme={theme} type="daily" count={3} />
-            </motion.div>
+            {/* Utility Keyword Search */}
+            <div className="relative w-full md:w-80 shrink-0">
+              <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`} aria-hidden="true" />
+              <input
+                type="text"
+                value={utilitySearch}
+                onChange={(e) => setUtilitySearch(e.target.value)}
+                placeholder={isNe ? 'सेवा खोज्नुहोस् (उदा: खाता, तमसुक, कर)...' : 'Filter tools (khata, contract, 95ka, ev)...'}
+                className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm border focus:outline-hidden focus:ring-2 focus:ring-sky-500/40 min-h-[44px] ${
+                  isDark
+                    ? 'border-white/15 bg-[#0E1420] text-slate-100 placeholder:text-slate-400'
+                    : 'border-[#E4E2DC] bg-white text-slate-950 placeholder:text-slate-500'
+                }`}
+              />
+              {utilitySearch && (
+                <button
+                  type="button"
+                  onClick={() => setUtilitySearch('')}
+                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer ${
+                    isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                  aria-label="Clear utility search"
+                >
+                  <XCircle className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Tab Controls with 44px+ touch targets */}
+          {filteredDailyTools.length === 0 ? (
+            <div className="mt-8">
+              <EmptyState
+                icon={<Search className="h-6 w-6 text-slate-400" />}
+                title={isNe ? 'कुनै उपयोगिता फेला परेन' : 'No Utilities Matched Your Search'}
+                description={
+                  isNe
+                    ? `"${utilitySearch}" सँग सम्बन्धित कुनै उपयोगिता भेटिएन। कृपया अर्को शब्द खोजी गर्नुहोस्।`
+                    : `No utility matched "${utilitySearch}". Try searching for 'khata', 'contract', '95ka', 'ev', or 'tax'.`
+                }
+                actionLabel={isNe ? 'फिल्टर हटाउनुहोस्' : 'Reset Filter'}
+                onAction={() => {
+                  setUtilitySearch('');
+                  setUtilityCategoryFilter('all');
+                }}
+              />
+            </div>
           ) : (
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className={`mt-6 rounded-2xl border p-5 sm:p-7 transition-all ${
-                isDark
-                  ? 'border-white/[0.09] bg-[#0E1420]'
-                  : 'border-[#E4E2DC] bg-white shadow-xs'
-              }`}
-            >
+            <div className="mt-5 space-y-2.5">
+              <div
+                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2"
+                role="tablist"
+                aria-label="Daily AI Utilities Selection"
+              >
+                {displayedDailyTools.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <motion.button
+                      key={tab.id}
+                      role="tab"
+                      aria-selected={isActive}
+                      type="button"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => handleSelectToolTab(tab.id as ActiveToolTab)}
+                      className={`relative min-h-[46px] p-2 sm:p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                        isActive
+                          ? isDark
+                            ? 'text-slate-950 border-sky-400 font-bold'
+                            : 'text-white border-slate-950 font-bold'
+                          : isDark
+                            ? 'border-white/[0.09] bg-[#0E1420] text-slate-300 hover:text-white hover:border-white/25'
+                            : 'border-[#E4E2DC] bg-white text-slate-700 hover:text-slate-950 hover:border-stone-400'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="daily-tool-tab-active"
+                          transition={{ type: 'spring', stiffness: 430, damping: 30, mass: 0.8 }}
+                          className={`absolute inset-0 rounded-[11px] ${isDark ? 'bg-sky-400' : 'bg-slate-950'}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="relative z-10 truncate">{isNe ? tab.labelNe : tab.labelEn}</span>
+                      {tab.isAiPowered && (
+                        <span
+                          className={`relative z-10 text-[9px] font-mono font-extrabold px-1 rounded shrink-0 ${
+                            isActive
+                              ? isDark ? 'bg-slate-950/15 text-slate-950' : 'bg-white/20 text-white'
+                              : isDark ? 'bg-sky-500/15 text-sky-300' : 'bg-sky-100 text-sky-800'
+                          }`}
+                        >
+                          AI
+                        </span>
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Active Tool Interactive Container */}
+          <AnimatePresence mode="wait">
+            {isHydrating || isHydratingLocal ? (
+              <motion.div
+                key="daily-skeleton"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="mt-6"
+              >
+                <BentoGridSkeleton theme={theme} type="daily" count={3} />
+              </motion.div>
+            ) : (
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 10, scale: 0.992 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.995 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.8 }}
+                className={`mt-6 rounded-2xl border p-5 sm:p-7 transition-colors ${
+                  isDark
+                    ? 'border-white/[0.09] bg-[#0E1420]'
+                    : 'border-[#E4E2DC] bg-white shadow-xs'
+                }`}
+              >
               
               {/* ============================================================= */}
               {/* TAB 1: REAL-TIME USD TO NPR FX & NRB AI SUBSCRIPTION CONVERTER */}
@@ -3984,6 +4011,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
             </motion.div>
           )}
         </AnimatePresence>
+        </MotionConfig>
 
       </div>
     </section>

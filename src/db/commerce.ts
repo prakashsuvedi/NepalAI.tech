@@ -853,6 +853,7 @@ export async function getCommerceAnalyticsFromDb(businessId = 'biz_default') {
         esewa: orderRows.filter((o) => o.paymentMethod === 'esewa').length,
         khalti: orderRows.filter((o) => o.paymentMethod === 'khalti').length,
         fonepay: orderRows.filter((o) => o.paymentMethod === 'fonepay').length,
+        visa_card: orderRows.filter((o) => o.paymentMethod === 'visa_card' || o.paymentMethod === 'visa').length,
         cod: orderRows.filter((o) => o.paymentMethod === 'cod').length,
       },
       fulfillment: {

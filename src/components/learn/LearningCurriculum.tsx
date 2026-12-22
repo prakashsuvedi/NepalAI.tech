@@ -40,6 +40,7 @@ import {
 import { ACADEMY_DEEP_CONTENT } from '../../data/academyDeepContent';
 import { ACADEMY_VISUAL_ASSETS } from '../academy/academyImages';
 import { AcademyInteractiveLab } from '../academy/InteractiveLabs';
+import { QuizVocabText } from './QuizVocabText';
 import {
   ACADEMY_COURSES,
   LmsCourseCatalogItem,
@@ -56,7 +57,7 @@ import {
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { apiFetch } from '../../utils/apiClient';
 import { buildStudioUrl } from '../../utils/studioLink';
-import { FREE_PREVIEW_CHAPTER_IDS } from '../AiLearningAcademy';
+import { FREE_PREVIEW_CHAPTER_IDS } from '../../services/academyFirestoreService';
 import { LessonVisualDiagram } from './LessonVisualDiagram';
 
 export interface LearningCurriculumProps {
@@ -1496,9 +1497,18 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         const chosen = quizAnswers[q.id];
                         const isCorrect = chosen === q.correctIndex;
                         return (
-                          <div key={q.id} className={`p-5 rounded-2xl border space-y-3 ${subtlePanel}`}>
+                          <div
+                            key={q.id}
+                            style={{ '--quiz-stagger': qIdx } as React.CSSProperties}
+                            className={`quiz-spring-enter p-5 rounded-2xl border space-y-3 ${subtlePanel}`}
+                          >
                             <div className="text-sm font-bold leading-snug">
-                              Q{qIdx + 1}. {isNe ? q.questionNe : q.questionEn}
+                              Q{qIdx + 1}.{' '}
+                              <QuizVocabText
+                                text={isNe ? q.questionNe : q.questionEn}
+                                language={language}
+                                theme={theme}
+                              />
                             </div>
                             <div className="space-y-2">
                               {(isNe ? q.optionsNe : q.optionsEn).map((opt, optIdx) => (
@@ -1506,21 +1516,21 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                                   key={optIdx}
                                   type="button"
                                   onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                                  className={`w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-colors cursor-pointer ${
+                                  className={`quiz-option-spring w-full text-left p-3 rounded-xl border text-xs sm:text-sm cursor-pointer ${
                                     chosen === optIdx
-                                      ? 'bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950 font-semibold'
+                                      ? 'quiz-option-selected-pop bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950 font-semibold'
                                       : isDark
                                         ? 'border-white/10 bg-[#0F2040] text-slate-200 hover:border-white/25'
                                         : 'border-[#D9E6F7] bg-white text-slate-800 hover:border-slate-400'
                                   }`}
                                 >
-                                  {opt}
+                                  <QuizVocabText text={opt} language={language} theme={theme} />
                                 </button>
                               ))}
                             </div>
                             {quizSubmitted && (
                               <div
-                                className={`p-3 rounded-xl border text-xs leading-relaxed ${
+                                className={`quiz-feedback-spring p-3 rounded-xl border text-xs leading-relaxed ${
                                   isCorrect
                                     ? isDark
                                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
@@ -1531,7 +1541,11 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                                 }`}
                               >
                                 <strong>{isCorrect ? (isNe ? 'सही!' : 'Correct!') : isNe ? 'व्याख्या:' : 'Explanation:'}</strong>{' '}
-                                {isNe ? q.explanationNe : q.explanationEn}
+                                <QuizVocabText
+                                  text={isNe ? q.explanationNe : q.explanationEn}
+                                  language={language}
+                                  theme={theme}
+                                />
                               </div>
                             )}
                           </div>

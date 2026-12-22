@@ -28,6 +28,11 @@ export const LMS_BOUNDS = {
   ID_REGEX: /^[a-zA-Z0-9_-]+$/,
 } as const;
 
+export const FREE_PREVIEW_CHAPTER_IDS = [
+  'ch-01-what-is-ai-history',
+  'ch-02-llm-tokens-context',
+];
+
 export interface LmsCourseCatalogItem {
   id: string;
   levelId: AcademyLevelId | 'all';

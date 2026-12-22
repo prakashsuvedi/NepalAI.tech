@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { NEPAL_AI_TOOLS } from '../data/nepalTools';
 import { ToolCategory, ThemeMode, Language, NepalAITool } from '../types';
 import { Search, CheckCircle, AlertTriangle, ExternalLink, Plus, Check, Layers, Info, Sparkles, Zap, ShieldCheck, X, TrendingUp, Award, ShieldAlert, Lock, AlertCircle, RefreshCw } from 'lucide-react';
@@ -184,90 +184,120 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          
-          {/* Search */}
-          <div className="relative md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
-            <input
-              id="tools-search-input"
-              type="text"
-              aria-label={t.tools.searchPlaceholder}
-              placeholder={t.tools.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={`w-full min-h-[44px] rounded-xl border pl-10 pr-3.5 py-2.5 text-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors ${
-                isDark
-                  ? 'border-white/15 bg-[#0E1420] text-white placeholder-slate-400 focus:border-sky-400'
-                  : 'border-[#E4E2DC] bg-white text-slate-900 placeholder-slate-400 focus:border-sky-700 shadow-2xs'
-              }`}
-            />
-          </div>
-
-          {/* Quick Payment Filter with 44px touch targets */}
-          <div
-            className="flex flex-wrap items-center gap-2 text-xs"
-            role="group"
-            aria-label="Payment method filter"
-          >
-            <span className={`text-xs mr-1 font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {t.tools.paymentFilterLabel}:
-            </span>
-            {[
-              { id: 'all', label: t.tools.allPayments },
-              { id: 'esewa', label: 'eSewa / Khalti' },
-              { id: 'dollar', label: '$500 Dollar Card' },
-              { id: 'free', label: 'Free Tier' },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filterType === f.id}
-                onClick={() => setFilterType(f.id as any)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-colors text-xs font-semibold flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap ${
-                  filterType === f.id
-                    ? isDark
-                      ? 'bg-sky-400 text-slate-950 font-bold border border-sky-400'
-                      : 'bg-slate-950 text-white font-bold border border-slate-950'
-                    : isDark
-                    ? 'bg-[#0E1420] border border-white/[0.1] text-slate-200 hover:text-white hover:border-white/25'
-                    : 'bg-white border border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:border-stone-400 shadow-2xs'
+        <MotionConfig reducedMotion="user">
+          {/* Controls */}
+          <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            
+            {/* Search */}
+            <div className="relative md:w-80">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
+              <input
+                id="tools-search-input"
+                type="text"
+                aria-label={t.tools.searchPlaceholder}
+                placeholder={t.tools.searchPlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={`w-full min-h-[44px] rounded-xl border pl-10 pr-3.5 py-2.5 text-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors ${
+                  isDark
+                    ? 'border-white/15 bg-[#0E1420] text-white placeholder-slate-400 focus:border-sky-400'
+                    : 'border-[#E4E2DC] bg-white text-slate-900 placeholder-slate-400 focus:border-sky-700 shadow-2xs'
                 }`}
-              >
-                {f.label}
-              </button>
-            ))}
+              />
+            </div>
+
+            {/* Quick Payment Filter with 44px touch targets */}
+            <div
+              className="flex flex-wrap items-center gap-2 text-xs"
+              role="group"
+              aria-label="Payment method filter"
+            >
+              <span className={`text-xs mr-1 font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                {t.tools.paymentFilterLabel}:
+              </span>
+              {[
+                { id: 'all', label: t.tools.allPayments },
+                { id: 'esewa', label: 'eSewa / Khalti' },
+                { id: 'dollar', label: '$500 Dollar Card' },
+                { id: 'free', label: 'Free Tier' },
+              ].map((f) => {
+                const isSelected = filterType === f.id;
+                return (
+                  <motion.button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => setFilterType(f.id as any)}
+                    className={`relative min-h-[44px] px-3.5 py-2 rounded-xl transition-colors text-xs font-semibold flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer whitespace-nowrap border ${
+                      isSelected
+                        ? isDark
+                          ? 'text-slate-950 font-bold border-sky-400'
+                          : 'text-white font-bold border-slate-950'
+                        : isDark
+                        ? 'bg-[#0E1420] border-white/[0.1] text-slate-200 hover:text-white hover:border-white/25'
+                        : 'bg-white border-[#E4E2DC] text-slate-800 hover:text-slate-950 hover:border-stone-400 shadow-2xs'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="tools-payment-filter-active"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.75 }}
+                        className={`absolute inset-0 rounded-[11px] ${isDark ? 'bg-sky-400' : 'bg-slate-950'}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{f.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+
           </div>
 
-        </div>
-
-        {/* Categories */}
-        <div
-          className="mt-4 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs"
-          role="group"
-          aria-label="Tool categories filter"
-        >
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-              className={`min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl whitespace-nowrap transition-colors flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer font-semibold ${
-                category === c
-                  ? isDark
-                    ? 'bg-sky-400 text-slate-950 border border-sky-400 font-bold'
-                    : 'bg-slate-950 text-white border border-slate-950 font-bold'
-                  : isDark
-                  ? 'bg-[#0E1420] border border-white/[0.09] text-slate-200 hover:text-white hover:border-white/25'
-                  : 'bg-white text-slate-800 border border-[#E4E2DC] hover:text-slate-950 hover:border-stone-400'
-              }`}
-            >
-              {c === 'All' ? t.tools.allCategories : c === 'Nepal Sovereign AI' ? (language === 'ne' ? 'स्वदेशी एआई (Nepal Sovereign)' : 'Nepal Sovereign AI') : c}
-            </button>
-          ))}
-        </div>
+          {/* Categories */}
+          <div
+            className="mt-4 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs"
+            role="tablist"
+            aria-label="Tool categories filter"
+          >
+            {CATEGORIES.map((c) => {
+              const isSelected = category === c;
+              return (
+                <motion.button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setCategory(c)}
+                  className={`relative min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl whitespace-nowrap transition-colors flex items-center justify-center focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer font-semibold border ${
+                    isSelected
+                      ? isDark
+                        ? 'text-slate-950 border-sky-400 font-bold'
+                        : 'text-white border-slate-950 font-bold'
+                      : isDark
+                      ? 'bg-[#0E1420] border-white/[0.09] text-slate-200 hover:text-white hover:border-white/25'
+                      : 'bg-white text-slate-800 border-[#E4E2DC] hover:text-slate-950 hover:border-stone-400'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="tools-directory-category-active"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.8 }}
+                      className={`absolute inset-0 rounded-[11px] ${isDark ? 'bg-sky-400' : 'bg-slate-950'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {c === 'All' ? t.tools.allCategories : c === 'Nepal Sovereign AI' ? (language === 'ne' ? 'स्वदेशी एआई (Nepal Sovereign)' : 'Nepal Sovereign AI') : c}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </MotionConfig>
 
         {/* Nepal Police Cyber Bureau (CIB) Safety Advisory (Collapsible) */}
         <div className="mt-5" role="region" aria-label="Nepal AI Cyber Security and CIB Warning Advisory">
@@ -359,11 +389,11 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
           ) : (
             /* Modular Responsive Grid: Clean 1-col on mobile, 2-col on sm/tablet, 3-col on lg/desktop */
             <motion.div
-              key="directory-content"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
+              key={`directory-content-${category}-${filterType}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.8 }}
               className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
             >
               {filteredTools.map((tool, idx) => {

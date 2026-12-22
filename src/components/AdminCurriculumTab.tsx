@@ -2,22 +2,29 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
   Eye,
   FileEdit,
   Loader2,
   Plus,
+  QrCode,
   RotateCcw,
   Save,
   Search,
   Trash2,
   UserCheck,
+  Volume2,
   X,
 } from 'lucide-react';
 import { BLUEPRINT_LEVELS } from '../data/academyBlueprintCurriculum';
 import {
+  AcademyPricingConfig,
   CurriculumLessonRecord,
   CurriculumQuizQuestion,
   CurriculumSettings,
+  DEFAULT_ACADEMY_PRICING,
   DEFAULT_CURRICULUM_SETTINGS,
   EXPANDED_LEVEL_0_4_LESSONS,
   createEmptyLessonDraft,
@@ -38,6 +45,36 @@ interface CurriculumApiPayload {
   seededCount?: number;
   customCount?: number;
   error?: string;
+}
+
+interface AudioWarmChapterJob {
+  chapterId: string;
+  state: 'idle' | 'warming' | 'completed' | 'quota_paused' | 'error';
+  totalSegments: number;
+  cachedSegments: number;
+  newlySynthesized: number;
+  message?: string;
+}
+
+interface AudioWarmChapterCoverage {
+  chapterId: string;
+  level: number;
+  totalSegments: number;
+  cachedSegments: number;
+  percentCached: number;
+  job: AudioWarmChapterJob | null;
+}
+
+interface AudioWarmLevelCoverage {
+  level: number;
+  publishedLessons: number;
+  totalSegments: number;
+  cachedSegments: number;
+  percentCached: number;
+  isWarming: boolean;
+  state: 'idle' | 'warming' | 'completed' | 'quota_paused' | 'error';
+  message?: string;
+  updatedAt?: string;
 }
 
 const INPUT_CLS =
@@ -63,8 +100,15 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
   );
   const [draft, setDraft] = useState<CurriculumLessonRecord>(EXPANDED_LEVEL_0_4_LESSONS[0]);
   const [isDirty, setIsDirty] = useState(false);
+  const [warmingAudio, setWarmingAudio] = useState(false);
+  const [warmingLevel, setWarmingLevel] = useState<number | null>(null);
+  const [levelAudioCoverage, setLevelAudioCoverage] = useState<AudioWarmLevelCoverage[]>([]);
+  const [chapterAudioCoverageMap, setChapterAudioCoverageMap] = useState<
+    Record<string, AudioWarmChapterCoverage>
+  >({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [previewLang, setPreviewLang] = useState<Language | null>(null);
+  const [showPricingPanel, setShowPricingPanel] = useState(false);
 
   const showNotice = useCallback((kind: 'success' | 'error' | 'info', text: string) => {
     setNotice({ kind, text });
@@ -100,10 +144,49 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
     }
   }, [isSuperAdmin, isDirty, selectedChapterId, showNotice]);
 
+  const fetchAudioCoverage = useCallback(async () => {
+    if (!isSuperAdmin) return;
+    const headers = await getAuthHeaders();
+    const res = await safeFetchJson<{
+      success?: boolean;
+      levels?: AudioWarmLevelCoverage[];
+      chapters?: AudioWarmChapterCoverage[];
+    }>('/api/academy/curriculum/levels/warm-status', { headers });
+    if (res.ok && res.data?.success) {
+      if (Array.isArray(res.data.levels)) {
+        setLevelAudioCoverage(res.data.levels);
+      }
+      if (Array.isArray(res.data.chapters)) {
+        const nextMap: Record<string, AudioWarmChapterCoverage> = {};
+        for (const ch of res.data.chapters) {
+          nextMap[ch.chapterId] = ch;
+        }
+        setChapterAudioCoverageMap(nextMap);
+      }
+    }
+  }, [isSuperAdmin]);
+
   useEffect(() => {
     void loadCurriculum();
+    void fetchAudioCoverage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSuperAdmin]);
+
+  const anyAudioWarming = useMemo(() => {
+    if (warmingLevel !== null) return true;
+    if (levelAudioCoverage.some((l) => l.isWarming || l.state === 'warming')) return true;
+    return Object.values<AudioWarmChapterCoverage>(chapterAudioCoverageMap).some(
+      (c) => c.job?.state === 'warming'
+    );
+  }, [warmingLevel, levelAudioCoverage, chapterAudioCoverageMap]);
+
+  useEffect(() => {
+    if (!isSuperAdmin || !anyAudioWarming) return;
+    const timer = window.setInterval(() => {
+      void fetchAudioCoverage();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [isSuperAdmin, anyAudioWarming, fetchAudioCoverage]);
 
   const authoredIds = useMemo(() => new Set(lessons.map((l) => l.chapterId)), [lessons]);
   const seededIds = useMemo(
@@ -281,7 +364,12 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
           }),
       };
 
-      const res = await safeFetchJson<{ success?: boolean; lesson?: CurriculumLessonRecord; error?: string }>(
+      const res = await safeFetchJson<{
+        success?: boolean;
+        lesson?: CurriculumLessonRecord;
+        audioWarm?: { state?: string; cachedSegments?: number; totalSegments?: number; message?: string };
+        error?: string;
+      }>(
         `/api/academy/curriculum/lessons/${encodeURIComponent(draft.chapterId)}`,
         {
           method: 'PUT',
@@ -307,10 +395,14 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
         setDraft(saved);
         setIsDirty(false);
         broadcastUpdate();
+        void fetchAudioCoverage();
+        const warmNote = res.data.audioWarm
+          ? ` (${res.data.audioWarm.cachedSegments}/${res.data.audioWarm.totalSegments} studio audio clips ${res.data.audioWarm.state === 'completed' ? 'ready' : 'warming'})`
+          : '';
         showNotice(
           'success',
           statusOverride === 'published'
-            ? `Chapter ${saved.chapterId} published live (v${saved.version}).`
+            ? `Chapter ${saved.chapterId} published live (v${saved.version})${warmNote}.`
             : `Chapter ${saved.chapterId} saved as draft (v${saved.version}).`
         );
       } else {
@@ -318,6 +410,75 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleWarmAudio = async () => {
+    if (!isSuperAdmin) return;
+    if (isDirty) {
+      showNotice('info', 'Please save or publish your edits before warming studio audio.');
+      return;
+    }
+    setWarmingAudio(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await safeFetchJson<{
+        success?: boolean;
+        audioWarm?: { state?: string; cachedSegments?: number; totalSegments?: number; message?: string };
+        error?: string;
+      }>(
+        `/api/academy/curriculum/lessons/${encodeURIComponent(draft.chapterId)}/warm-audio`,
+        { method: 'POST', headers }
+      );
+      if (res.ok && res.data?.audioWarm) {
+        const w = res.data.audioWarm;
+        void fetchAudioCoverage();
+        showNotice(
+          'success',
+          w.message ||
+            `Studio audio ${w.state === 'completed' ? 'ready' : 'warming'} (${w.cachedSegments}/${w.totalSegments} segments cached).`
+        );
+      } else {
+        showNotice('error', res.data?.error || 'Could not start studio audio warming.');
+      }
+    } finally {
+      setWarmingAudio(false);
+    }
+  };
+
+  const handleWarmLevelAudio = async (level: number) => {
+    if (!isSuperAdmin) return;
+    setWarmingLevel(level);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await safeFetchJson<{
+        success?: boolean;
+        levelWarm?: {
+          level: number;
+          state: string;
+          totalLessons: number;
+          totalSegments: number;
+          cachedSegments: number;
+          message?: string;
+        };
+        error?: string;
+      }>(`/api/academy/curriculum/levels/${level}/warm-audio`, {
+        method: 'POST',
+        headers,
+      });
+      if (res.ok && res.data?.levelWarm) {
+        const w = res.data.levelWarm;
+        await fetchAudioCoverage();
+        showNotice(
+          'success',
+          w.message ||
+            `Level ${level} studio audio ${w.state === 'completed' ? 'ready' : 'pre-warming'} (${w.cachedSegments}/${w.totalSegments} segments).`
+        );
+      } else {
+        showNotice('error', res.data?.error || `Could not pre-warm Level ${level} audio.`);
+      }
+    } finally {
+      setWarmingLevel(null);
     }
   };
 
@@ -401,6 +562,98 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
+
+      {/* Studio Audio Pre-Warm Bar (Levels 0-8) */}
+      {isSuperAdmin && levelAudioCoverage.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-white">
+              <Volume2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              <span>Studio Audio Auto-Warm &amp; Level Cache Coverage (EN + ने)</span>
+            </div>
+            <div className="text-[11px] text-slate-400">
+              {(() => {
+                const total = levelAudioCoverage.reduce((acc, l) => acc + l.totalSegments, 0);
+                const cached = levelAudioCoverage.reduce((acc, l) => acc + l.cachedSegments, 0);
+                const pct = total > 0 ? Math.round((cached / total) * 100) : 100;
+                return `${cached}/${total} segments cached (${pct}%)`;
+              })()}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-2">
+            {levelAudioCoverage.map((lvlCov) => {
+              const isBusy = warmingLevel === lvlCov.level || lvlCov.isWarming || lvlCov.state === 'warming';
+              const isDone = lvlCov.totalSegments > 0 && lvlCov.cachedSegments >= lvlCov.totalSegments;
+              const isPaused = lvlCov.state === 'quota_paused' || lvlCov.state === 'error';
+              return (
+                <div
+                  key={lvlCov.level}
+                  className="rounded-lg border border-white/10 bg-slate-950/55 p-2 flex flex-col justify-between gap-1.5"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-mono font-bold text-sky-300">LVL {lvlCov.level}</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        isDone
+                          ? 'text-emerald-400'
+                          : isBusy
+                            ? 'text-sky-300'
+                            : isPaused
+                              ? 'text-amber-300'
+                              : 'text-slate-400'
+                      }`}
+                    >
+                      {lvlCov.percentCached}%
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 tabular-nums">
+                    {lvlCov.cachedSegments}/{lvlCov.totalSegments} clips · {lvlCov.publishedLessons} ch
+                  </div>
+                  <div className="h-1 w-full rounded bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${
+                        isDone ? 'bg-emerald-500' : isPaused ? 'bg-amber-400' : 'bg-sky-500'
+                      }`}
+                      style={{ width: `${Math.min(100, lvlCov.percentCached)}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isBusy || isDone || lvlCov.publishedLessons === 0}
+                    onClick={() => handleWarmLevelAudio(lvlCov.level)}
+                    title={lvlCov.message || `Pre-warm all EN/NE studio audio for Level ${lvlCov.level}`}
+                    className={`w-full mt-0.5 px-2 py-1 rounded text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                      isDone
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default'
+                        : isBusy
+                          ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
+                          : 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 disabled:opacity-45'
+                    }`}
+                  >
+                    {isBusy ? (
+                      <>
+                        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                        <span>Warming...</span>
+                      </>
+                    ) : isDone ? (
+                      <>
+                        <Check className="h-2.5 w-2.5" />
+                        <span>All Ready</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-2.5 w-2.5" />
+                        <span>Pre-warm</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       )}
 
       {/* Default Instructor Settings Bar */}
@@ -452,9 +705,190 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
             className="h-[34px] px-3 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-45 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             {savingSettings ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            <span>Save Instructor</span>
+            <span>Save Settings</span>
           </button>
         </div>
+
+        {/* Future Nominal Billing & Launch Access Settings */}
+        {(() => {
+          const pricing: AcademyPricingConfig = settings.pricing || DEFAULT_ACADEMY_PRICING;
+          const updatePricing = (patch: Partial<AcademyPricingConfig>) => {
+            setSettings((prev) => ({
+              ...prev,
+              pricing: { ...(prev.pricing || DEFAULT_ACADEMY_PRICING), ...patch },
+            }));
+          };
+          return (
+            <div className="pt-2.5 border-t border-white/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                  <QrCode className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <span>
+                    Access Mode:{' '}
+                    <strong className={pricing.accessMode === 'free_launch' ? 'text-emerald-300' : 'text-amber-300'}>
+                      {pricing.accessMode === 'free_launch'
+                        ? 'Free During Launch (All 9 Levels Open Free Today)'
+                        : 'Nominal Fee Active (Fonepay QR / Visa Card)'}
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPricingPanel((p) => !p)}
+                  className="text-[11px] font-semibold text-sky-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>{showPricingPanel ? 'Hide Billing & Fee Schedule' : 'Configure Future Fonepay / Visa Fees'}</span>
+                  {showPricingPanel ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+
+              {showPricingPanel && (
+                <div className="rounded-xl border border-white/10 bg-slate-950/50 p-3.5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                      <label className={LABEL_CLS}>Academy Billing Mode</label>
+                      <select
+                        value={pricing.accessMode}
+                        disabled={!isSuperAdmin}
+                        onChange={(e) =>
+                          updatePricing({
+                            accessMode: e.target.value === 'nominal_paid' ? 'nominal_paid' : 'free_launch',
+                          })
+                        }
+                        className={INPUT_CLS}
+                      >
+                        <option value="free_launch">Free During Launch (Recommended Now)</option>
+                        <option value="nominal_paid">Nominal Paid Access (Future Enablement)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={LABEL_CLS}>Fonepay Merchant Label</label>
+                      <input
+                        type="text"
+                        value={pricing.fonepayMerchantLabel}
+                        disabled={!isSuperAdmin}
+                        onChange={(e) => updatePricing({ fonepayMerchantLabel: e.target.value })}
+                        className={INPUT_CLS}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-200 pb-1">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={pricing.supportedGateways.fonepayQr}
+                          disabled={!isSuperAdmin}
+                          onChange={(e) =>
+                            updatePricing({
+                              supportedGateways: { ...pricing.supportedGateways, fonepayQr: e.target.checked },
+                            })
+                          }
+                          className="accent-emerald-500"
+                        />
+                        <QrCode className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Fonepay QR (NPR)</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={pricing.supportedGateways.visaCard}
+                          disabled={!isSuperAdmin}
+                          onChange={(e) =>
+                            updatePricing({
+                              supportedGateways: { ...pricing.supportedGateways, visaCard: e.target.checked },
+                            })
+                          }
+                          className="accent-sky-400"
+                        />
+                        <CreditCard className="h-3.5 w-3.5 text-sky-400" />
+                        <span>Visa Card (USD)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className={LABEL_CLS}>Launch Notice (English)</label>
+                      <input
+                        type="text"
+                        value={pricing.launchNoticeEn}
+                        disabled={!isSuperAdmin}
+                        onChange={(e) => updatePricing({ launchNoticeEn: e.target.value })}
+                        className={INPUT_CLS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLS}>Launch Notice (Nepali)</label>
+                      <input
+                        type="text"
+                        value={pricing.launchNoticeNe}
+                        disabled={!isSuperAdmin}
+                        onChange={(e) => updatePricing({ launchNoticeNe: e.target.value })}
+                        className={INPUT_CLS}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold text-slate-300">
+                      Per-Level Future Nominal Fees (Level 0 stays permanently Free)
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((lvl) => {
+                        const k = String(lvl);
+                        return (
+                          <div key={lvl} className="rounded-lg border border-white/10 bg-slate-900/70 p-2 space-y-1.5">
+                            <div className="text-[11px] font-mono font-bold text-sky-300">Level {lvl}</div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <div>
+                                <span className="text-[10px] text-slate-400">NPR</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={25000}
+                                  disabled={!isSuperAdmin}
+                                  value={pricing.levelFeesNpr[k] ?? 199}
+                                  onChange={(e) =>
+                                    updatePricing({
+                                      levelFeesNpr: {
+                                        ...pricing.levelFeesNpr,
+                                        [k]: Math.max(0, Number(e.target.value) || 0),
+                                      },
+                                    })
+                                  }
+                                  className="w-full rounded border border-white/10 bg-slate-950 px-1.5 py-1 text-[11px] text-white tabular-nums"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400">USD $</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={250}
+                                  step={1}
+                                  disabled={!isSuperAdmin}
+                                  value={pricing.levelFeesUsd[k] ?? 2}
+                                  onChange={(e) =>
+                                    updatePricing({
+                                      levelFeesUsd: {
+                                        ...pricing.levelFeesUsd,
+                                        [k]: Math.max(0, Number(e.target.value) || 0),
+                                      },
+                                    })
+                                  }
+                                  className="w-full rounded border border-white/10 bg-slate-950 px-1.5 py-1 text-[11px] text-white tabular-nums"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Filter & Author Bar */}
@@ -585,6 +1019,22 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
                     <span>{lesson.estimatedMinutes}m</span>
                     <span>·</span>
                     <span>{lesson.quiz?.length || 0} Qs</span>
+                    {chapterAudioCoverageMap[lesson.chapterId] && (
+                      <>
+                        <span>·</span>
+                        <span
+                          className={
+                            chapterAudioCoverageMap[lesson.chapterId].cachedSegments >=
+                            chapterAudioCoverageMap[lesson.chapterId].totalSegments
+                              ? 'text-emerald-300'
+                              : 'text-sky-300'
+                          }
+                        >
+                          Audio {chapterAudioCoverageMap[lesson.chapterId].cachedSegments}/
+                          {chapterAudioCoverageMap[lesson.chapterId].totalSegments}
+                        </span>
+                      </>
+                    )}
                     {lesson.isCustomOverride && (
                       <>
                         <span>·</span>
@@ -607,6 +1057,12 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
               <span className="text-sm font-bold text-white">
                 Chapter {draft.chapterId} · Level {draft.level}
               </span>
+              {chapterAudioCoverageMap[draft.chapterId] && (
+                <span className="text-[10px] font-mono font-semibold text-sky-300">
+                  ({chapterAudioCoverageMap[draft.chapterId].cachedSegments}/
+                  {chapterAudioCoverageMap[draft.chapterId].totalSegments} audio cached)
+                </span>
+              )}
               {isDirty && (
                 <span className="text-[10px] font-semibold text-amber-300">• Unsaved changes</span>
               )}
@@ -627,6 +1083,16 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Preview ने</span>
+              </button>
+              <button
+                type="button"
+                disabled={!isSuperAdmin || warmingAudio || !authoredIds.has(draft.chapterId)}
+                onClick={handleWarmAudio}
+                title="Pre-generate and disk-cache English & Nepali studio audio for this lesson"
+                className="px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-45 text-sky-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                {warmingAudio ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Volume2 className="h-3.5 w-3.5" />}
+                <span>Warm Audio</span>
               </button>
               <button
                 type="button"

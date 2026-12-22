@@ -40,9 +40,42 @@ export interface PublicCertificateRecord {
   issuedAt: string;
 }
 
+export interface AcademyLevelEntitlement {
+  level: number;
+  grantedBy: 'free_launch' | 'fonepay_qr' | 'visa_card' | 'admin_scholarship';
+  referenceId: string;
+  amountNpr: number;
+  amountUsd: number;
+  grantedAt: string;
+}
+
+export interface AcademyBillingReceipt {
+  receiptId: string;
+  userUid: string;
+  learnerName: string;
+  level: number;
+  levelTitleEn: string;
+  levelTitleNe: string;
+  gateway: 'free_launch' | 'fonepay_qr' | 'visa_card';
+  mode: 'free_launch' | 'sandbox' | 'live';
+  currency: 'NPR' | 'USD';
+  baseFeeNpr: number;
+  baseFeeUsd: number;
+  discountNpr: number;
+  discountUsd: number;
+  paidNpr: number;
+  paidUsd: number;
+  transactionId: string;
+  referenceId: string;
+  status: 'settled' | 'launch_pass';
+  issuedAt: string;
+}
+
 interface AcademyStoreFile {
   users: Record<string, AcademyUserProgressRecord>;
   certificates?: Record<string, PublicCertificateRecord>;
+  entitlements?: Record<string, Record<string, AcademyLevelEntitlement>>;
+  billingReceipts?: Record<string, AcademyBillingReceipt[]>;
 }
 
 const STORE_PATH = path.resolve(process.cwd(), 'data-academy.json');
@@ -129,13 +162,21 @@ function readStore(): AcademyStoreFile {
             parsed.certificates && typeof parsed.certificates === 'object'
               ? (parsed.certificates as Record<string, PublicCertificateRecord>)
               : {},
+          entitlements:
+            parsed.entitlements && typeof parsed.entitlements === 'object'
+              ? (parsed.entitlements as Record<string, Record<string, AcademyLevelEntitlement>>)
+              : {},
+          billingReceipts:
+            parsed.billingReceipts && typeof parsed.billingReceipts === 'object'
+              ? (parsed.billingReceipts as Record<string, AcademyBillingReceipt[]>)
+              : {},
         };
       }
     }
   } catch (err) {
     console.warn('[AcademyStore] Failed to read data-academy.json, initializing fresh store:', err);
   }
-  return { users: {}, certificates: {} };
+  return { users: {}, certificates: {}, entitlements: {}, billingReceipts: {} };
 }
 
 function writeStore(data: AcademyStoreFile): void {
@@ -316,8 +357,13 @@ export function registerPublicCertificate(
   const cleanScore = Number.isFinite(input.examScore)
     ? Math.max(0, Math.min(100, Math.round(input.examScore)))
     : 0;
-  if (cleanScore < 80) {
-    throw new Error('Certificates require a passing score of at least 80%.');
+  const cleanCourseId =
+    typeof input.courseId === 'string' && input.courseId.trim().length > 0
+      ? input.courseId.trim().slice(0, 80)
+      : 'course-mastery-all';
+  const minPassScore = cleanCourseId.startsWith('blueprint-level-') ? 70 : 80;
+  if (cleanScore < minPassScore) {
+    throw new Error(`Certificates require a passing score of at least ${minPassScore}%.`);
   }
 
   const store = readStore();
@@ -339,17 +385,14 @@ export function registerPublicCertificate(
       typeof input.recipientName === 'string' && input.recipientName.trim().length > 0
         ? input.recipientName.trim().slice(0, 80)
         : 'NepalAI Graduate',
-    courseId:
-      typeof input.courseId === 'string' && input.courseId.trim().length > 0
-        ? input.courseId.trim().slice(0, 80)
-        : 'course-mastery-all',
+    courseId: cleanCourseId,
     courseTitle:
       typeof input.courseTitle === 'string' && input.courseTitle.trim().length > 0
         ? input.courseTitle.trim().slice(0, 140)
         : 'Complete Sovereign AI Mastery (Nepal)',
     examScore: cleanScore,
     totalModules: Number.isFinite(input.totalModules)
-      ? Math.max(1, Math.min(24, Math.round(input.totalModules)))
+      ? Math.max(1, Math.min(40, Math.round(input.totalModules)))
       : TOTAL_CHAPTERS,
     issuedAt: parsedDate,
   };
@@ -361,7 +404,7 @@ export function registerPublicCertificate(
 
 /**
  * Public zero-PII lookup by Certificate ID.
- * Never exposes Firebase UID, emails, quiz answers, or private project notes.
+ * Never exposes account UIDs, emails, quiz answers, or private project notes.
  */
 export function verifyAcademyCertificateById(
   certificateId: string
@@ -448,4 +491,150 @@ export function getPublicCohortDirectory(): {
       totalChaptersAvailable: TOTAL_CHAPTERS,
     },
   };
+}
+
+/**
+ * Returns a learner's unlocked level entitlements. During 'free_launch' mode, Levels 0-8
+ * are automatically accessible once signed in (and Level 0 even before sign-in).
+ */
+export function getUserAcademyEntitlements(
+  userUid: string,
+  accessMode: 'free_launch' | 'nominal_paid'
+): {
+  userUid: string;
+  accessMode: 'free_launch' | 'nominal_paid';
+  unlockedLevels: number[];
+  records: AcademyLevelEntitlement[];
+} {
+  const store = readStore();
+  const userMap = store.entitlements?.[userUid] || {};
+  const records = Object.values(userMap).sort((a, b) => a.level - b.level);
+
+  if (accessMode === 'free_launch') {
+    return {
+      userUid,
+      accessMode,
+      unlockedLevels: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      records,
+    };
+  }
+
+  const unlockedSet = new Set<number>([0]); // Level 0 always free
+  for (const r of records) {
+    if (Number.isInteger(r.level) && r.level >= 0 && r.level <= 8) {
+      unlockedSet.add(r.level);
+    }
+  }
+
+  return {
+    userUid,
+    accessMode,
+    unlockedLevels: Array.from(unlockedSet).sort((a, b) => a - b),
+    records,
+  };
+}
+
+/**
+ * Grants a specific level entitlement after server-verified payment (Fonepay QR / Visa) or admin scholarship.
+ */
+export function grantUserAcademyLevelEntitlement(input: {
+  userUid: string;
+  level: number;
+  grantedBy: AcademyLevelEntitlement['grantedBy'];
+  referenceId: string;
+  amountNpr?: number;
+  amountUsd?: number;
+}): AcademyLevelEntitlement {
+  const level = Math.round(input.level);
+  if (!Number.isInteger(level) || level < 0 || level > 8) {
+    throw new Error('Level must be an integer between 0 and 8.');
+  }
+  if (!input.userUid || typeof input.userUid !== 'string') {
+    throw new Error('Valid userUid is required.');
+  }
+  const ref = String(input.referenceId || '').trim().slice(0, 96);
+  if (!ref) {
+    throw new Error('Payment or grant referenceId is required.');
+  }
+
+  const store = readStore();
+  if (!store.entitlements) store.entitlements = {};
+  if (!store.entitlements[input.userUid]) store.entitlements[input.userUid] = {};
+
+  const record: AcademyLevelEntitlement = {
+    level,
+    grantedBy: input.grantedBy,
+    referenceId: ref,
+    amountNpr: Math.max(0, Math.round(Number(input.amountNpr) || 0)),
+    amountUsd: Math.max(0, Math.round((Number(input.amountUsd) || 0) * 100) / 100),
+    grantedAt: new Date().toISOString(),
+  };
+
+  store.entitlements[input.userUid][String(level)] = record;
+  writeStore(store);
+  return record;
+}
+
+/**
+ * Records an immutable LMS billing or free launch-pass receipt strictly scoped to the authenticated learner.
+ */
+export function createAcademyBillingReceipt(
+  input: Omit<AcademyBillingReceipt, 'receiptId' | 'issuedAt'> & { issuedAt?: string }
+): AcademyBillingReceipt {
+  if (!input.userUid || typeof input.userUid !== 'string') {
+    throw new Error('Valid userUid is required for billing receipt.');
+  }
+  const level = Math.round(input.level);
+  if (!Number.isInteger(level) || level < 0 || level > 8) {
+    throw new Error('Level must be between 0 and 8.');
+  }
+
+  const store = readStore();
+  if (!store.billingReceipts) store.billingReceipts = {};
+  const list = Array.isArray(store.billingReceipts[input.userUid])
+    ? store.billingReceipts[input.userUid]
+    : [];
+
+  const receipt: AcademyBillingReceipt = {
+    receiptId: `BIL-L${level}-${Date.now().toString(36).toUpperCase()}`,
+    userUid: input.userUid,
+    learnerName: String(input.learnerName || 'NepalAI Learner').trim().slice(0, 80) || 'NepalAI Learner',
+    level,
+    levelTitleEn: String(input.levelTitleEn || `Level ${level}`).trim().slice(0, 140),
+    levelTitleNe: String(input.levelTitleNe || `तह ${level}`).trim().slice(0, 140),
+    gateway: input.gateway,
+    mode: input.mode,
+    currency: input.currency === 'USD' ? 'USD' : 'NPR',
+    baseFeeNpr: Math.max(0, Math.round(Number(input.baseFeeNpr) || 0)),
+    baseFeeUsd: Math.max(0, Math.round((Number(input.baseFeeUsd) || 0) * 100) / 100),
+    discountNpr: Math.max(0, Math.round(Number(input.discountNpr) || 0)),
+    discountUsd: Math.max(0, Math.round((Number(input.discountUsd) || 0) * 100) / 100),
+    paidNpr: Math.max(0, Math.round(Number(input.paidNpr) || 0)),
+    paidUsd: Math.max(0, Math.round((Number(input.paidUsd) || 0) * 100) / 100),
+    transactionId: String(input.transactionId || '').trim().slice(0, 96),
+    referenceId: String(input.referenceId || '').trim().slice(0, 96),
+    status: input.status,
+    issuedAt: input.issuedAt || new Date().toISOString(),
+  };
+
+  store.billingReceipts[input.userUid] = [receipt, ...list].slice(0, 40);
+  writeStore(store);
+  return receipt;
+}
+
+export function getAcademyBillingReceiptsForUser(userUid: string): AcademyBillingReceipt[] {
+  if (!userUid || typeof userUid !== 'string') return [];
+  const store = readStore();
+  return Array.isArray(store.billingReceipts?.[userUid])
+    ? store.billingReceipts![userUid]
+    : [];
+}
+
+export function getAllAcademyBillingReceiptsForAdmin(limit = 30): Array<Omit<AcademyBillingReceipt, 'userUid'>> {
+  const store = readStore();
+  const all = Object.values(store.billingReceipts || {}).flat();
+  return all
+    .sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt))
+    .slice(0, limit)
+    .map(({ userUid: _uid, ...safeRest }) => safeRest);
 }

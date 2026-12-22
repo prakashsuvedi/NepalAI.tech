@@ -139,7 +139,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
     <div className="space-y-5">
       {/* 1. Sky-Blue Himalayan Hero Banner (Matches Showcase Top Hero) */}
       <section
-        className={`relative overflow-hidden rounded-2xl border ${
+        style={{ '--stagger': 0 } as React.CSSProperties}
+        className={`course-card-stagger relative overflow-hidden rounded-2xl border ${
           isDark
             ? 'border-blue-300/[0.16] bg-gradient-to-r from-[#0B2A59] via-[#0F3978] to-[#0E4A96]'
             : 'border-[#CFE1F9] bg-gradient-to-r from-[#EBF4FF] via-[#DFEEFF] to-[#CEE4FF]'
@@ -227,7 +228,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* English Curriculum Track */}
         <div
-          className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${
+          style={{ '--stagger': 1 } as React.CSSProperties}
+          className={`course-card-stagger course-tile-motion relative overflow-hidden rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${
             isDark
               ? 'border-blue-400/20 bg-[#0F244A]'
               : 'border-[#CFE1F9] bg-gradient-to-br from-[#F4F9FF] via-[#E8F2FE] to-[#DCEBFF]'
@@ -258,8 +260,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-white/90 dark:bg-blue-950/80 overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#0E63E5] transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
+                className="h-full w-full rounded-full bg-[#0E63E5] diagram-step-progress"
+                style={{ transform: `scaleX(${progressPct / 100})` }}
               />
             </div>
             <div className="pt-1">
@@ -280,7 +282,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
 
         {/* Nepali Curriculum Track */}
         <div
-          className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${
+          style={{ '--stagger': 2 } as React.CSSProperties}
+          className={`course-card-stagger course-tile-motion relative overflow-hidden rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${
             isDark
               ? 'border-blue-400/20 bg-[#12223F]'
               : 'border-[#DCE5F4] bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#EEF4FC]'
@@ -311,8 +314,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-slate-200/80 dark:bg-blue-950/80 overflow-hidden">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
+                className="h-full w-full rounded-full bg-emerald-500 diagram-step-progress"
+                style={{ transform: `scaleX(${progressPct / 100})` }}
               />
             </div>
             <div className="pt-1">
@@ -335,7 +338,10 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
       {/* 3. Continue Learning + Overall Progress Donut Ring */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Continue Learning */}
-        <article className={`lg:col-span-7 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${cardSurface}`}>
+        <article
+          style={{ '--stagger': 3 } as React.CSSProperties}
+          className={`course-card-stagger lg:col-span-7 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${cardSurface}`}
+        >
           <div className="flex items-center gap-2.5">
             <span className="h-8 w-8 rounded-full bg-[#0E63E5] text-white flex items-center justify-center shrink-0">
               <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
@@ -385,8 +391,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-[#E8F1FD] dark:bg-blue-950 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#0E63E5] transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
+                    className="h-full w-full rounded-full bg-[#0E63E5] diagram-step-progress"
+                    style={{ transform: `scaleX(${progressPct / 100})` }}
                   />
                 </div>
               </div>
@@ -406,7 +412,10 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
         </article>
 
         {/* Your Progress Card with SVG Donut Ring */}
-        <article className={`lg:col-span-5 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${cardSurface}`}>
+        <article
+          style={{ '--stagger': 4 } as React.CSSProperties}
+          className={`course-card-stagger lg:col-span-5 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 ${cardSurface}`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Trophy className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
@@ -492,7 +501,10 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
       {/* 4. Bottom Row: Daily Learning Goal + Quick Access + Free Forever */}
       <section className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
         {/* Daily Learning Goal */}
-        <article className={`md:col-span-4 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${cardSurface}`}>
+        <article
+          style={{ '--stagger': 5 } as React.CSSProperties}
+          className={`course-card-stagger md:col-span-4 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${cardSurface}`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="h-8 w-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -533,8 +545,8 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
           <div className="space-y-1.5">
             <div className="h-2.5 w-full rounded-full bg-[#E8F1FD] dark:bg-blue-950 overflow-hidden">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${goalPct}%` }}
+                className="h-full w-full rounded-full bg-emerald-500 diagram-step-progress"
+                style={{ transform: `scaleX(${goalPct / 100})` }}
               />
             </div>
             <div className="flex items-center justify-between text-xs font-mono text-slate-600 dark:text-slate-300">
@@ -547,7 +559,10 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
         </article>
 
         {/* Quick Access */}
-        <article className={`md:col-span-5 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${cardSurface}`}>
+        <article
+          style={{ '--stagger': 6 } as React.CSSProperties}
+          className={`course-card-stagger md:col-span-5 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${cardSurface}`}
+        >
           <h3 className="text-sm font-bold">{isNe ? 'छिटो पहुँच' : 'Quick Access'}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
@@ -562,7 +577,7 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigateView(item.id)}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center transition-all cursor-pointer ${
+                  className={`course-tile-motion flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center cursor-pointer ${
                     isDark
                       ? 'border-blue-300/10 bg-white/[0.03] hover:bg-white/[0.07]'
                       : 'border-[#E2ECFA] bg-[#F8FBFF] hover:bg-[#EDF5FF] hover:border-[#BED7F7]'
@@ -580,33 +595,41 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
           </div>
         </article>
 
-        {/* Free Forever Card */}
+        {/* Free Launch Access + Future Fonepay/Visa Readiness Card */}
         <article
-          className={`md:col-span-3 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${
+          style={{ '--stagger': 7 } as React.CSSProperties}
+          className={`course-card-stagger course-tile-motion md:col-span-3 rounded-2xl border p-5 flex flex-col justify-between gap-3 ${
             isDark
               ? 'border-emerald-400/20 bg-emerald-950/35 text-emerald-50'
               : 'border-emerald-200 bg-gradient-to-br from-[#F0FDF7] to-[#E1F9ED] text-[#0A3A2A]'
           }`}
         >
-          <div className="flex items-center gap-2 font-bold text-sm">
-            <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>{isNe ? 'सधैं निःशुल्क' : 'Free Forever'}</span>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>{isNe ? 'सुरुवाती पहुँच: आज निःशुल्क' : 'Free During Launch Access'}</span>
+            </div>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-emerald-100/80' : 'text-[#1F5642]'}`}>
+              {isNe
+                ? 'अहिले सबै ९ तह पूर्ण निःशुल्क छन्। पछि उच्च तहमा Fonepay QR र Visa Card बाट सस्तो शुल्क लागू हुनेछ।'
+                : 'All 9 levels are 100% free right now. Future advanced tiers will support nominal Fonepay QR & Visa Card fees.'}
+            </p>
           </div>
-          <p className={`text-xs leading-relaxed ${isDark ? 'text-emerald-100/80' : 'text-[#1F5642]'}`}>
-            {isNe
-              ? 'सबैका लागि गुणस्तरीय एआई शिक्षा — कुनै डलर कार्ड वा अवरोध बिना।'
-              : 'Accessible AI & LLM education for everyone in Nepal and worldwide.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigateView('courses')}
-            className={`self-start text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${
-              isDark ? 'text-emerald-300' : 'text-emerald-800'
-            }`}
-          >
-            <span>{isNe ? 'पाठ्यक्रम हेर्नुहोस्' : 'View Roadmap'}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <div className="space-y-2">
+            <div className={`text-[11px] font-medium ${isDark ? 'text-emerald-200/80' : 'text-emerald-800/85'}`}>
+              {isNe ? 'लेभल ० सधैं निःशुल्क · Fonepay QR · Visa' : 'Level 0 Always Free · Fonepay QR · Visa'}
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateView('courses')}
+              className={`self-start text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${
+                isDark ? 'text-emerald-300' : 'text-emerald-800'
+              }`}
+            >
+              <span>{isNe ? 'पाठ्यक्रम र शुल्क तालिका' : 'View Curriculum & Fees'}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </article>
       </section>
     </div>

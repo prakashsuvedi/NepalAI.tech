@@ -5,12 +5,18 @@ import {
   ACADEMY_LEVELS,
 } from '../data/aiAcademyCurriculum';
 import {
+  createAcademyBillingReceipt,
+  getAcademyBillingReceiptsForUser,
   getAcademyProgressForUser,
+  getAllAcademyBillingReceiptsForAdmin,
   getPublicCohortDirectory,
+  getUserAcademyEntitlements,
+  grantUserAcademyLevelEntitlement,
   registerPublicCertificate,
   saveAcademyProgressForUser,
   verifyAcademyCertificateById,
 } from '../services/academyStore';
+import { getAcademyPricingSettings } from '../services/curriculumStore';
 import { buildStudioUrl } from '../utils/studioLink';
 import {
   ACADEMY_COURSES,
@@ -20,6 +26,16 @@ import {
   sanitizeLessonList,
   sanitizeStr,
 } from '../services/academyFirestoreService';
+import { EXPANDED_LEVEL_0_8_LESSONS } from '../data/expandedBlueprintLessons';
+import { BLUEPRINT_LEVELS } from '../data/academyBlueprintCurriculum';
+import { CHAPTER_DIAGRAMS } from '../data/lessonDiagramCatalog';
+import { LESSON_DEEP_GUIDES, PLAIN_GLOSSARY_TERMS } from '../data/lessonPlainGlossary';
+import {
+  buildLessonLanguageTexts,
+  collectExactLessonAudioSegments,
+  splitSpeechChunks,
+} from '../utils/lessonAudioSegments';
+import { buildOfflineStudyPackHtml } from '../utils/offlineStudyPack';
 
 function assert(condition: boolean, message: string) {
   if (!condition) throw new Error(`Assertion failed: ${message}`);
@@ -190,6 +206,64 @@ try {
   assert(rejectedLowScore, 'registerPublicCertificate must reject scores below 80%');
   assert(verifyAcademyCertificateById('NAI-DOES-NOT-EXIST') === null, 'Unknown certificateId must return null');
   assert(verifyAcademyCertificateById('bad/id?xx') === null, 'Malformed certificateId must return null');
+
+  // Verify future Fonepay/Visa pricing schedule & server-side level entitlements
+  const pricingDefaults = getAcademyPricingSettings();
+  assert(pricingDefaults.accessMode === 'free_launch', 'Academy defaults to free_launch access mode');
+  assert(pricingDefaults.levelFeesNpr['0'] === 0 && pricingDefaults.levelFeesUsd['0'] === 0, 'Level 0 orientation must stay permanently free');
+  assert(pricingDefaults.supportedGateways.fonepayQr && pricingDefaults.supportedGateways.visaCard, 'Pricing supports Fonepay QR and Visa Card');
+  assert((pricingDefaults.levelFeesNpr['4'] ?? 0) > 0 && (pricingDefaults.levelFeesUsd['4'] ?? 0) > 0, 'Paid levels expose nominal NPR and USD schedules');
+
+  const freeLaunchEntitlements = getUserAcademyEntitlements(uidA, 'free_launch');
+  assert(freeLaunchEntitlements.unlockedLevels.length === 9, 'free_launch unlocks all 9 levels (0-8)');
+
+  const nominalPaidBefore = getUserAcademyEntitlements(uidB, 'nominal_paid');
+  assert(nominalPaidBefore.unlockedLevels.length === 1 && nominalPaidBefore.unlockedLevels[0] === 0, 'nominal_paid unlocks only Level 0 before payment');
+
+  const grantedLvl3 = grantUserAcademyLevelEntitlement({
+    userUid: uidB,
+    level: 3,
+    grantedBy: 'fonepay_qr',
+    referenceId: 'FP-TEST-2026-001',
+    amountNpr: 399,
+    amountUsd: 4,
+  });
+  assert(grantedLvl3.level === 3 && grantedLvl3.grantedBy === 'fonepay_qr', 'grantUserAcademyLevelEntitlement records Fonepay QR grant');
+
+  const nominalPaidAfter = getUserAcademyEntitlements(uidB, 'nominal_paid');
+  assert(nominalPaidAfter.unlockedLevels.includes(0) && nominalPaidAfter.unlockedLevels.includes(3) && !nominalPaidAfter.unlockedLevels.includes(4), 'nominal_paid unlocks Level 0 + granted level only');
+
+  // Verify LMS billing receipts ledger isolation & zero UID leakage on admin listing
+  const receiptA = createAcademyBillingReceipt({
+    userUid: uidA,
+    learnerName: 'Alpha Learner',
+    level: 2,
+    levelTitleEn: 'Mathematics & Probability',
+    levelTitleNe: 'गणित र सम्भाव्यता',
+    gateway: 'fonepay_qr',
+    mode: 'sandbox',
+    currency: 'NPR',
+    baseFeeNpr: 299,
+    baseFeeUsd: 3,
+    discountNpr: 0,
+    discountUsd: 0,
+    paidNpr: 299,
+    paidUsd: 3,
+    transactionId: 'FP-TEST-RECEIPT-01',
+    referenceId: 'LMS-L2-TEST01',
+    status: 'settled',
+  });
+  assert(receiptA.receiptId.startsWith('BIL-L2-'), 'Billing receipt mints formatted receipt ID');
+
+  const receiptsForA = getAcademyBillingReceiptsForUser(uidA);
+  const receiptsForB = getAcademyBillingReceiptsForUser(uidB);
+  assert(receiptsForA.some((r) => r.receiptId === receiptA.receiptId), 'User A retrieves own billing receipt');
+  assert(!receiptsForB.some((r) => r.receiptId === receiptA.receiptId), 'User B must NEVER see User A billing receipt');
+
+  const adminLedger = getAllAcademyBillingReceiptsForAdmin(20);
+  const adminRow = adminLedger.find((r) => r.receiptId === receiptA.receiptId);
+  assert(Boolean(adminRow), 'Admin ledger includes newly issued receipt');
+  assert(!JSON.stringify(adminRow).includes(uidA), 'Admin sanitized ledger omits raw userUid');
 } finally {
   // Clean up test mutations so data-academy.json remains untouched
   if (hadExistingStore && previousStoreContent !== null) {
@@ -248,4 +322,91 @@ assert(builtStudio.searchParams.get('prompt')?.length === 900, 'buildStudioUrl t
 const minimalStudio = new URL(buildStudioUrl({ source: '  ', prompt: '' }));
 assert(!minimalStudio.searchParams.has('source') && !minimalStudio.searchParams.has('prompt'), 'buildStudioUrl omits blank params');
 
+// 5. Expanded Blueprint Lessons Coverage (All Levels 0 through 8)
+const expandedChapterIds = new Set<string>();
+const expandedByLevel = new Map<number, number>();
+for (const lesson of EXPANDED_LEVEL_0_8_LESSONS) {
+  assert(!expandedChapterIds.has(lesson.chapterId), `Duplicate expanded blueprint chapterId: ${lesson.chapterId}`);
+  expandedChapterIds.add(lesson.chapterId);
+  assert(lesson.status === 'published', `Expanded lesson ${lesson.chapterId} should be published`);
+  assert(lesson.simpleExplanationEn.length > 25 && lesson.simpleExplanationNe.length > 25, `Expanded lesson ${lesson.chapterId} needs rich bilingual simple explanations`);
+  assert(lesson.quiz.length >= 3, `Expanded lesson ${lesson.chapterId} needs at least 3 bilingual quiz questions`);
+  for (const q of lesson.quiz) {
+    assert(q.optionsEn.length === 4 && q.optionsNe.length === 4, `Blueprint quiz ${q.id} must have 4 options in EN/NE`);
+    assert(q.correctIndex >= 0 && q.correctIndex < 4, `Blueprint quiz ${q.id} correctIndex out of range`);
+  }
+  const combinedCopy = `${lesson.simpleExplanationEn} ${lesson.technicalDeepDiveEn} ${lesson.checklistEn.join(' ')}`.toLowerCase();
+  assert(!combinedCopy.includes('firebase') && !combinedCopy.includes('firestore'), `Lesson ${lesson.chapterId} learner copy must not expose internal Firebase/Firestore branding`);
+  expandedByLevel.set(lesson.level, (expandedByLevel.get(lesson.level) || 0) + 1);
+}
+for (let lvl = 0; lvl <= 8; lvl++) {
+  assert((expandedByLevel.get(lvl) || 0) >= 6, `Level ${lvl} must have at least 6 published bilingual lessons (found ${expandedByLevel.get(lvl) || 0})`);
+}
+
+// 6. Studio Audio Narration Parity & Offline Study Pack HTML Builder
+const sampleLesson = EXPANDED_LEVEL_0_8_LESSONS.find((l) => l.chapterId === '0.1') || EXPANDED_LEVEL_0_8_LESSONS[0];
+const sampleSegments = collectExactLessonAudioSegments(sampleLesson, { includeSectionClips: true });
+const enTexts = buildLessonLanguageTexts(sampleLesson, 'en');
+const neTexts = buildLessonLanguageTexts(sampleLesson, 'ne');
+const expectedEnFullChunks = splitSpeechChunks(enTexts.fullText);
+const expectedNeFullChunks = splitSpeechChunks(neTexts.fullText);
+
+assert(
+  expectedEnFullChunks.every((chunk) => sampleSegments.some((s) => s.language === 'en' && s.sectionKey.startsWith('full') && s.text === chunk)),
+  'collectExactLessonAudioSegments must match buildLessonLanguageTexts EN fullText chunk-for-chunk'
+);
+assert(
+  expectedNeFullChunks.every((chunk) => sampleSegments.some((s) => s.language === 'ne' && s.sectionKey.startsWith('full') && s.text === chunk)),
+  'collectExactLessonAudioSegments must match buildLessonLanguageTexts NE fullText chunk-for-chunk'
+);
+assert(
+  sampleSegments.some((s) => s.language === 'en' && s.sectionKey === 'explanation') &&
+    sampleSegments.some((s) => s.language === 'ne' && s.sectionKey === 'analogy'),
+  'collectExactLessonAudioSegments must include EN/NE section clips for warm playback'
+);
+
+const lvl0Meta = BLUEPRINT_LEVELS[0];
+const xssInjectedLesson = {
+  ...sampleLesson,
+  titleEn: '<script>alert("xss")</script> Safe Title',
+  subtitleEn: 'Check "quotes" & <tags>',
+};
+const packHtml = buildOfflineStudyPackHtml(
+  {
+    generatedAt: '2026-12-22T05:00:00.000Z',
+    level: 0,
+    levelMeta: lvl0Meta,
+    lessons: [xssInjectedLesson],
+    deepGuides: { [sampleLesson.chapterId]: LESSON_DEEP_GUIDES[sampleLesson.chapterId] },
+    diagrams: { [sampleLesson.chapterId]: CHAPTER_DIAGRAMS[sampleLesson.chapterId] },
+    glossaryTerms: PLAIN_GLOSSARY_TERMS.slice(0, 3),
+    audioClips: [
+      {
+        chapterId: sampleLesson.chapterId,
+        sectionKey: 'full',
+        sectionLabel: 'Full Lesson Audio (English)',
+        language: 'en',
+        voice: 'Zephyr',
+        mimeType: 'audio/wav',
+        audioBase64: 'UklGRg==',
+      },
+    ],
+    audioStats: {
+      totalAvailableSegments: sampleSegments.length,
+      cachedSegments: 1,
+      embeddedClips: 1,
+      truncatedBySizeLimit: false,
+    },
+  },
+  'en'
+);
+
+assert(!packHtml.includes('<script>alert("xss")</script>'), 'Offline study pack HTML must escape raw script tags in lesson content');
+assert(packHtml.includes('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;'), 'Offline study pack preserves escaped title safely');
+assert(packHtml.includes('<svg'), 'Offline study pack embeds inline SVG diagram markup');
+assert(packHtml.includes('data:audio/wav;base64,UklGRg=='), 'Offline study pack embeds cached studio audio clip');
+assert(packHtml.includes('checkQuizOption(this)'), 'Offline study pack renders interactive offline self-check quiz controls');
+assert(!/firebase|firestore/i.test(packHtml), 'Offline study pack must never expose internal Firebase/Firestore branding');
+
 console.log('✅ ALL NEPALAI ACADEMY CURRICULUM, FIREBASE LMS & USER ISOLATION TESTS PASSED');
+

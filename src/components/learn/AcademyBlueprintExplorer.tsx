@@ -7,11 +7,15 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  CreditCard,
+  Download,
   ExternalLink,
   Layers,
   Loader2,
   Lock,
+  LogIn,
   PlayCircle,
+  QrCode,
   Search,
   Square,
   Volume2,
@@ -21,6 +25,7 @@ import { Language, ThemeMode } from '../../types';
 import {
   BLUEPRINT_LEVELS,
   BLUEPRINT_PATHWAYS,
+  BlueprintLevel,
   STUDY_MODES,
   TOTAL_BLUEPRINT_CHAPTERS,
   TOTAL_BLUEPRINT_WEEKS,
@@ -32,13 +37,22 @@ import {
   toggleNarration,
 } from '../../utils/academyAudio';
 import {
+  AcademyPricingConfig,
   CurriculumLessonRecord,
+  CurriculumSettings,
+  DEFAULT_ACADEMY_PRICING,
   EXPANDED_LEVEL_0_4_LESSONS,
 } from '../../data/expandedBlueprintLessons';
 import { safeFetchJson } from '../../utils/apiClient';
+import {
+  downloadLevelStudyPack,
+  StudyPackCoverageEntry,
+} from '../../utils/offlineStudyPack';
 import { BlueprintLessonModal } from './BlueprintLessonModal';
+import { LevelExamModal, LevelExamResult } from './LevelExamModal';
 
 const BLUEPRINT_DONE_STORAGE_KEY = 'nepalai_blueprint_completed_chapters';
+const LEVEL_EXAM_STORAGE_KEY = 'nepalai_level_exam_results';
 
 interface AcademyBlueprintExplorerProps {
   theme: ThemeMode;
@@ -48,6 +62,9 @@ interface AcademyBlueprintExplorerProps {
   onOpenInteractiveChapter: (chapterId: string) => void;
   onOpenExam: () => void;
   initialBlueprintChapterId?: string;
+  isGuest?: boolean;
+  learnerName?: string;
+  onRequestSignIn?: () => void;
   onNotify?: (message: string, variant?: 'info' | 'success') => void;
 }
 
@@ -59,6 +76,9 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   onOpenInteractiveChapter,
   onOpenExam,
   initialBlueprintChapterId,
+  isGuest = false,
+  learnerName = '',
+  onRequestSignIn,
   onNotify,
 }) => {
   const isDark = theme === 'dark';
@@ -80,6 +100,10 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   const [authoredLessons, setAuthoredLessons] = useState<CurriculumLessonRecord[]>(
     EXPANDED_LEVEL_0_4_LESSONS
   );
+  const [pricingConfig, setPricingConfig] = useState<AcademyPricingConfig>(DEFAULT_ACADEMY_PRICING);
+  const [showFeeSchedule, setShowFeeSchedule] = useState(false);
+  const [studyPackCoverage, setStudyPackCoverage] = useState<Record<number, StudyPackCoverageEntry>>({});
+  const [downloadingLevel, setDownloadingLevel] = useState<number | null>(null);
   const [activeLessonModal, setActiveLessonModal] = useState<{
     lesson: CurriculumLessonRecord;
     interactiveLabId?: string;
@@ -94,9 +118,24 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
       return [];
     }
   });
+  const [levelExamResults, setLevelExamResults] = useState<Record<number, LevelExamResult>>(() => {
+    try {
+      const raw = localStorage.getItem(LEVEL_EXAM_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<number, LevelExamResult>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [activeExamModal, setActiveExamModal] = useState<{
+    levelInfo: BlueprintLevel;
+    lessons: CurriculumLessonRecord[];
+  } | null>(null);
   const [lockedNotice, setLockedNotice] = useState<{
     targetId: string;
-    requiredLesson: CurriculumLessonRecord;
+    reason: 'auth' | 'sequence';
+    requiredLesson: CurriculumLessonRecord | null;
   } | null>(null);
 
   useEffect(() => {
@@ -108,13 +147,41 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
   }, [completedIds]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(LEVEL_EXAM_STORAGE_KEY, JSON.stringify(levelExamResults));
+    } catch {
+      // ignore storage errors
+    }
+  }, [levelExamResults]);
+
+  useEffect(() => {
     let active = true;
     const fetchLessons = async () => {
-      const res = await safeFetchJson<{ success?: boolean; lessons?: CurriculumLessonRecord[] }>(
-        '/api/academy/curriculum'
-      );
-      if (active && res.ok && Array.isArray(res.data?.lessons)) {
-        setAuthoredLessons(res.data.lessons);
+      const [currRes, covRes] = await Promise.all([
+        safeFetchJson<{
+          success?: boolean;
+          lessons?: CurriculumLessonRecord[];
+          settings?: CurriculumSettings;
+        }>('/api/academy/curriculum'),
+        safeFetchJson<{
+          success?: boolean;
+          levels?: StudyPackCoverageEntry[];
+        }>('/api/academy/study-pack/coverage'),
+      ]);
+      if (active && currRes.ok) {
+        if (Array.isArray(currRes.data?.lessons)) {
+          setAuthoredLessons(currRes.data.lessons);
+        }
+        if (currRes.data?.settings?.pricing) {
+          setPricingConfig(currRes.data.settings.pricing);
+        }
+      }
+      if (active && covRes.ok && Array.isArray(covRes.data?.levels)) {
+        const covMap: Record<number, StudyPackCoverageEntry> = {};
+        for (const row of covRes.data.levels) {
+          covMap[row.level] = row;
+        }
+        setStudyPackCoverage(covMap);
       }
     };
     void fetchLessons();
@@ -148,15 +215,32 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     return map;
   }, [orderedPublishedLessons]);
 
-  // Strict sequential unlock helper: applies to EVERY user (guest & signed-in)
-  const getLockInfo = (chapterId: string): { locked: boolean; requiredPrev: CurriculumLessonRecord | null; orderIdx: number } => {
+  // Access + strict sequential unlock helper:
+  // Level 0 orientation is open sequentially to guests; Levels 1+ require sign-in + sequential completion.
+  const getLockInfo = (
+    chapterId: string
+  ): {
+    locked: boolean;
+    reason: 'auth' | 'sequence' | null;
+    requiredPrev: CurriculumLessonRecord | null;
+    orderIdx: number;
+  } => {
     const idx = orderedPublishedLessons.findIndex((l) => l.chapterId === chapterId);
-    if (idx <= 0) {
-      return { locked: false, requiredPrev: null, orderIdx: Math.max(0, idx) };
+    const lesson = idx >= 0 ? orderedPublishedLessons[idx] : undefined;
+    const prev = idx > 0 ? orderedPublishedLessons[idx - 1] : null;
+    if (isGuest && lesson && lesson.level >= 1) {
+      return { locked: true, reason: 'auth', requiredPrev: prev, orderIdx: Math.max(0, idx) };
     }
-    const prev = orderedPublishedLessons[idx - 1];
+    if (idx <= 0 || !prev) {
+      return { locked: false, reason: null, requiredPrev: null, orderIdx: Math.max(0, idx) };
+    }
     const unlocked = completedIds.includes(prev.chapterId);
-    return { locked: !unlocked, requiredPrev: prev, orderIdx: idx };
+    return {
+      locked: !unlocked,
+      reason: unlocked ? null : 'sequence',
+      requiredPrev: prev,
+      orderIdx: idx,
+    };
   };
 
   // Support deep link /learn?section=courses&blueprintChapter=0.1
@@ -164,20 +248,32 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     if (!initialBlueprintChapterId || orderedPublishedLessons.length === 0) return;
     const target = lessonByChapterId[initialBlueprintChapterId];
     if (!target) return;
-    const { locked, requiredPrev } = getLockInfo(target.chapterId);
-    if (locked && requiredPrev) {
-      setLockedNotice({ targetId: target.chapterId, requiredLesson: requiredPrev });
-      setExpandedLevels((prev) => Array.from(new Set([...prev, requiredPrev.level])));
+    const { locked, reason, requiredPrev } = getLockInfo(target.chapterId);
+    if (locked && reason) {
+      setLockedNotice({ targetId: target.chapterId, reason, requiredLesson: requiredPrev });
+      setExpandedLevels((prev) =>
+        Array.from(new Set([...prev, requiredPrev ? requiredPrev.level : target.level]))
+      );
       return;
     }
     setActiveLessonModal({ lesson: target });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialBlueprintChapterId, orderedPublishedLessons.length]);
+  }, [initialBlueprintChapterId, orderedPublishedLessons.length, isGuest]);
 
   const handleAttemptOpenLesson = (lesson: CurriculumLessonRecord, interactiveLabId?: string) => {
-    const { locked, requiredPrev } = getLockInfo(lesson.chapterId);
-    if (locked && requiredPrev) {
-      setLockedNotice({ targetId: lesson.chapterId, requiredLesson: requiredPrev });
+    const { locked, reason, requiredPrev } = getLockInfo(lesson.chapterId);
+    if (locked && reason === 'auth') {
+      setLockedNotice({ targetId: lesson.chapterId, reason: 'auth', requiredLesson: requiredPrev });
+      onNotify?.(
+        isNe
+          ? `अध्याय ${lesson.chapterId} (लेभल ${lesson.level}) खोल्न कृपया निःशुल्क साइन इन गर्नुहोस्। लेभल ० का सबै पाठ साइन इन बिना खुला छन्।`
+          : `Level ${lesson.level} lessons require a free account. Level 0 orientation is open to everyone — sign in free to continue to Chapter ${lesson.chapterId}.`,
+        'info'
+      );
+      return;
+    }
+    if (locked && reason === 'sequence' && requiredPrev) {
+      setLockedNotice({ targetId: lesson.chapterId, reason: 'sequence', requiredLesson: requiredPrev });
       onNotify?.(
         isNe
           ? `यो पाठ खोल्न पहिले अध्याय ${requiredPrev.chapterId} पूरा गर्नुहोस्।`
@@ -204,9 +300,13 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     const next = idx >= 0 && idx < orderedPublishedLessons.length - 1 ? orderedPublishedLessons[idx + 1] : null;
     onNotify?.(
       next
-        ? isNe
-          ? `बधाई छ! अध्याय ${chapterId} पूरा भयो — अब अध्याय ${next.chapterId} खुल्यो।`
-          : `Great job! Chapter ${chapterId} completed — Chapter ${next.chapterId} is now unlocked.`
+        ? isGuest && next.level >= 1
+          ? isNe
+            ? `बधाई छ! अध्याय ${chapterId} पूरा भयो। अब लेभल ${next.level} खोल्न निःशुल्क साइन इन गर्नुहोस्।`
+            : `Great job! Chapter ${chapterId} completed. Sign in free to unlock Level ${next.level}.`
+          : isNe
+            ? `बधाई छ! अध्याय ${chapterId} पूरा भयो — अब अध्याय ${next.chapterId} खुल्यो।`
+            : `Great job! Chapter ${chapterId} completed — Chapter ${next.chapterId} is now unlocked.`
         : isNe
           ? `उत्कृष्ट! अध्याय ${chapterId} पूरा भयो।`
           : `Well done! Chapter ${chapterId} marked complete.`,
@@ -247,6 +347,54 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
     setExpandedLevels((prev) =>
       prev.includes(lvl) ? prev.filter((item) => item !== lvl) : [...prev, lvl]
     );
+  };
+
+  const handleDownloadStudyPack = async (lvl: BlueprintLevel) => {
+    if (isGuest && lvl.level >= 1) {
+      onNotify?.(
+        isNe
+          ? `लेभल ${lvl.level} को अफलाइन अध्ययन प्याक डाउनलोड गर्न कृपया निःशुल्क साइन इन गर्नुहोस्। लेभल ० को प्याक साइन इन बिना डाउनलोड गर्न सकिन्छ।`
+          : `Sign in free to download the Level ${lvl.level} Offline Study Pack. Level 0 orientation pack is open without signing in.`,
+        'info'
+      );
+      onRequestSignIn?.();
+      return;
+    }
+
+    setDownloadingLevel(lvl.level);
+    try {
+      const result = await downloadLevelStudyPack(lvl.level, language);
+      if (result.requiresAuth) {
+        onNotify?.(
+          result.error ||
+            (isNe
+              ? 'यो तहको अफलाइन प्याक डाउनलोड गर्न निःशुल्क साइन इन गर्नुहोस्।'
+              : 'Sign in free to download this level offline pack.'),
+          'info'
+        );
+        onRequestSignIn?.();
+        return;
+      }
+      if (!result.ok) {
+        onNotify?.(
+          result.error ||
+            (isNe
+              ? `लेभल ${lvl.level} अध्ययन प्याक डाउनलोड गर्न सकिएन।`
+              : `Could not download Level ${lvl.level} study pack right now.`),
+          'info'
+        );
+        return;
+      }
+
+      onNotify?.(
+        isNe
+          ? `लेभल ${lvl.level} अफलाइन प्याक डाउनलोड भयो (${result.lessonCount} पाठ, ${result.audioClipCount} अडियो क्लिप${result.usedOfflineCache ? ' · अफलाइन क्यासबाट' : ''})।`
+          : `Downloaded Level ${lvl.level} Offline Study Pack (${result.lessonCount} lessons, ${result.audioClipCount} audio clips${result.usedOfflineCache ? ' · from device cache' : ''}).`,
+        'success'
+      );
+    } finally {
+      setDownloadingLevel(null);
+    }
   };
 
   const activePathway = BLUEPRINT_PATHWAYS.find((p) => p.id === selectedPathwayId);
@@ -355,26 +503,47 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
           </div>
         </div>
 
-        {/* Friendly Sequential Lock Notice Banner */}
+        {/* Friendly Sequential & Account Lock Notice Banner */}
         {lockedNotice && (
           <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-medium">
               <Lock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                {isNe
-                  ? `अध्याय ${lockedNotice.targetId} खोल्नुअघि कृपया पहिले अध्याय ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleNe}) पूरा गर्नुहोस्।`
-                  : `To keep learning logical step-by-step, please complete Chapter ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleEn}) before opening Chapter ${lockedNotice.targetId}.`}
+                {lockedNotice.reason === 'auth'
+                  ? isNe
+                    ? `लेभल ० अभिमुखीकरण सबैका लागि खुला छ। अध्याय ${lockedNotice.targetId} र लेभल १+ का सबै पाठ तथा प्रमाणपत्र खोल्न कृपया निःशुल्क साइन इन गर्नुहोस्।`
+                    : `Level 0 orientation is open free to everyone. Sign in free to unlock Chapter ${lockedNotice.targetId} and save your Level 1+ progress to our database.`
+                  : lockedNotice.requiredLesson
+                    ? isNe
+                      ? `अध्याय ${lockedNotice.targetId} खोल्नुअघि कृपया पहिले अध्याय ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleNe}) पूरा गर्नुहोस्।`
+                      : `To keep learning logical step-by-step, please complete Chapter ${lockedNotice.requiredLesson.chapterId} (${lockedNotice.requiredLesson.titleEn}) before opening Chapter ${lockedNotice.targetId}.`
+                    : isNe
+                      ? 'अर्को पाठ खोल्नुअघि अघिल्लो अध्याय पूरा गर्नुहोस्।'
+                      : 'Complete the preceding chapter first to unlock this lesson.'}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => handleAttemptOpenLesson(lockedNotice.requiredLesson)}
-              className="px-3 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold cursor-pointer whitespace-nowrap"
-            >
-              {isNe
-                ? `अध्याय ${lockedNotice.requiredLesson.chapterId} खोल्नुहोस्`
-                : `Open Chapter ${lockedNotice.requiredLesson.chapterId}`}
-            </button>
+            {lockedNotice.reason === 'auth' && onRequestSignIn ? (
+              <button
+                type="button"
+                onClick={onRequestSignIn}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{isNe ? 'निःशुल्क साइन इन गर्नुहोस्' : 'Sign In Free'}</span>
+              </button>
+            ) : (
+              lockedNotice.requiredLesson && (
+                <button
+                  type="button"
+                  onClick={() => handleAttemptOpenLesson(lockedNotice.requiredLesson!)}
+                  className="px-3 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold cursor-pointer whitespace-nowrap"
+                >
+                  {isNe
+                    ? `अध्याय ${lockedNotice.requiredLesson.chapterId} खोल्नुहोस्`
+                    : `Open Chapter ${lockedNotice.requiredLesson.chapterId}`}
+                </button>
+              )
+            )}
           </div>
         )}
 
@@ -458,6 +627,15 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
             </span>
             <button
               type="button"
+              onClick={() => setShowFeeSchedule((p) => !p)}
+              className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer whitespace-nowrap"
+            >
+              {showFeeSchedule
+                ? isNe ? 'शुल्क तालिका लुकाउनुहोस्' : 'Hide Fee Schedule'
+                : isNe ? 'निःशुल्क र भविष्यको शुल्क हेर्नुहोस्' : 'Launch Access & Fee Schedule'}
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 setExpandedLevels((prev) =>
                   prev.length === visibleLevels.length
@@ -473,16 +651,115 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
             </button>
           </div>
         </div>
+
+        {/* Clean Unboxed Access & Future Fonepay QR / Visa Fee Schedule */}
+        {showFeeSchedule && (
+          <div
+            className={`animate-fadeIn rounded-xl border p-4 space-y-3 text-xs ${
+              isDark
+                ? 'border-emerald-400/20 bg-[#081730]'
+                : 'border-[#CFE1F9] bg-[#F5FAFF]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-[#0A3572] dark:text-sky-200">
+                {pricingConfig.accessMode === 'free_launch'
+                  ? isNe
+                    ? 'अहिले सुरुवाती पहुँच: लेभल ०–८ सबै पूर्ण निःशुल्क'
+                    : 'Current Status: 100% Free Launch Access Across Levels 0–8'
+                  : isNe
+                    ? 'सस्तो सदस्यता शुल्क लागू (Fonepay QR / Visa Card)'
+                    : 'Nominal Access Fee Schedule (Fonepay QR & Visa Card)'}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+                {pricingConfig.supportedGateways.fonepayQr && (
+                  <span className="inline-flex items-center gap-1">
+                    <QrCode className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <span>{isNe ? 'Fonepay QR (नेपाल)' : 'Fonepay Dynamic QR (NPR)'}</span>
+                  </span>
+                )}
+                {pricingConfig.supportedGateways.visaCard && (
+                  <span className="inline-flex items-center gap-1">
+                    <CreditCard className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
+                    <span>{isNe ? 'Visa Card (अन्तर्राष्ट्रिय)' : 'Visa Card (USD)'}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              {isNe
+                ? `${pricingConfig.launchNoticeNe}। लेभल ० अभिमुखीकरण सधैं सबैका लागि निःशुल्क रहनेछ।`
+                : `${pricingConfig.launchNoticeEn}. Level 0 orientation remains permanently free for every learner.`}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {BLUEPRINT_LEVELS.map((lvl) => {
+                const feeNpr = pricingConfig.levelFeesNpr[String(lvl.level)] ?? 0;
+                const feeUsd = pricingConfig.levelFeesUsd[String(lvl.level)] ?? 0;
+                return (
+                  <div
+                    key={lvl.level}
+                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${
+                      isDark ? 'border-blue-300/12 bg-[#0F2040]' : 'border-[#DCE8F8] bg-white'
+                    }`}
+                  >
+                    <span className="font-mono font-bold text-[#0A3572] dark:text-sky-200 tabular-nums">
+                      LVL {lvl.level}
+                    </span>
+                    <span className="text-right tabular-nums">
+                      {lvl.level === 0 ? (
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {isNe ? 'सधैं निःशुल्क' : 'Free Always'}
+                        </span>
+                      ) : pricingConfig.accessMode === 'free_launch' ? (
+                        <span>
+                          <strong className="text-emerald-600 dark:text-emerald-400">
+                            {isNe ? 'आज निःशुल्क' : 'Free Now'}
+                          </strong>
+                          <span className="block text-[10px] text-slate-400">
+                            {isNe ? `पछि: रु ${feeNpr} / $${feeUsd}` : `Later: Rs. ${feeNpr} / $${feeUsd}`}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
+                          {isNe ? `रु ${feeNpr} / $${feeUsd}` : `Rs. ${feeNpr} · $${feeUsd}`}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Expandable Level Cards */}
       <div className="space-y-3.5">
-        {visibleLevels.map((lvl) => {
+        {visibleLevels.map((lvl, lvlIdx) => {
           const isOpen = expandedLevels.includes(lvl.level) || Boolean(query);
           const chapterCount = lvl.modules.reduce((acc, m) => acc + m.chapters.length, 0);
+          const levelPublishedLessons = orderedPublishedLessons.filter((l) => l.level === lvl.level);
+          const levelCompletedCount = levelPublishedLessons.filter((l) =>
+            completedIds.includes(l.chapterId)
+          ).length;
+          const levelProgressRatio =
+            levelPublishedLessons.length > 0
+              ? levelCompletedCount / levelPublishedLessons.length
+              : 0;
+          const allLevelLessonsDone =
+            levelPublishedLessons.length > 0 &&
+            levelCompletedCount === levelPublishedLessons.length;
+          const levelExamResult = levelExamResults[lvl.level];
+          const levelRequiresAuth = isGuest && lvl.level >= 1;
 
           return (
-            <article key={lvl.id} className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
+            <article
+              key={lvl.id}
+              style={{ '--stagger': lvlIdx } as React.CSSProperties}
+              className={`course-card-stagger rounded-2xl border overflow-hidden ${cardSurface}`}
+            >
               <button
                 type="button"
                 onClick={() => toggleLevel(lvl.level)}
@@ -503,6 +780,54 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                       <span>{lvl.durationWeeks} {isNe ? 'हप्ता' : lvl.durationWeeks === 1 ? 'week' : 'weeks'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{chapterCount} {isNe ? 'अध्याय' : 'chapters'}</span>
+                      {levelPublishedLessons.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#0A3572] dark:text-sky-300">
+                            {levelCompletedCount}/{levelPublishedLessons.length}{' '}
+                            {isNe ? 'पूर्ण' : 'done'}
+                          </span>
+                        </>
+                      )}
+                      {levelExamResult?.passed && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {isNe
+                              ? `प्रमाणित (${levelExamResult.scorePct}%)`
+                              : `Certified (${levelExamResult.scorePct}%)`}
+                          </span>
+                        </>
+                      )}
+                      {levelRequiresAuth && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-400 inline-flex items-center gap-1">
+                            <Lock className="h-3 w-3" />
+                            <span>{isNe ? 'साइन इन आवश्यक' : 'Sign-in Required'}</span>
+                          </span>
+                        </>
+                      )}
+                      {(() => {
+                        const feeNpr = pricingConfig.levelFeesNpr[String(lvl.level)] ?? 0;
+                        const feeUsd = pricingConfig.levelFeesUsd[String(lvl.level)] ?? 0;
+                        return (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
+                              {lvl.level === 0
+                                ? isNe ? 'सधैं निःशुल्क' : 'Free Always'
+                                : pricingConfig.accessMode === 'free_launch'
+                                  ? isNe
+                                    ? `आज निःशुल्क (पछि: रु ${feeNpr} / $${feeUsd})`
+                                    : `Free Today (Future: Rs. ${feeNpr} / $${feeUsd})`
+                                  : isNe
+                                    ? `रु ${feeNpr} (Fonepay) · $${feeUsd} (Visa)`
+                                    : `Rs. ${feeNpr} Fonepay · $${feeUsd} Visa`}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
                     <h3 className="text-base sm:text-lg font-bold font-display leading-snug">
                       {isNe ? lvl.titleNe : lvl.titleEn}
@@ -557,8 +882,40 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                 </div>
               </button>
 
+              {levelPublishedLessons.length > 0 && (
+                <div className="h-1 w-full bg-[#E6EFFB] dark:bg-blue-950 overflow-hidden" aria-hidden="true">
+                  <div
+                    className={`h-full w-full diagram-step-progress ${
+                      allLevelLessonsDone ? 'bg-emerald-500' : 'bg-[#0E63E5] dark:bg-[#60A5FA]'
+                    }`}
+                    style={{ transform: `scaleX(${levelProgressRatio})` }}
+                  />
+                </div>
+              )}
+
               {isOpen && (
-                <div className="px-5 pb-5 pt-1 border-t border-[#E6EFFB] dark:border-blue-300/10 space-y-4">
+                <div className="animate-fadeIn px-5 pb-5 pt-1 border-t border-[#E6EFFB] dark:border-blue-300/10 space-y-4">
+                  {levelRequiresAuth && onRequestSignIn && (
+                    <div className="mt-3 rounded-xl border border-[#CFE1F9] dark:border-blue-400/25 bg-[#F1F7FE] dark:bg-[#081730] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-[#0A3572] dark:text-blue-100 font-medium">
+                        <Lock className="h-4 w-4 text-[#0E63E5] shrink-0" />
+                        <span>
+                          {isNe
+                            ? `लेभल ${lvl.level} का पाठ र परीक्षा खोल्न निःशुल्क साइन इन गर्नुहोस् — तपाईंको प्रगति हाम्रो डाटाबेसमा सुरक्षित हुनेछ।`
+                            : `Level ${lvl.level} unlocks after signing in free — your progress and level certificates save to our database.`}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onRequestSignIn}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <LogIn className="h-3.5 w-3.5" />
+                        <span>{isNe ? 'निःशुल्क साइन इन' : 'Sign In Free'}</span>
+                      </button>
+                    </div>
+                  )}
+
                   {/* Modules & Chapter Grid */}
                   {lvl.modules.map((mod) => (
                     <div key={mod.code} className="space-y-2.5 pt-3">
@@ -582,13 +939,15 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                           })
                           .map((ch) => {
                             const fullLesson = lessonByChapterId[ch.id];
-                            const lockInfo = fullLesson ? getLockInfo(ch.id) : { locked: false, requiredPrev: null, orderIdx: 0 };
+                            const lockInfo = fullLesson
+                              ? getLockInfo(ch.id)
+                              : { locked: levelRequiresAuth, reason: levelRequiresAuth ? ('auth' as const) : null, requiredPrev: null, orderIdx: 0 };
                             const isDone = fullLesson ? completedIds.includes(ch.id) : false;
 
                             return (
                               <div
                                 key={ch.id}
-                                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 transition-colors ${
+                                className={`course-tile-motion rounded-xl border p-3.5 flex flex-col justify-between gap-2 ${
                                   lockInfo.locked
                                     ? isDark
                                       ? 'border-blue-300/10 bg-[#081226]/70 opacity-75'
@@ -617,12 +976,16 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                                       {fullLesson && lockInfo.locked && (
                                         <span className="text-amber-700 dark:text-amber-400 font-semibold inline-flex items-center gap-1">
                                           <Lock className="h-3 w-3" />
-                                          <span>{isNe ? 'लक' : 'Locked'}</span>
+                                          <span>
+                                            {lockInfo.reason === 'auth'
+                                              ? isNe ? 'साइन इन' : 'Sign In'
+                                              : isNe ? 'लक' : 'Locked'}
+                                          </span>
                                         </span>
                                       )}
                                       {fullLesson && !isDone && !lockInfo.locked && (
                                         <span className="text-[#0E63E5] dark:text-[#60A5FA] font-semibold">
-                                          {isNe ? 'पूर्ण पाठ' : 'Open'}
+                                          {isNe ? 'खुला पाठ' : 'Open'}
                                         </span>
                                       )}
                                       {ch.interactiveChapterId && (
@@ -653,11 +1016,17 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                                       <span className="font-mono">v{fullLesson.version}</span>
                                     </div>
                                   )}
-                                  {fullLesson && lockInfo.locked && lockInfo.requiredPrev && (
+                                  {fullLesson && lockInfo.locked && (
                                     <p className="text-[10px] font-medium text-amber-700 dark:text-amber-400 pt-0.5">
-                                      {isNe
-                                        ? `अध्याय ${lockInfo.requiredPrev.chapterId} पूरा गरेपछि खुल्छ।`
-                                        : `Unlocks after completing Ch ${lockInfo.requiredPrev.chapterId}`}
+                                      {lockInfo.reason === 'auth'
+                                        ? isNe
+                                          ? 'लेभल १+ खोल्न निःशुल्क साइन इन गर्नुहोस्।'
+                                          : 'Sign in free after Level 0 to unlock.'
+                                        : lockInfo.requiredPrev
+                                          ? isNe
+                                            ? `अध्याय ${lockInfo.requiredPrev.chapterId} पूरा गरेपछि खुल्छ।`
+                                            : `Unlocks after completing Ch ${lockInfo.requiredPrev.chapterId}`
+                                          : null}
                                     </p>
                                   )}
                                 </div>
@@ -683,7 +1052,9 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                                         )}
                                         <span>
                                           {lockInfo.locked
-                                            ? isNe ? `लक (Ch ${lockInfo.requiredPrev?.chapterId} पछि)` : `Complete Ch ${lockInfo.requiredPrev?.chapterId}`
+                                            ? lockInfo.reason === 'auth'
+                                              ? isNe ? 'साइन इन गरी खोल्नुहोस्' : 'Sign in to Unlock'
+                                              : isNe ? `लक (Ch ${lockInfo.requiredPrev?.chapterId} पछि)` : `Complete Ch ${lockInfo.requiredPrev?.chapterId}`
                                             : isNe ? 'पाठ पढ्नुहोस्' : 'Read Lesson'}
                                         </span>
                                       </button>
@@ -707,7 +1078,7 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                     </div>
                   ))}
 
-                  {/* Practicals & Assessment Footer */}
+                  {/* Practicals & Timed 70% Level Exam / Certificate Footer */}
                   <div
                     className={`rounded-xl border p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs ${
                       isDark
@@ -740,10 +1111,10 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                       </a>
                     </div>
 
-                    <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
+                    <div className="lg:col-span-5 flex flex-col justify-between gap-3">
                       <div className="space-y-1">
                         <div className="font-bold text-[#0A3572] dark:text-blue-200">
-                          {isNe ? 'मूल्याङ्कन र प्रमाणपत्र' : 'Assessment & Credential'}
+                          {isNe ? 'मूल्याङ्कन र प्रमाणपत्र (७०% उत्तीर्ण सीमा)' : 'Timed Level Exam & Certificate (70% Pass)'}
                         </div>
                         <p className="text-slate-600 dark:text-slate-300">
                           {isNe ? lvl.assessmentSummaryNe : lvl.assessmentSummaryEn}
@@ -753,14 +1124,120 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
                           <span>{isNe ? lvl.credentialNe : lvl.credentialEn}</span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={onOpenExam}
-                        className="self-start inline-flex items-center gap-1.5 font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer"
-                      >
-                        <span>{isNe ? 'परीक्षा र प्रमाणपत्र हेर्नुहोस्' : 'View Exams & Certificates'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {levelPublishedLessons.length > 0 ? (
+                          levelRequiresAuth ? (
+                            <button
+                              type="button"
+                              onClick={() => onRequestSignIn?.()}
+                              className="px-3.5 py-2 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {isNe
+                                  ? `लेभल ${lvl.level} परीक्षा र पाठ खोल्न साइन इन`
+                                  : `Sign In Free for Level ${lvl.level} Exam`}
+                              </span>
+                            </button>
+                          ) : levelExamResult?.passed ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveExamModal({
+                                  levelInfo: lvl,
+                                  lessons: levelPublishedLessons,
+                                })
+                              }
+                              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {isNe
+                                  ? `लेभल ${lvl.level} प्रमाणपत्र हेर्नुहोस् (${levelExamResult.scorePct}%)`
+                                  : `View Level ${lvl.level} Certificate (${levelExamResult.scorePct}%)`}
+                              </span>
+                            </button>
+                          ) : allLevelLessonsDone ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveExamModal({
+                                  levelInfo: lvl,
+                                  lessons: levelPublishedLessons,
+                                })
+                              }
+                              className="px-3.5 py-2 rounded-lg bg-[#0E63E5] hover:bg-[#1D75F5] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {isNe
+                                  ? `लेभल ${lvl.level} समयबद्ध परीक्षा दिनुहोस् (७०% उत्तीर्ण)`
+                                  : `Take Level ${lvl.level} Exam (70% to Certify)`}
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-400/40 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 font-semibold">
+                              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>
+                                {isNe
+                                  ? `परीक्षा खोल्न लेभल ${lvl.level} का सबै ${levelPublishedLessons.length} पाठ पूरा गर्नुहोस् (${levelCompletedCount}/${levelPublishedLessons.length})`
+                                  : `Complete all ${levelPublishedLessons.length} Level ${lvl.level} lessons (${levelCompletedCount}/${levelPublishedLessons.length}) to unlock Exam`}
+                              </span>
+                            </span>
+                          )
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadStudyPack(lvl)}
+                          disabled={downloadingLevel === lvl.level || levelPublishedLessons.length === 0}
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
+                            isDark
+                              ? 'border-blue-300/20 bg-white/[0.05] hover:bg-white/[0.1] text-sky-200'
+                              : 'border-[#BFD8FA] bg-white hover:bg-[#E7F1FE] text-[#0A3572]'
+                          }`}
+                        >
+                          {downloadingLevel === lvl.level ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {downloadingLevel === lvl.level
+                              ? isNe ? 'प्याक बन्दै...' : 'Packing...'
+                              : (() => {
+                                  const cov = studyPackCoverage[lvl.level];
+                                  if (cov && cov.cachedAudioSegments > 0) {
+                                    return isNe
+                                      ? `अफलाइन प्याक (${cov.cachedAudioSegments} अडियो)`
+                                      : `Offline Pack · ${cov.cachedAudioSegments} audio`;
+                                  }
+                                  return isNe ? 'अफलाइन अध्ययन प्याक डाउनलोड' : 'Download Offline Pack';
+                                })()}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={onOpenExam}
+                          className="inline-flex items-center gap-1 font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                        >
+                          <span>{isNe ? 'प्रमाणपत्र प्रमाणिकरण केन्द्र' : 'Certificate Verifier'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      {lvl.level >= 1 && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {pricingConfig.accessMode === 'free_launch'
+                            ? isNe
+                              ? `अहिले पूर्ण निःशुल्क · भविष्यमा सस्तो शुल्क: रु ${pricingConfig.levelFeesNpr[String(lvl.level)] ?? 199} (Fonepay QR) वा $${pricingConfig.levelFeesUsd[String(lvl.level)] ?? 2} (Visa Card)`
+                              : `100% Free during launch · Future nominal fee: Rs. ${pricingConfig.levelFeesNpr[String(lvl.level)] ?? 199} (Fonepay QR) or $${pricingConfig.levelFeesUsd[String(lvl.level)] ?? 2} (Visa Card)`
+                            : isNe
+                              ? `सदस्यता शुल्क: रु ${pricingConfig.levelFeesNpr[String(lvl.level)] ?? 199} (Fonepay QR) / $${pricingConfig.levelFeesUsd[String(lvl.level)] ?? 2} (Visa Card)`
+                              : `Nominal fee: Rs. ${pricingConfig.levelFeesNpr[String(lvl.level)] ?? 199} (Fonepay QR) or $${pricingConfig.levelFeesUsd[String(lvl.level)] ?? 2} (Visa Card)`}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -793,6 +1270,32 @@ export const AcademyBlueprintExplorer: React.FC<AcademyBlueprintExplorerProps> =
           stepIndex={activeModalOrderIdx >= 0 ? activeModalOrderIdx : undefined}
           totalSteps={orderedPublishedLessons.length}
           onClose={handleCloseModal}
+        />
+      )}
+
+      {activeExamModal && (
+        <LevelExamModal
+          levelInfo={activeExamModal.levelInfo}
+          lessons={activeExamModal.lessons}
+          theme={theme}
+          language={language}
+          isGuest={isGuest}
+          learnerName={learnerName}
+          existingResult={levelExamResults[activeExamModal.levelInfo.level]}
+          onRequestSignIn={onRequestSignIn}
+          onExamPassed={(res) => {
+            setLevelExamResults((prev) => ({
+              ...prev,
+              [res.level]: res,
+            }));
+            onNotify?.(
+              isNe
+                ? `बधाई छ! लेभल ${res.level} परीक्षा ${res.scorePct}% का साथ उत्तीर्ण भयो।`
+                : `Congratulations! Passed Level ${res.level} exam with ${res.scorePct}%.`,
+              'success'
+            );
+          }}
+          onClose={() => setActiveExamModal(null)}
         />
       )}
     </div>

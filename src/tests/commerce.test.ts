@@ -8,6 +8,11 @@ import {
   initiateKhaltiPayment,
   getGatewayReadinessStatus,
   generateNepalQRInvoicePayload,
+  computeEmvcoCrc16,
+  createFonepayQrSession,
+  verifyFonepayQrPayment,
+  createVisaCardSession,
+  verifyVisaCardPayment,
   generateWhatsAppOrderAlert
 } from '../lib/payments/nepalPayments';
 
@@ -38,7 +43,7 @@ async function runCommerceTests() {
   assert.strictEqual(khaltiRes.amountNpr, 28500);
   console.log('✓ Test 2 Passed: Khalti payment verified successfully.');
 
-  // Test 3: Nepal EMVCo / FonePay QR Invoice Payload Generation
+  // Test 3: Nepal EMVCo / FonePay QR Invoice Payload Generation (with CRC-16)
   console.log('Test 3: Validating Nepal QR / FonePay payload generator...');
   const qrRes = generateNepalQRInvoicePayload({
     orderNumber: 'ORD-2081-1005',
@@ -49,8 +54,11 @@ async function runCommerceTests() {
   });
   assert.ok(qrRes.qrPayload.startsWith('00020101021226320016np.com.nepalqr'), 'QR payload should match Nepal QR standard prefix');
   assert.ok(qrRes.qrPayload.includes('5303524'), 'Payload must include NPR currency code 524');
+  assert.ok(/6304[0-9A-F]{4}$/.test(qrRes.qrPayload), 'Payload must end with valid EMVCo tag-63 CRC-16 checksum');
+  const bodyWithoutCrc = qrRes.qrPayload.slice(0, -4);
+  assert.strictEqual(qrRes.qrPayload.slice(-4), computeEmvcoCrc16(bodyWithoutCrc), 'CRC-16 checksum must verify');
   assert.strictEqual(qrRes.amountNpr, 3450);
-  console.log('✓ Test 3 Passed: Nepal QR payload conforms to national EMVCo specification.');
+  console.log('✓ Test 3 Passed: Nepal QR payload conforms to national EMVCo CRC-16 specification.');
 
   // Test 4: WhatsApp Order Alert Notification Link & Devanagari Copy
   console.log('Test 4: Validating automated WhatsApp Order Notification link...');
@@ -151,9 +159,68 @@ async function runCommerceTests() {
   const readiness = getGatewayReadinessStatus();
   assert.strictEqual(readiness.esewa.v2SignatureEnabled, true);
   assert.strictEqual(readiness.khalti.v2LookupEnabled, true);
+  assert.strictEqual(readiness.fonepayQr.emvcoCrc16Enabled, true);
+  assert.strictEqual(readiness.visaCard.tokenized3dsEnabled, true);
   console.log('✓ Test 8 Passed: Khalti v2 initiation and gateway readiness verified.');
 
-  console.log('--- All 8 Commerce & Payment Gateway Tests Passed Successfully! ---');
+  // Test 9: FonePay QR Session & Settlement Verification
+  console.log('Test 9: Validating FonePay EMVCo QR session & reconciliation...');
+  const fpSession = createFonepayQrSession({
+    orderNumber: 'LMS-L2-TEST01',
+    amountNpr: 299,
+    merchantName: 'NepalAI Learning Academy',
+  });
+  assert.strictEqual(fpSession.gateway, 'fonepay_qr');
+  assert.ok(/6304[0-9A-F]{4}$/.test(fpSession.qrPayload), 'FonePay session must embed CRC-16 checksum');
+  const fpVerifyOk = verifyFonepayQrPayment({
+    invoiceNumber: fpSession.invoiceNumber,
+    traceId: 'FP-TRACE-9981',
+    amountNpr: 299,
+    expectedAmountNpr: 299,
+  });
+  assert.strictEqual(fpVerifyOk.verified, true, 'Exact FonePay trace amount must verify');
+  const fpVerifyUnderpaid = verifyFonepayQrPayment({
+    invoiceNumber: fpSession.invoiceNumber,
+    traceId: 'FP-TRACE-9982',
+    amountNpr: 100,
+    expectedAmountNpr: 299,
+  });
+  assert.strictEqual(fpVerifyUnderpaid.verified, false, 'Underpaid FonePay amount must be rejected');
+  console.log('✓ Test 9 Passed: FonePay QR session and reconciliation verified.');
+
+  // Test 10: Visa Card PCI-Safe Tokenized 3DS Checkout Stub
+  console.log('Test 10: Validating PCI-safe tokenized Visa 3DS checkout & HMAC verification...');
+  const visaSession = createVisaCardSession({
+    orderNumber: 'LMS-L3-TEST02',
+    amountUsd: 4,
+    amountNpr: 399,
+    currency: 'USD',
+    customerName: 'Prakash Suvedi',
+  });
+  assert.strictEqual(visaSession.gateway, 'visa_card');
+  assert.ok(visaSession.tokenizedCardPreview.startsWith('Visa •••• 4242'));
+  assert.ok(visaSession.sessionId.startsWith('VISA3DS-'));
+  const visaVerified = verifyVisaCardPayment({
+    sessionId: visaSession.sessionId,
+    orderNumber: 'LMS-L3-TEST02',
+    amountUsd: 4,
+    amountNpr: 399,
+    currency: 'USD',
+    signature: visaSession.hmacSignature,
+  });
+  assert.strictEqual(visaVerified.verified, true, 'Valid Visa 3DS signature must verify');
+  const visaTampered = verifyVisaCardPayment({
+    sessionId: visaSession.sessionId,
+    orderNumber: 'LMS-L3-TEST02',
+    amountUsd: 1,
+    amountNpr: 99,
+    currency: 'USD',
+    signature: visaSession.hmacSignature,
+  });
+  assert.strictEqual(visaTampered.verified, false, 'Tampered Visa 3DS amount must be rejected');
+  console.log('✓ Test 10 Passed: PCI-safe Visa 3DS checkout and tamper rejection verified.');
+
+  console.log('--- All 10 Commerce & Payment Gateway Tests Passed Successfully! ---');
 }
 
 runCommerceTests().catch((err) => {
