@@ -21,18 +21,23 @@ import {
 } from '../../utils/nepseCalculator';
 import { exportNepseTradePdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { AnimatedMoney, AnimatedNumber, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
+import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 
 export interface NepseCapitalTerminalProps {
   theme?: ThemeMode;
   language?: Language;
+  usdToNprRate?: number;
 }
 
 export const NepseCapitalTerminal: React.FC<NepseCapitalTerminalProps> = ({
   theme = 'dark',
   language = 'en',
+  usdToNprRate = DEFAULT_NRB_USD_RATE,
 }) => {
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
+  const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
   // Sub-tabs: 'trade' | 'book_close'
   const [subTab, setSubTab] = useState<'trade' | 'book_close'>('trade');
@@ -255,7 +260,7 @@ Calculated via: nepalai.tech Capital Terminal
             }`}>
               <div>
                 {/* Net P&L Hero Card */}
-                <div className={`rounded-xl p-4 border flex items-center justify-between ${
+                <div className={`rounded-xl p-4 border flex items-center justify-between gap-3 ${
                   tradeResult.netProfitLossNpr >= 0
                     ? isDark
                       ? 'border-cyan-500/35 bg-cyan-500/10 text-cyan-300'
@@ -269,13 +274,18 @@ Calculated via: nepalai.tech Capital Terminal
                       {tradeResult.netProfitLossNpr >= 0 ? 'Net Profit (खुद नाफा)' : 'Net Loss (खुद नोक्सान)'}
                     </span>
                     <div className="text-2xl font-bold font-mono mt-0.5 tabular-nums">
-                      {tradeResult.netProfitLossNpr >= 0 ? '+' : ''}रू {tradeResult.netProfitLossNpr.toLocaleString('en-IN')}
+                      <AnimatedMoney amountNpr={tradeResult.netProfitLossNpr} currency={displayCurrency} nrbRate={usdToNprRate} showSign />
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs block">ROI / Return</span>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <CurrencyToggle
+                      currency={displayCurrency}
+                      onChange={setDisplayCurrency}
+                      isDark={isDark}
+                      size="sm"
+                    />
                     <span className="text-lg font-bold font-mono tabular-nums">
-                      {tradeResult.returnOnInvestmentPercent >= 0 ? '+' : ''}{tradeResult.returnOnInvestmentPercent}%
+                      <AnimatedNumber value={Number(tradeResult.returnOnInvestmentPercent)} decimals={2} suffix="%" showSign locale="en-US" />
                     </span>
                   </div>
                 </div>
@@ -284,29 +294,41 @@ Calculated via: nepalai.tech Capital Terminal
                 <div className="mt-5 space-y-2 text-xs">
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Total Purchase Value ({units} × रू {buyPrice}):</span>
-                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {tradeResult.totalPurchaseAmount.toLocaleString('en-IN')}</span>
+                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      <AnimatedMoney amountNpr={tradeResult.totalPurchaseAmount} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Total Sales Value ({units} × रू {sellPrice}):</span>
-                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {tradeResult.totalSalesAmount.toLocaleString('en-IN')}</span>
+                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      <AnimatedMoney amountNpr={tradeResult.totalSalesAmount} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Broker Commission (SEBON Tiered Slabs):</span>
-                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>- रू {tradeResult.totalBrokerCommission.toLocaleString('en-IN')}</span>
+                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      - <AnimatedMoney amountNpr={tradeResult.totalBrokerCommission} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>SEBON Regulatory Fee (0.015%):</span>
-                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>- रू {tradeResult.sebonFeeNpr}</span>
+                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      - <AnimatedMoney amountNpr={tradeResult.sebonFeeNpr} currency={displayCurrency} nrbRate={usdToNprRate} decimalsNpr={2} />
+                    </span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>DP (Depository Participant) Fee:</span>
-                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>- रू {tradeResult.dpChargeNpr}</span>
+                    <span className={`font-mono tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      - <AnimatedMoney amountNpr={tradeResult.dpChargeNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
 
                   {tradeResult.capitalGainsTaxNpr > 0 && (
                     <div className={`flex justify-between ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
                       <span>Capital Gains Tax (CGT {tradeResult.cgtRatePercent}%):</span>
-                      <span className="font-mono font-bold tabular-nums">- रू {tradeResult.capitalGainsTaxNpr.toLocaleString('en-IN')}</span>
+                      <span className="font-mono font-bold tabular-nums">
+                        - <AnimatedMoney amountNpr={tradeResult.capitalGainsTaxNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                      </span>
                     </div>
                   )}
 
@@ -314,7 +336,9 @@ Calculated via: nepalai.tech Capital Terminal
                     isDark ? 'border-slate-800 text-cyan-300' : 'border-slate-300 text-cyan-700'
                   }`}>
                     <span>Net Amount Credited (बैंक खातामा जम्मा हुने):</span>
-                    <span className="font-mono tabular-nums">रू {tradeResult.netReceivableNpr.toLocaleString('en-IN')}</span>
+                    <span className="font-mono tabular-nums">
+                      <AnimatedMoney amountNpr={tradeResult.netReceivableNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                 </div>
               </div>

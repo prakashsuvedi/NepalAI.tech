@@ -64,6 +64,7 @@
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     scroll-behavior: smooth;
@@ -82,6 +83,24 @@
     transition: background-color 220ms ease, color 220ms ease;
   }
 
+  button,
+  a,
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari automatic zoom when tapping inputs on mobile */
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid #0E63E5;
     outline-offset: 2px;
@@ -94,6 +113,14 @@
   #root {
     overflow-x: hidden;
     max-width: 100%;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
   h1, .font-display-xl {

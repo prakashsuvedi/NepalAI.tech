@@ -3,6 +3,7 @@ import { ArrowUpRight, Mail, MapPin, ShieldCheck, FileText } from 'lucide-react'
 import { ThemeMode, Language, AppPage } from '../types';
 import { NepalAILogo } from './NepalAILogo';
 import { TRANSLATIONS } from '../data/translations';
+import { PWAInstallButton } from './pwa/PWAInstallButton';
 
 interface FooterProps {
   theme?: ThemeMode;
@@ -43,7 +44,7 @@ export const Footer: React.FC<FooterProps> = ({
       role="contentinfo"
       aria-label="Site footer"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-4 pt-14 pb-24 sm:pb-16 sm:px-6 lg:px-10 xl:px-12">
+      <div className="mx-auto w-full max-w-[1440px] px-4 pt-12 pb-28 lg:pb-16 sm:px-6 lg:px-10 xl:px-12">
         
         <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b ${isDark ? 'border-blue-300/[0.12]' : 'border-[#D9E6F7]'}`}>
           
@@ -116,6 +117,10 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-center gap-1.5 text-xs pt-1 text-slate-600 dark:text-slate-300">
               <MapPin className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
               <span>{t.footer.nepalLocations}</span>
+            </div>
+
+            <div className="max-w-md pt-2">
+              <PWAInstallButton variant="card" language={language} theme={theme} />
             </div>
           </div>
 

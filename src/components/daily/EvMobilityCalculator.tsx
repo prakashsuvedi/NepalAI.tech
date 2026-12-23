@@ -22,16 +22,21 @@ import {
 } from '../../utils/nepalEvCalculator';
 import { exportEvTaxPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { AnimatedMoney, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
+import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 
 export interface EvMobilityCalculatorProps {
   theme?: ThemeMode;
   language?: Language;
+  usdToNprRate?: number;
 }
 
 export const EvMobilityCalculator: React.FC<EvMobilityCalculatorProps> = ({
   theme = 'dark',
   language = 'en',
+  usdToNprRate = DEFAULT_NRB_USD_RATE,
 }) => {
+  const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
 
@@ -105,10 +110,17 @@ Verified via: nepalai.tech
           </div>
         </div>
 
-        {/* Sub-Tab Navigation */}
-        <div className={`flex items-center rounded-xl p-1 border text-xs ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-300'
-        }`}>
+        {/* Sub-Tab Navigation & Currency Toggle */}
+        <div className="flex flex-wrap items-center gap-2">
+          <CurrencyToggle
+            currency={displayCurrency}
+            onChange={setDisplayCurrency}
+            isDark={isDark}
+            size="sm"
+          />
+          <div className={`flex items-center rounded-xl p-1 border text-xs ${
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-300'
+          }`}>
           <button
             type="button"
             onClick={() => setSubTab('tax')}
@@ -142,6 +154,7 @@ Verified via: nepalai.tech
           >
             {isNe ? 'राजमार्ग दूरी तथा ब्याट्री' : 'Highway Simulator'}
           </button>
+          </div>
         </div>
       </div>
 
@@ -258,13 +271,17 @@ Verified via: nepalai.tech
                 <div className="mt-6 space-y-2.5 text-xs">
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>{isNe ? 'वार्षिक सवारी कर (Base Road Tax):' : 'Annual Base Road Tax:'}</span>
-                    <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {taxResult.baseTaxNpr.toLocaleString('en-IN')}</span>
+                    <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                      <AnimatedMoney amountNpr={taxResult.baseTaxNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
 
                   {taxResult.fineAmountNpr > 0 && (
                     <div className={`flex justify-between ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
                       <span>{isNe ? `ढिलाइ जरिवाना (${taxResult.finePercent}% Fine):` : `Late Renewal Penalty (${taxResult.finePercent}%):`}</span>
-                      <span className="font-mono font-bold tabular-nums">+ रू {taxResult.fineAmountNpr.toLocaleString('en-IN')}</span>
+                      <span className="font-mono font-bold tabular-nums">
+                        + <AnimatedMoney amountNpr={taxResult.fineAmountNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                      </span>
                     </div>
                   )}
 
@@ -272,7 +289,9 @@ Verified via: nepalai.tech
                     isDark ? 'border-slate-800 text-cyan-300' : 'border-slate-300 text-cyan-700'
                   }`}>
                     <span>{isNe ? 'जम्मा तिर्नुपर्ने रकम (Total Due):' : 'Total Payable Amount:'}</span>
-                    <span className="font-mono tabular-nums">रू {taxResult.totalTaxDueNpr.toLocaleString('en-IN')}</span>
+                    <span className="font-mono tabular-nums">
+                      <AnimatedMoney amountNpr={taxResult.totalTaxDueNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                 </div>
               </div>

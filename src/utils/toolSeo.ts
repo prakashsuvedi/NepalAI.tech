@@ -464,6 +464,18 @@ function upsertCanonicalLink(href: string) {
   link.setAttribute('href', href);
 }
 
+function upsertHreflangLink(hreflang: string, href: string) {
+  if (typeof document === 'undefined') return;
+  let link = document.head.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`) as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
 export function applyClientToolSeo(tool: ToolSeoMetadata): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
@@ -473,6 +485,9 @@ export function applyClientToolSeo(tool: ToolSeoMetadata): void {
 
   document.title = tool.title;
   upsertCanonicalLink(toolUrl);
+  upsertHreflangLink('ne', `${toolUrl}?lang=ne`);
+  upsertHreflangLink('en', `${toolUrl}?lang=en`);
+  upsertHreflangLink('x-default', toolUrl);
 
   upsertMetaTag('meta[name="description"]', 'name', 'description', tool.description);
   upsertMetaTag('meta[name="keywords"]', 'name', 'keywords', tool.keywords);
@@ -483,6 +498,7 @@ export function applyClientToolSeo(tool: ToolSeoMetadata): void {
   upsertMetaTag('meta[property="og:type"]', 'property', 'og:type', 'website');
   upsertMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', DEFAULT_SITE_SEO.siteName);
   upsertMetaTag('meta[property="og:image"]', 'property', 'og:image', ogImage);
+  upsertMetaTag('meta[property="og:image:alt"]', 'property', 'og:image:alt', tool.ogTitle);
 
   upsertMetaTag('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
   upsertMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', tool.ogTitle);

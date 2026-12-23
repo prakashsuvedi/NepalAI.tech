@@ -21,6 +21,9 @@ import { CONSULTING_OFFERINGS } from './data/consultingOfferings';
 import { DEFAULT_HERO_CONFIG } from './data/defaultHeroConfig';
 import { ArrowUpRight, X } from 'lucide-react';
 import { HamroAIAvatar } from './components/HamroAIAvatar';
+import { MobileBottomNav } from './components/pwa/MobileBottomNav';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { PWAInstallBanner } from './components/pwa/PWAInstallButton';
 import {
   resolveToolFromUrl,
   getToolSeoByTab,
@@ -837,7 +840,7 @@ export default function App() {
         />
 
         {/* Floating Quick Action Dock (HamroAI Gunyo Choli Avatar + studio.nepalai.tech link) & Back to Top */}
-        <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-none">
+        <div className="fixed bottom-[calc(4.15rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 right-3 lg:right-4 z-30 flex flex-col items-end gap-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-col items-end gap-2">
             <div
               className={`flex items-center rounded-xl border overflow-hidden transition-colors shadow-popover ${
@@ -853,7 +856,7 @@ export default function App() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-                className="flex items-center gap-2 pl-2 pr-3 py-1.5 font-semibold text-xs hover:bg-white/10 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 font-semibold text-xs hover:bg-white/10 transition-colors cursor-pointer min-h-[44px] whitespace-nowrap"
                 aria-expanded={isHamroAIOpen}
                 aria-label={
                   isHamroAIOpen
@@ -869,14 +872,19 @@ export default function App() {
                 ) : (
                   <HamroAIAvatar size="sm" />
                 )}
-                <span>
+                <span className="hidden sm:inline">
                   {isHamroAIOpen
                     ? language === 'ne' ? 'च्याट बन्द' : 'Close Chat'
                     : language === 'ne' ? 'हाम्रो AI च्याट' : 'HamroAI Chat'}
                 </span>
+                <span className="sm:hidden">
+                  {isHamroAIOpen
+                    ? language === 'ne' ? 'बन्द' : 'Close'
+                    : language === 'ne' ? 'AI च्याट' : 'AI Chat'}
+                </span>
               </motion.button>
 
-              <span className="h-5 w-px bg-white/15 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline-block h-5 w-px bg-white/15 shrink-0" aria-hidden="true" />
 
               <a
                 href="https://studio.nepalai.tech"
@@ -884,15 +892,37 @@ export default function App() {
                 rel="noopener noreferrer"
                 title="Open NepalAI Studio (studio.nepalai.tech)"
                 aria-label="Open NepalAI Studio at studio.nepalai.tech"
-                className="flex items-center gap-1 px-2.5 py-1.5 min-h-[42px] text-[11px] font-mono font-semibold text-sky-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[44px] text-[11px] font-mono font-semibold text-sky-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
               >
-                <span className="hidden sm:inline">Studio</span>
+                <span>Studio</span>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>
             <BackToTop theme={theme} language={language} className="static" />
           </div>
         </div>
+
+        {/* Thumb-friendly Fixed Mobile Bottom Navigation Bar & Quick Sheet */}
+        <MobileBottomNav
+          currentPage={currentPage}
+          theme={theme}
+          language={language}
+          onSelectPage={handleSelectPage}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenHamroAI={() => setIsHamroAIOpen(true)}
+          onOpenAuth={() => {
+            setAuthModalInitialMode('signin');
+            setIsAuthModalOpen(true);
+          }}
+          onToggleTheme={handleToggleTheme}
+          onSelectLanguage={handleSelectLanguage}
+        />
+
+        {/* Subtle dwell-gated Mobile App Install Banner (auto-hides when installed or dismissed) */}
+        <PWAInstallBanner language={language} theme={theme} />
+
+        {/* Live Offline Status Indicator */}
+        <OfflineIndicator language={language} />
 
         {/* Modals (lazy loaded only when triggered) */}
         <Suspense fallback={null}>

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   TOOL_SEO_REGISTRY,
   getToolSeoBySlug,
@@ -20,6 +21,7 @@ import {
   LETTER_STARTER_PROMPTS,
   VOICE_SAMPLE_SCENARIOS,
 } from '../utils/letterDrafter';
+import { buildSitemapXml, escapeXml } from '../utils/sitemapBuilder';
 
 console.log('Running Tool SEO & Romanized Nepali Transliteration unit tests...');
 
@@ -168,4 +170,43 @@ for (const scenario of VOICE_SAMPLE_SCENARIOS) {
 assert.ok(LETTER_STARTER_PROMPTS.student.length >= 3);
 assert.ok(LETTER_STARTER_PROMPTS.homemaker.length >= 3);
 
-console.log('✅ All Tool SEO, Romanized Nepali & Voice-to-PDF tests passed cleanly!');
+// 5. High-end XML sitemap builder & static public/sitemap.xml validation
+assert.equal(escapeXml('A & B <C> "D" \'E\''), 'A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos;');
+const generatedSitemap = buildSitemapXml({
+  origin: 'https://nepalai.tech',
+  nowIso: '2026-12-22T00:00:00+05:45',
+  dynamicTrends: [
+    { slug: 'dashain-2083&deals', lastSeenAt: '2026-12-22T00:00:00Z', isActive: true },
+  ],
+});
+assert.ok(generatedSitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+assert.ok(generatedSitemap.includes('<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>'));
+assert.ok(generatedSitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
+assert.ok(generatedSitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+assert.ok(generatedSitemap.includes('hreflang="ne"'));
+assert.ok(generatedSitemap.includes('hreflang="en"'));
+assert.ok(generatedSitemap.includes('hreflang="x-default"'));
+assert.ok(generatedSitemap.includes('<image:caption>'));
+assert.ok(generatedSitemap.includes('https://nepalai.tech/tools/income-tax'));
+assert.ok(generatedSitemap.includes('https://nepalai.tech/tools/forex'));
+assert.ok(generatedSitemap.includes('https://nepalai.tech/trending/nepal'));
+assert.ok(generatedSitemap.includes('https://nepalai.tech/keywords/nepal'));
+assert.ok(generatedSitemap.includes('dashain-2083%26deals'));
+assert.ok(!generatedSitemap.includes('<loc>https://nepalai.tech/llms.txt</loc>'), 'Non-HTML llms.txt should not be inside sitemap urlset');
+
+const staticSitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
+assert.ok(staticSitemap.includes('<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>'), 'public/sitemap.xml missing XSL stylesheet');
+assert.ok(staticSitemap.includes('hreflang="ne"'), 'public/sitemap.xml missing hreflang="ne"');
+assert.ok(staticSitemap.includes('hreflang="x-default"'), 'public/sitemap.xml missing hreflang="x-default"');
+assert.ok(staticSitemap.includes('<image:image>'), 'public/sitemap.xml missing <image:image>');
+assert.ok(staticSitemap.includes('/tools/income-tax'), 'public/sitemap.xml missing /tools/income-tax');
+assert.ok(staticSitemap.includes('/tools/forex'), 'public/sitemap.xml missing /tools/forex');
+assert.ok(staticSitemap.includes('/trending/nepal'), 'public/sitemap.xml missing /trending/nepal');
+assert.ok(staticSitemap.includes('/keywords/nepal'), 'public/sitemap.xml missing /keywords/nepal');
+assert.ok(!staticSitemap.includes('/llms.txt</loc>'), 'public/sitemap.xml should not list non-HTML llms.txt');
+
+assert.ok(fs.existsSync('public/sitemap.xsl'), 'Missing public/sitemap.xsl');
+assert.ok(fs.existsSync('public/.well-known/ai-plugin.json'), 'Missing public/.well-known/ai-plugin.json');
+assert.ok(fs.existsSync('public/nepalai-tech-indexnow-2026-v1.txt'), 'Missing IndexNow key file');
+
+console.log('✅ All Tool SEO, Sitemap XML, XSL, AI Discovery, Romanized Nepali & Voice-to-PDF tests passed cleanly!');

@@ -76,6 +76,8 @@ const ContractRiskScanner = lazyWithRetry(() => import('./daily/ContractRiskScan
 const HealthReportTranslator = lazyWithRetry(() => import('./daily/HealthReportTranslator').then((m) => ({ default: m.HealthReportTranslator })));
 const SarkariCounterNavigator = lazyWithRetry(() => import('./daily/SarkariCounterNavigator').then((m) => ({ default: m.SarkariCounterNavigator })));
 import { ReactiveResultPanel } from './ui/ReactiveResultPanel';
+import { AnimatedNumber, AnimatedMoney, formatDisplayMoney } from './ui/AnimatedNumber';
+import { CurrencyToggle, useDisplayCurrency } from './ui/CurrencyToggle';
 import { exportFxAuditPdf, exportTaxComputationPdf, exportOfficialLetterPdf } from '../utils/pdfExport';
 import { LETTER_STARTER_PROMPTS, VOICE_SAMPLE_SCENARIOS, buildSovereignLetterDraft } from '../utils/letterDrafter';
 import { apiFetch } from '../utils/apiClient';
@@ -146,6 +148,7 @@ export const DailyEssentialTools: React.FC<DailyEssentialToolsProps> = ({
   const [selectedAiPreset, setSelectedAiPreset] = useState<string>('chatgpt-plus');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [liveNrbRate, setLiveNrbRate] = useState<number>(135.60);
+  const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
   const [isRefreshingFx, setIsRefreshingFx] = useState<boolean>(false);
   const [lastRateSync, setLastRateSync] = useState<string>('Live NRB Official Rate');
   const [includeCardSpread, setIncludeCardSpread] = useState<boolean>(true);
@@ -1631,7 +1634,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
           <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Category Filter Tabs */}
             <div
-              className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl border ${
+              className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory p-1 rounded-xl border ${
                 isDark ? 'bg-[#0E1420] border-white/[0.09]' : 'bg-white border-[#E4E2DC]'
               }`}
               role="tablist"
@@ -1655,7 +1658,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                     aria-selected={isSelected}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => setUtilityCategoryFilter(cat.id as any)}
-                    className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
+                    className={`relative snap-start px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[42px] sm:min-h-[38px] flex items-center gap-1.5 shrink-0 ${
                       isSelected
                         ? isDark
                           ? 'text-slate-950 font-bold'
@@ -1836,6 +1839,13 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                      <CurrencyToggle
+                        currency={displayCurrency}
+                        onChange={setDisplayCurrency}
+                        isDark={isDark}
+                        size="md"
+                        label={isNe ? 'मुद्रा प्रदर्शन (NPR / USD)' : 'Display currency (NPR / USD)'}
+                      />
                       <button
                         type="button"
                         onClick={() => fetchLiveNrbForex(true)}
@@ -1985,7 +1995,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                               }`}>
                                 <div className="flex items-center justify-between pb-3 border-b border-slate-500/20">
                                   <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
-                                    NRB Official Calculation ({selectedCurrency} ➔ NPR)
+                                    NRB Official Calculation ({selectedCurrency} ➔ {displayCurrency})
                                   </span>
                                   <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Unit: {activeRate.unit} {selectedCurrency}</span>
                                 </div>
@@ -1993,9 +2003,17 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                                 <div>
                                   <span className={`text-xs font-mono uppercase block ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Mid-Market Equivalent</span>
                                   <span className={`text-3xl font-black font-mono block mt-0.5 tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-                                    रू {Math.round(grossNpr).toLocaleString()}
+                                    <AnimatedMoney amountNpr={grossNpr} currency={displayCurrency} nrbRate={liveNrbRate} />
                                   </span>
-                                  <span className={`text-xs mt-1 block ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                                  <span className={`text-xs font-mono block mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                                    ≈{' '}
+                                    <AnimatedMoney
+                                      amountNpr={grossNpr}
+                                      currency={displayCurrency === 'NPR' ? 'USD' : 'NPR'}
+                                      nrbRate={liveNrbRate}
+                                    />{' '}
+                                    {displayCurrency === 'NPR' ? 'USD' : 'NPR'}
+                                    <span className="mx-1.5 opacity-40">·</span>
                                     {currencyInputAmount} {selectedCurrency} at रू {activeRate.mid} per {activeRate.unit > 1 ? `${activeRate.unit} ` : ''}{selectedCurrency}
                                   </span>
                                 </div>
@@ -2003,11 +2021,17 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                                 <div className="space-y-2 pt-2 border-t border-slate-500/15 text-xs">
                                   <div className="flex justify-between py-1 border-b border-slate-500/10">
                                     <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>NRB Buying Rate (खरिद दर):</span>
-                                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {activeRate.buy} ➔ रू {Math.round(buyNpr).toLocaleString()}</span>
+                                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                                      रू {activeRate.buy} ➔{' '}
+                                      <AnimatedMoney amountNpr={buyNpr} currency={displayCurrency} nrbRate={liveNrbRate} />
+                                    </span>
                                   </div>
                                   <div className="flex justify-between py-1 border-b border-slate-500/10">
                                     <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>NRB Selling Rate (बिक्री दर):</span>
-                                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {activeRate.sell} ➔ रू {Math.round(sellNpr).toLocaleString()}</span>
+                                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                                      रू {activeRate.sell} ➔{' '}
+                                      <AnimatedMoney amountNpr={sellNpr} currency={displayCurrency} nrbRate={liveNrbRate} />
+                                    </span>
                                   </div>
                                   <div className="flex justify-between py-1">
                                     <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Directive:</span>
@@ -2204,7 +2228,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-500/20">
                             <div>
                               <span className={`text-xs font-mono uppercase font-bold block ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
-                                Total Outflow in NPR
+                                Total Outflow in {displayCurrency}
                               </span>
                               <span className={`text-xs font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                                 {activePreset.name.split(' (')[0]} ({billingCycle === 'annual' ? '12 Months' : 'Monthly'})
@@ -2212,10 +2236,16 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                             </div>
                             <div className="text-right">
                               <span className={`text-2xl font-black font-mono tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-                                रू {Math.round(fxTotalNpr).toLocaleString()}
+                                <AnimatedMoney amountNpr={fxTotalNpr} currency={displayCurrency} nrbRate={liveNrbRate} />
                               </span>
                               <span className={`text-xs block font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                                ≈ ${effectiveTotalUsd.toFixed(2)} USD
+                                ≈{' '}
+                                <AnimatedMoney
+                                  amountNpr={fxTotalNpr}
+                                  currency={displayCurrency === 'NPR' ? 'USD' : 'NPR'}
+                                  nrbRate={liveNrbRate}
+                                />{' '}
+                                {displayCurrency === 'NPR' ? 'USD' : 'NPR'}
                               </span>
                             </div>
                           </div>
@@ -2223,23 +2253,31 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                           <div className="space-y-2 text-xs">
                             <div className="flex justify-between py-1 border-b border-slate-500/10">
                               <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Base NRB Exchange (${effectiveTotalUsd} × {liveNrbRate}):</span>
-                              <span className={`font-mono font-medium tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {Math.round(fxBaseNpr).toLocaleString()}</span>
+                              <span className={`font-mono font-medium tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                                <AnimatedMoney amountNpr={fxBaseNpr} currency={displayCurrency} nrbRate={liveNrbRate} />
+                              </span>
                             </div>
 
                             <div className="flex justify-between py-1 border-b border-slate-500/10">
                               <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Bank Spread Markup (3.0%):</span>
-                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>रू {Math.round(fxBankSpreadFee).toLocaleString()}</span>
+                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
+                                <AnimatedMoney amountNpr={fxBankSpreadFee} currency={displayCurrency} nrbRate={liveNrbRate} />
+                              </span>
                             </div>
 
                             <div className="flex justify-between py-1 border-b border-slate-500/10">
                               <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Digital Services Tax (2.0% DST):</span>
-                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>रू {Math.round(fxDstTaxAmount).toLocaleString()}</span>
+                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
+                                <AnimatedMoney amountNpr={fxDstTaxAmount} currency={displayCurrency} nrbRate={liveNrbRate} />
+                              </span>
                             </div>
 
                             {billingCycle === 'annual' && (
                               <div className={`flex justify-between py-1 border-b border-slate-500/10 font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
                                 <span>Monthly Equivalent Outflow:</span>
-                                <span className="font-mono tabular-nums">~रू {Math.round(fxMonthlyNormalizedNpr).toLocaleString()} / mo</span>
+                                <span className="font-mono tabular-nums">
+                                  ~<AnimatedMoney amountNpr={fxMonthlyNormalizedNpr} currency={displayCurrency} nrbRate={liveNrbRate} /> / mo
+                                </span>
                               </div>
                             )}
                           </div>
@@ -2251,7 +2289,8 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                                 NRB $500 Annual Dollar Card Limit:
                               </span>
                               <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-                                ${effectiveTotalUsd.toFixed(0)} / $500 USD ({quotaUsedPct.toFixed(1)}%)
+                                <AnimatedNumber value={effectiveTotalUsd} prefix="$" decimals={0} locale="en-US" /> / $500 USD (
+                                <AnimatedNumber value={quotaUsedPct} decimals={1} suffix="%" locale="en-US" />)
                               </span>
                             </div>
 
@@ -2265,7 +2304,10 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                             </div>
 
                             <p className={`text-xs mt-2 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                              Card runway: <strong>~{maxMonthsOnCard} active billing cycles</strong> before exhausting annual statutory limit.
+                              Card runway: <strong>~{maxMonthsOnCard} active billing cycles</strong> · Remaining quota:{' '}
+                              <span className="font-mono font-semibold">
+                                {formatDisplayMoney(remainingAnnualQuotaNpr, displayCurrency, liveNrbRate)}
+                              </span>
                             </p>
                           </div>
 
@@ -3283,13 +3325,27 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               {/* ============================================================= */}
               {activeTab === 'tax' && (
                 <div>
-                  <div className="pb-4 border-b border-slate-500/20">
-                    <h3 className={`text-base sm:text-lg font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                      {isNe ? 'नेपाल आयकर तथा सफ्टवेयर निर्यात टीडीएस (TDS) इन्जिन' : 'Nepal Income Tax & Software Export TDS Engine'}
-                    </h3>
-                    <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      Inland Revenue Department (IRD) Fiscal Year 2081/82 Finance Act Slabs, SSF exemptions, and 5% IT Export Final Tax (Section 95Ka).
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-500/20">
+                    <div>
+                      <h3 className={`text-base sm:text-lg font-bold font-display ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                        {isNe ? 'नेपाल आयकर तथा सफ्टवेयर निर्यात टीडीएस (TDS) इन्जिन' : 'Nepal Income Tax & Software Export TDS Engine'}
+                      </h3>
+                      <p className={`text-xs sm:text-sm mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                        Inland Revenue Department (IRD) Fiscal Year 2081/82 Finance Act Slabs, SSF exemptions, and 5% IT Export Final Tax (Section 95Ka).
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                        1 USD = रू {liveNrbRate.toFixed(2)}
+                      </span>
+                      <CurrencyToggle
+                        currency={displayCurrency}
+                        onChange={setDisplayCurrency}
+                        isDark={isDark}
+                        size="md"
+                        label={isNe ? 'कर मुद्रा प्रदर्शन (NPR / USD)' : 'Tax display currency (NPR / USD)'}
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -3433,19 +3489,29 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                       <div className={`p-5 rounded-2xl border ${
                         isDark ? 'bg-[#0c1322] border-cyan-500/35' : 'bg-white border-cyan-300 shadow-sm'
                       }`}>
-                        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-500/20">
+                        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-500/20 gap-3">
                           <div>
                             <span className={`text-xs font-mono uppercase font-bold block ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
                               Net Take-Home Salary (मासिक खुद आम्दानी)
                             </span>
                             <span className={`text-2xl font-black font-mono tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-                              रू {Math.round(taxCalculation.monthlyNetTakeHome).toLocaleString()} / महिना
+                              <AnimatedMoney amountNpr={taxCalculation.monthlyNetTakeHome} currency={displayCurrency} nrbRate={liveNrbRate} />
+                              <span className="text-base font-bold opacity-85"> {isNe ? '/ महिना' : '/ mo'}</span>
+                            </span>
+                            <span className={`text-xs font-mono block mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                              ≈{' '}
+                              <AnimatedMoney
+                                amountNpr={taxCalculation.monthlyNetTakeHome}
+                                currency={displayCurrency === 'NPR' ? 'USD' : 'NPR'}
+                                nrbRate={liveNrbRate}
+                              />{' '}
+                              {displayCurrency === 'NPR' ? 'USD' : 'NPR'} / mo
                             </span>
                           </div>
                           <div className="text-right">
                             <span className={`text-xs block font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Monthly Tax TDS:</span>
                             <span className={`text-base font-bold font-mono tabular-nums ${isDark ? 'text-rose-400' : 'text-rose-700'}`}>
-                              - रू {Math.round(taxCalculation.monthlyTaxTds).toLocaleString()}
+                              - <AnimatedMoney amountNpr={taxCalculation.monthlyTaxTds} currency={displayCurrency} nrbRate={liveNrbRate} />
                             </span>
                           </div>
                         </div>
@@ -3453,17 +3519,23 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                         {/* Slabs breakdown */}
                         <div className="space-y-1.5 text-xs">
                           <span className={`font-bold text-xs uppercase tracking-wider block mb-1 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                            IRD Slabs Breakdown ({taxCalculation.effectiveTaxRatePercent}% Effective Tax):
+                            IRD Slabs Breakdown (
+                            <AnimatedNumber value={Number(taxCalculation.effectiveTaxRatePercent)} decimals={1} suffix="%" locale="en-US" /> Effective Tax):
                           </span>
                           {taxCalculation.slabs.map((slab, i) => (
                             <div key={i} className="flex justify-between py-1 border-b border-slate-500/10">
                               <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{slab.slabName} ({slab.ratePercent}%):</span>
-                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {Math.round(slab.taxAmount).toLocaleString()}</span>
+                              <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                                <AnimatedMoney amountNpr={slab.taxAmount} currency={displayCurrency} nrbRate={liveNrbRate} />
+                              </span>
                             </div>
                           ))}
                           <div className={`flex justify-between py-1.5 font-bold pt-2 border-t border-slate-500/20 ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
                             <span>Total Annual Tax Liability:</span>
-                            <span className="font-mono tabular-nums">रू {Math.round(taxCalculation.finalAnnualTax).toLocaleString()} / वर्ष</span>
+                            <span className="font-mono tabular-nums">
+                              <AnimatedMoney amountNpr={taxCalculation.finalAnnualTax} currency={displayCurrency} nrbRate={liveNrbRate} />{' '}
+                              {isNe ? '/ वर्ष' : '/ yr'}
+                            </span>
                           </div>
                         </div>
 
@@ -3969,12 +4041,12 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               <Suspense fallback={<BentoGridSkeleton theme={theme} type="daily" count={2} />}>
                 {/* TOOL 7: EV MOBILITY, BLUEBOOK & NEA TOD CHARGING */}
                 {activeTab === 'ev' && (
-                  <EvMobilityCalculator theme={theme} language={language} />
+                  <EvMobilityCalculator theme={theme} language={language} usdToNprRate={liveNrbRate} />
                 )}
 
                 {/* TOOL 8: NEPSE CAPITAL MARKET & CGT */}
                 {activeTab === 'nepse' && (
-                  <NepseCapitalTerminal theme={theme} language={language} />
+                  <NepseCapitalTerminal theme={theme} language={language} usdToNprRate={liveNrbRate} />
                 )}
 
                 {/* TOOL 9: IT EXPORT REMITTANCE & SECTION 95KA DECLARATION */}
@@ -3984,7 +4056,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
 
                 {/* TOOL 10: GOLD & SILVER BULLION & JEWELRY AUDITOR */}
                 {activeTab === 'bullion' && (
-                  <BullionJewelryTerminal theme={theme} language={language} />
+                  <BullionJewelryTerminal theme={theme} language={language} usdToNprRate={liveNrbRate} />
                 )}
 
                 {/* TOOL 11: HANDWRITTEN BILL & UDHARO KHATA SNAPPER */}

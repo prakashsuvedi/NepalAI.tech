@@ -87,6 +87,15 @@ import {
   resolvePageFromPath,
   resolveLocalizedPageMeta,
 } from "./src/utils/pageSeo.ts";
+import { buildSitemapXml, collectCanonicalUrls } from "./src/utils/sitemapBuilder.ts";
+import { buildRssFeedXml } from "./src/utils/rssBuilder.ts";
+import {
+  buildHomeSemanticBody,
+  buildPageSemanticBody,
+  buildToolSemanticBody,
+  buildTrendsSemanticBody,
+  injectSemanticBody,
+} from "./src/utils/seoPreRenderer.ts";
 import { buildSovereignLetterDraft } from "./src/utils/letterDrafter.ts";
 import { parseHandwrittenKhataText, reconcileKhataLedger } from "./src/utils/khataEngine.ts";
 import { analyzeContractRiskFallback, buildSafeContractAddendum } from "./src/utils/contractRiskEngine.ts";
@@ -422,90 +431,140 @@ async function startServer() {
     res.status(404).send("robots.txt not found");
   });
 
-  const resolveAppOrigin = (req: express.Request): string =>
-    (process.env.APP_URL || `${req.protocol}://${req.get("host") || "nepalai.tech"}`).replace(/\/+$/, "");
+  const INDEXNOW_KEY = "nepalai-tech-indexnow-2026-v1";
+
+  const resolveAppOrigin = (req: express.Request): string => {
+    if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
+    const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    const proto = forwardedProto === "https" || forwardedProto === "http" ? forwardedProto : req.protocol;
+    const host = req.get("host") || "nepalai.tech";
+    return `${proto}://${host}`.replace(/\/+$/, "");
+  };
+
+  app.get("/.well-known/llms.txt", (req, res) => {
+    const filePath = path.join(process.cwd(), "public", "llms.txt");
+    if (fs.existsSync(filePath)) {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.sendFile(filePath);
+    }
+    res.status(404).send("llms.txt not found");
+  });
+
+  app.get("/.well-known/ai-plugin.json", (req, res) => {
+    const filePath = path.join(process.cwd(), "public", ".well-known", "ai-plugin.json");
+    if (fs.existsSync(filePath)) {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.sendFile(filePath);
+    }
+    res.status(404).json({ error: "ai-plugin.json not found" });
+  });
+
+  app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(INDEXNOW_KEY);
+  });
+
+  app.get("/sitemap.xsl", (req, res) => {
+    const filePath = path.join(process.cwd(), "public", "sitemap.xsl");
+    if (fs.existsSync(filePath)) {
+      res.setHeader("Content-Type", "text/xsl; charset=utf-8");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.sendFile(filePath);
+    }
+    res.status(404).send("sitemap.xsl not found");
+  });
 
   app.get("/sitemap.xml", async (req, res) => {
     try {
       const origin = resolveAppOrigin(req);
       const nowIso = new Date().toISOString();
 
-      const entries: string[] = [];
-
-      // 1. Primary Crawl-Optimized Pages (/ , /learn , /daily-tools , /directory , /consulting ...)
-      for (const page of PAGE_SEO_REGISTRY) {
-        const loc = page.path === "/" ? `${origin}/` : `${origin}${page.path}`;
-        const langLinks =
-          page.path === "/" || page.path === "/learn"
-            ? `\n    <xhtml:link rel="alternate" hreflang="ne" href="${loc}?lang=ne"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${loc}?lang=en"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc}"/>`
-            : "";
-        const imageBlock =
-          page.path === "/"
-            ? `\n    <image:image>\n      <image:loc>${origin}/assets/nepal-ai-og-banner.jpg</image:loc>\n      <image:title>NepalAI.tech – Sovereign AI Hub &amp; Academy</image:title>\n    </image:image>`
-            : "";
-        entries.push(
-          `<url>\n    <loc>${loc}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>${langLinks}${imageBlock}\n  </url>`
-        );
-      }
-
-      // 2. All 14 Individual Utility Tool Pages
-      for (const tool of TOOL_SEO_REGISTRY) {
-        entries.push(
-          `<url>\n    <loc>${origin}/tools/${tool.slug}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.94</priority>\n  </url>`
-        );
-      }
-
-      // 3. Nepal Trends, Seasonal & Keyword Explorer Routes
-      const trendStaticRoutes = [
-        { path: "/trending/nepal", changefreq: "hourly", priority: "0.98" },
-        { path: "/trending/diaspora", changefreq: "hourly", priority: "0.94" },
-        { path: "/trending/seasonal", changefreq: "daily", priority: "0.93" },
-        { path: "/trending/api", changefreq: "weekly", priority: "0.88" },
-        { path: "/keywords/nepal", changefreq: "daily", priority: "0.95" },
-        { path: "/keywords/nepal/business", changefreq: "weekly", priority: "0.92" },
-      ];
-      for (const tr of trendStaticRoutes) {
-        entries.push(
-          `<url>\n    <loc>${origin}${tr.path}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${tr.changefreq}</changefreq>\n    <priority>${tr.priority}</priority>\n  </url>`
-        );
-      }
-      for (const cat of TREND_CATEGORIES) {
-        entries.push(
-          `<url>\n    <loc>${origin}/trending/nepal/${cat.slug}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>hourly</changefreq>\n    <priority>0.90</priority>\n  </url>`
-        );
-      }
-
-      // 4. Live Dynamic Trend Detail Pages from DB
+      let recentTrends: Array<{ slug: string; lastSeenAt?: string | Date | null; isActive?: boolean; title?: string | null }> = [];
       try {
-        const recentTrends = await getRecentTrendsForSitemap(100);
-        for (const t of recentTrends) {
-          const lastMod = t.lastSeenAt ? new Date(t.lastSeenAt).toISOString() : nowIso;
-          const safeSlug = encodeURIComponent(t.slug);
-          entries.push(
-            `<url>\n    <loc>${origin}/trending/nepal/${safeSlug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>${t.isActive ? "hourly" : "daily"}</changefreq>\n    <priority>${t.isActive ? "0.92" : "0.80"}</priority>\n  </url>`
-          );
-        }
+        recentTrends = await getRecentTrendsForSitemap(100);
       } catch (dbErr) {
         console.warn("[Sitemap] Trend query skipped:", dbErr);
       }
 
-      // 5. Machine-Readable LLM Context
-      entries.push(
-        `<url>\n    <loc>${origin}/llms.txt</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.90</priority>\n  </url>`,
-        `<url>\n    <loc>${origin}/llms-full.txt</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.90</priority>\n  </url>`
-      );
+      const xml = buildSitemapXml({
+        origin,
+        nowIso,
+        dynamicTrends: recentTrends,
+      });
 
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  ${entries.join("\n  ")}\n</urlset>\n`;
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "public, max-age=1800");
       return res.send(xml);
     } catch {
       const filePath = path.join(process.cwd(), "public", "sitemap.xml");
       if (fs.existsSync(filePath)) {
         res.setHeader("Content-Type", "application/xml; charset=utf-8");
+        res.setHeader("X-Content-Type-Options", "nosniff");
         return res.sendFile(filePath);
       }
       return res.status(404).send("sitemap.xml not found");
+    }
+  });
+
+  app.get(["/feed.xml", "/rss.xml"], async (req, res) => {
+    try {
+      const origin = resolveAppOrigin(req);
+      let recentTrends: Array<{ slug: string; lastSeenAt?: string | Date | null; isActive?: boolean; title?: string | null }> = [];
+      try {
+        recentTrends = await getRecentTrendsForSitemap(50);
+      } catch (dbErr) {
+        console.warn("[RSS] Trend query skipped:", dbErr);
+      }
+      const rssXml = buildRssFeedXml({
+        origin,
+        now: new Date(),
+        dynamicTrends: recentTrends,
+      });
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "public, max-age=1800");
+      return res.send(rssXml);
+    } catch (err) {
+      console.error("[RSS] Failed to build feed:", err);
+      return res.status(500).send("Failed to generate RSS feed");
+    }
+  });
+
+  // White-hat IndexNow ping (Bing, Copilot, DuckDuckGo, Seznam, Yandex)
+  app.post("/api/admin/seo/indexnow", requireAuth, requireSuperAdmin, async (req, res) => {
+    try {
+      const origin = (process.env.APP_URL || "https://nepalai.tech").replace(/\/+$/, "");
+      const host = new URL(origin).hostname;
+      let recentTrends: Array<{ slug: string; lastSeenAt?: string | Date | null; isActive?: boolean }> = [];
+      try {
+        recentTrends = await getRecentTrendsForSitemap(60);
+      } catch {
+        // Proceed with static canonical URLs if DB query unavailable
+      }
+      const urlList = collectCanonicalUrls(origin, recentTrends).slice(0, 500);
+      const pingRes = await fetch("https://api.indexnow.org/indexnow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({
+          host,
+          key: INDEXNOW_KEY,
+          keyLocation: `${origin}/${INDEXNOW_KEY}.txt`,
+          urlList,
+        }),
+      });
+      return res.json({
+        success: pingRes.ok || pingRes.status === 202,
+        status: pingRes.status,
+        submittedCount: urlList.length,
+        host,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || "IndexNow submission failed" });
     }
   });
 
@@ -5439,6 +5498,22 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     }
   });
 
+  // Admin: Overview of audio cache coverage across all levels & chapters
+  // Registered BEFORE /levels/:level so "warm-status" is not matched as :level
+  app.get("/api/academy/curriculum/levels/warm-status", requireAuth, requireSuperAdmin, (_req: AuthRequest, res) => {
+    try {
+      const data = listCurriculumLessons(true);
+      const levels = [];
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        levels.push(getLevelAudioCoverageSnapshot(lvl, data.lessons));
+      }
+      const chapters = data.lessons.map((l) => getLessonAudioCoverage(l));
+      return res.json({ success: true, levels, chapters });
+    } catch (error: any) {
+      return res.status(500).json({ success: false, error: error?.message || "Failed to load level warm coverage" });
+    }
+  });
+
   // Public Level endpoint (/api/academy/curriculum/levels/:level)
   app.get("/api/academy/curriculum/levels/:level", (req, res) => {
     try {
@@ -5733,21 +5808,6 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       return res.json({ success: true, levelWarm: initialJob });
     } catch (error: any) {
       return res.status(500).json({ success: false, error: error?.message || "Failed to pre-warm level studio audio" });
-    }
-  });
-
-  // Admin: Overview of audio cache coverage across all levels & chapters
-  app.get("/api/academy/curriculum/levels/warm-status", requireAuth, requireSuperAdmin, (_req: AuthRequest, res) => {
-    try {
-      const data = listCurriculumLessons(true);
-      const levels = [];
-      for (let lvl = 0; lvl <= 8; lvl++) {
-        levels.push(getLevelAudioCoverageSnapshot(lvl, data.lessons));
-      }
-      const chapters = data.lessons.map((l) => getLessonAudioCoverage(l));
-      return res.json({ success: true, levels, chapters });
-    } catch (error: any) {
-      return res.status(500).json({ success: false, error: error?.message || "Failed to load level warm coverage" });
     }
   });
 
@@ -6338,6 +6398,32 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
 
+  const buildDiscoveryLinkHeader = (originUrl: string) => {
+    const base = originUrl.replace(/\/+$/, "");
+    return [
+      `<${base}/llms.txt>; rel="alternate"; type="text/plain"; title="LLM Context"`,
+      `<${base}/feed.xml>; rel="alternate"; type="application/rss+xml"; title="RSS Feed"`,
+      `<${base}/sitemap.xml>; rel="sitemap"; type="application/xml"`,
+    ].join(", ");
+  };
+
+  const replaceHreflangTags = (html: string, canonicalUrl: string): string => {
+    const sep = canonicalUrl.includes("?") ? "&" : "?";
+    return html
+      .replace(
+        /<link rel="alternate" hreflang="en" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="en" href="${escapeAttr(`${canonicalUrl}${sep}lang=en`)}" />`
+      )
+      .replace(
+        /<link rel="alternate" hreflang="ne" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="ne" href="${escapeAttr(`${canonicalUrl}${sep}lang=ne`)}" />`
+      )
+      .replace(
+        /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/?>/i,
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`
+      );
+  };
+
   const injectToolSeoIntoHtml = (
     rawHtml: string,
     tool: ToolSeoMetadata,
@@ -6390,6 +6476,9 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         /<meta name="twitter:image" content="[^"]*"\s*\/?>/i,
         `<meta name="twitter:image" content="${escapeAttr(ogImageUrl)}" />`
       );
+
+    html = replaceHreflangTags(html, toolUrl);
+    html = injectSemanticBody(html, buildToolSemanticBody(tool, cleanOrigin));
 
     const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(toolJsonLd, null, 2)}\n    </script>\n  </head>`;
     html = html.replace(/<\/head>/i, jsonLdTag);
@@ -6452,6 +6541,9 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         `<meta name="twitter:image" content="${escapeAttr(ogImageUrl)}" />`
       );
 
+    html = replaceHreflangTags(html, fullUrl);
+    html = injectSemanticBody(html, buildTrendsSemanticBody(meta, cleanOrigin));
+
     const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>\n  </head>`;
     html = html.replace(/<\/head>/i, jsonLdTag);
     return html;
@@ -6466,7 +6558,6 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     const matchedPage = resolvePageFromPath(pagePath);
     if (!matchedPage) return rawHtml;
     const meta = resolveLocalizedPageMeta(matchedPage, originUrl, lang);
-    const sep = meta.canonicalUrl.includes("?") ? "&" : "?";
 
     let html = rawHtml
       .replace(/<html lang="(?:ne|en)"/i, `<html lang="${lang}"`)
@@ -6474,18 +6565,6 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       .replace(
         /<link rel="canonical" href="[^"]*"\s*\/?>/i,
         `<link rel="canonical" href="${escapeAttr(meta.canonicalUrl)}" />`
-      )
-      .replace(
-        /<link rel="alternate" hreflang="en" href="[^"]*"\s*\/?>/i,
-        `<link rel="alternate" hreflang="en" href="${escapeAttr(`${meta.canonicalUrl}${sep}lang=en`)}" />`
-      )
-      .replace(
-        /<link rel="alternate" hreflang="ne" href="[^"]*"\s*\/?>/i,
-        `<link rel="alternate" hreflang="ne" href="${escapeAttr(`${meta.canonicalUrl}${sep}lang=ne`)}" />`
-      )
-      .replace(
-        /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/?>/i,
-        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(meta.canonicalUrl)}" />`
       )
       .replace(
         /<meta name="description" content="[^"]*"\s*\/?>/i,
@@ -6524,6 +6603,14 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         `<meta name="twitter:image" content="${escapeAttr(meta.ogImageUrl)}" />`
       );
 
+    html = replaceHreflangTags(html, meta.canonicalUrl);
+    html = injectSemanticBody(
+      html,
+      matchedPage === "home"
+        ? buildHomeSemanticBody(originUrl)
+        : buildPageSemanticBody(meta.cfg, originUrl)
+    );
+
     if (matchedPage !== "home") {
       const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>\n  </head>`;
       html = html.replace(/<\/head>/i, jsonLdTag);
@@ -6547,10 +6634,15 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
           },
           transform(code, id) {
             if (hmrIsOff && id.replace(/\\/g, "/").endsWith("/vite/dist/client/client.mjs")) {
-              return code.replace(
-                "transport.connect(createHMRHandler(handleMessage));",
-                "/* HMR disabled: WebSocket connection skipped */"
-              );
+              return code
+                .replace(
+                  "transport.connect(createHMRHandler(handleMessage));",
+                  "/* HMR disabled: WebSocket connection skipped */"
+                )
+                .replace(
+                  'throw new Error("send was called before connect");',
+                  'return; /* HMR disabled: ignore send before connect */'
+                );
             }
           },
         },
@@ -6578,7 +6670,14 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         const enriched = toolFromQuery
           ? injectToolSeoIntoHtml(transformed, toolFromQuery, originUrl)
           : injectPageSeoIntoHtml(transformed, req.path, originUrl, queryLang);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }
@@ -6595,7 +6694,14 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         const originUrl = resolveAppOrigin(req);
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
         const enriched = injectToolSeoIntoHtml(transformed, tool, originUrl);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }
@@ -6623,7 +6729,14 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
 
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
         const enriched = injectTrendsSeoIntoHtml(transformed, seoMeta, originUrl);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }
@@ -6648,7 +6761,13 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         const enriched = toolFromQuery
           ? injectToolSeoIntoHtml(rawHtml, toolFromQuery, originUrl)
           : injectPageSeoIntoHtml(rawHtml, req.path, originUrl, queryLang);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }
@@ -6663,7 +6782,13 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         const rawHtml = fs.readFileSync(indexPath, "utf-8");
         const originUrl = resolveAppOrigin(req);
         const enriched = injectToolSeoIntoHtml(rawHtml, tool, originUrl);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }
@@ -6689,7 +6814,13 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
         }
 
         const enriched = injectTrendsSeoIntoHtml(rawHtml, seoMeta, originUrl);
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(enriched);
+        return res
+          .status(200)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Link": buildDiscoveryLinkHeader(originUrl),
+          })
+          .end(enriched);
       } catch (e) {
         next(e);
       }

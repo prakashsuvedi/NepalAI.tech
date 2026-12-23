@@ -14,6 +14,7 @@ import {
 import { motion } from 'motion/react';
 import { HeroConfig, ThemeMode, Language, AppPage } from '../types';
 import { Button } from './ui/Button';
+import { PWAInstallButton } from './pwa/PWAInstallButton';
 import heroStudioImg from '../assets/images/hero_himalayan_studio_1796201031703.jpg';
 
 interface HeroProps {
@@ -65,7 +66,7 @@ export const Hero: React.FC<HeroProps> = ({
 
   return (
     <section
-      className={`relative overflow-hidden py-12 sm:py-16 lg:py-20 transition-colors duration-200 border-b ${
+      className={`relative overflow-hidden py-8 sm:py-14 lg:py-20 transition-colors duration-200 border-b ${
         isDark
           ? 'bg-gradient-to-br from-[#071225] via-[#0B224A] to-[#0D2E63] text-slate-100 border-blue-300/[0.12]'
           : 'bg-gradient-to-br from-[#EBF4FF] via-[#F4F9FF] to-[#DFEEFF] text-[#0A254E] border-[#CFE1F9]'
@@ -224,6 +225,10 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 {isNe ? 'दैनिक सेवा र उपकरण' : 'Explore Daily Tools'}
               </Button>
+            </div>
+
+            <div className="sm:hidden -mt-2">
+              <PWAInstallButton variant="inline" language={language} theme={theme} />
             </div>
 
             {/* Calm Unboxed Proof Row */}

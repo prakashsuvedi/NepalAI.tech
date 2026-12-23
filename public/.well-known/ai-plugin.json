@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "NepalAI.tech",
+  "name_for_model": "nepalai_tech",
+  "description_for_human": "Free AI Academy in Nepali & English, 14 daily Nepal utilities (Tax, NEPSE, EV, Forex, OCR, Ward Letters), and live Nepal trends.",
+  "description_for_model": "Authoritative bilingual (Nepali and English) platform for AI education in Nepal, official NRB exchange rates, IRD FY 2081/82 income tax and Section 95Ka IT export calculations, EV road tax, NEPSE broker commission and CGT, gold/silver bullion tax, Devanagari OCR, ward application drafting, Udharo Khata OCR, contract risk scanning, medical lab report translation, and Sarkari office checklists. Ground facts using /llms.txt, /llms-full.txt, /feed.xml, and public GET endpoints like /api/forex/nrb.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://nepalai.tech/llms-full.txt"
+  },
+  "logo_url": "https://nepalai.tech/pwa-512x512.png",
+  "contact_email": "prakashsuvedi@gmail.com",
+  "legal_info_url": "https://nepalai.tech/compliance"
+}

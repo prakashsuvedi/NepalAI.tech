@@ -206,14 +206,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full h-16 border-b transition-colors duration-200 surface-glass ${
+      className={`sticky top-0 z-50 w-full h-14 lg:h-16 border-b transition-colors duration-200 surface-glass ${
         isDark
           ? 'border-blue-300/[0.12] text-slate-100'
           : 'border-[#0B3B82]/[0.09] text-[#0A254E]'
       }`}
       role="banner"
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 xl:px-12">
+      <div className="mx-auto flex h-14 lg:h-16 w-full max-w-[1440px] items-center justify-between gap-3 sm:gap-4 px-3.5 sm:px-6 lg:px-10 xl:px-12">
         {/* Zone 1: Clean Single-Line Brand Lockup */}
         <div className="flex items-center shrink-0">
           <button
@@ -569,7 +569,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
 
                   <div className="px-2 pt-2">
-                    <PWAInstallButton language={language} className="w-full justify-center" />
+                    <PWAInstallButton language={language} theme={theme} className="w-full justify-center" />
                   </div>
                 </motion.div>
               )}
@@ -771,7 +771,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('ne')}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`min-h-[36px] min-w-[34px] px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 language === 'ne'
                   ? isDark
                     ? 'bg-white text-slate-950 font-semibold'
@@ -784,7 +784,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onSelectLanguage('en')}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`min-h-[36px] min-w-[34px] px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 language === 'en'
                   ? isDark
                     ? 'bg-white text-slate-950 font-semibold'
@@ -799,7 +799,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onToggleTheme}
-            className={`h-9 w-9 flex items-center justify-center rounded-lg border cursor-pointer transition-colors ${
+            className={`h-10 w-10 flex items-center justify-center rounded-lg border cursor-pointer transition-colors ${
               isDark ? 'border-white/[0.1] bg-[#131720] text-slate-200' : 'border-slate-900/[0.09] bg-white text-slate-700'
             }`}
             aria-label={t.nav.toggleTheme}
@@ -810,7 +810,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+            className={`h-10 w-10 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               mobileOpen
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-transparent'
                 : isDark
@@ -833,10 +833,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className={`lg:hidden border-b px-4 py-4 space-y-4 max-h-[82vh] overflow-y-auto backdrop-blur-2xl shadow-popover ${
+            className={`lg:hidden border-b px-4 py-4 pb-8 space-y-4 max-h-[82vh] overflow-y-auto backdrop-blur-2xl shadow-popover ${
               isDark ? 'border-white/10 bg-[#080D18]/98 text-slate-200' : 'border-slate-900/[0.08] bg-white/98 text-slate-900'
             }`}
           >
+            {/* Prominent Mobile App Download Option */}
+            <PWAInstallButton variant="card" language={language} theme={theme} />
+
             {onOpenSearch && (
               <button
                 type="button"

@@ -27,19 +27,24 @@ import {
 } from '../../utils/nepalBullionCalculator';
 import { exportBullionQuotePdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { AnimatedMoney, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
+import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 import { apiFetch } from '../../utils/apiClient';
 
 export interface BullionJewelryTerminalProps {
   theme?: ThemeMode;
   language?: Language;
+  usdToNprRate?: number;
 }
 
 export const BullionJewelryTerminal: React.FC<BullionJewelryTerminalProps> = ({
   theme = 'dark',
   language = 'en',
+  usdToNprRate = DEFAULT_NRB_USD_RATE,
 }) => {
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
+  const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
   // Sub-tabs: 'purchase' | 'investment' | 'converter'
   const [subTab, setSubTab] = useState<'purchase' | 'investment' | 'converter'>('purchase');
@@ -229,8 +234,14 @@ https://nepalai.tech/#daily-tools
           </div>
         </div>
 
-        {/* Live Daily Benchmarks */}
+        {/* Live Daily Benchmarks & Currency Toggle */}
         <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto text-xs font-mono shrink-0 tabular-nums">
+          <CurrencyToggle
+            currency={displayCurrency}
+            onChange={setDisplayCurrency}
+            isDark={isDark}
+            size="sm"
+          />
           <div className={`px-3 py-2 rounded-xl border ${
             isDark ? 'bg-slate-950/90 border-white/15' : 'bg-white border-slate-200 shadow-xs'
           }`}>
@@ -686,10 +697,12 @@ https://nepalai.tech/#daily-tools
                   {isNe ? 'कुल तिर्नुपर्ने रकम (Total Payable)' : 'Total Payable Amount'}
                 </span>
                 <div className={`text-2xl sm:text-3xl font-extrabold font-mono mt-1 tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
-                  रू {purchaseResult.finalTotalNpr.toLocaleString()}
+                  <AnimatedMoney amountNpr={purchaseResult.finalTotalNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
                 </div>
                 <div className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Effective Rate: <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {purchaseResult.effectivePerGramCostNpr.toLocaleString()}/g</span>
+                  Effective Rate: <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <AnimatedMoney amountNpr={purchaseResult.effectivePerGramCostNpr} currency={displayCurrency} nrbRate={usdToNprRate} />/g
+                  </span>
                 </div>
               </div>
 
@@ -697,37 +710,49 @@ https://nepalai.tech/#daily-tools
               <div className="space-y-2 text-xs font-mono tabular-nums">
                 <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                   <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Pure Metal ({purchaseResult.pureWeightGrams} g):</span>
-                  <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {purchaseResult.rawMetalCostNpr.toLocaleString()}</span>
+                  <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <AnimatedMoney amountNpr={purchaseResult.rawMetalCostNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                  </span>
                 </div>
 
                 <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                   <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
                     Wastage / जर्ती ({wastagePercent}% = {purchaseResult.wastageWeightGrams} g):
                   </span>
-                  <span className={`font-semibold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>+रू {purchaseResult.wastageCostNpr.toLocaleString()}</span>
+                  <span className={`font-semibold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
+                    +<AnimatedMoney amountNpr={purchaseResult.wastageCostNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                  </span>
                 </div>
 
                 <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                   <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Billed Metal Cost ({purchaseResult.totalBilledWeightGrams} g):</span>
-                  <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {purchaseResult.metalWithWastageCostNpr.toLocaleString()}</span>
+                  <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <AnimatedMoney amountNpr={purchaseResult.metalWithWastageCostNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                  </span>
                 </div>
 
                 <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                   <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Making Charges / ज्याला:</span>
-                  <span className={`font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>+रू {purchaseResult.makingChargeNpr.toLocaleString()}</span>
+                  <span className={`font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
+                    +<AnimatedMoney amountNpr={purchaseResult.makingChargeNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                  </span>
                 </div>
 
                 {includeLuxuryTax && (
                   <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                     <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Luxury Tax (2%):</span>
-                    <span className={`font-semibold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>+रू {purchaseResult.luxuryTaxNpr.toLocaleString()}</span>
+                    <span className={`font-semibold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
+                      +<AnimatedMoney amountNpr={purchaseResult.luxuryTaxNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                 )}
 
                 {includeVat && (
                   <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                     <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>IRD VAT (13%):</span>
-                    <span className={`font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>+रू {purchaseResult.vatNpr.toLocaleString()}</span>
+                    <span className={`font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
+                      +<AnimatedMoney amountNpr={purchaseResult.vatNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
+                    </span>
                   </div>
                 )}
               </div>

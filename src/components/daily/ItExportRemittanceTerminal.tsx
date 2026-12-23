@@ -16,6 +16,8 @@ import { ThemeMode, Language } from '../../types';
 import { calculateItExportRemittance } from '../../utils/nepalItExportEngine';
 import { exportItExportDeclarationPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
+import { AnimatedMoney } from '../ui/AnimatedNumber';
+import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 import { apiFetch } from '../../utils/apiClient';
 
 export interface ItExportRemittanceTerminalProps {
@@ -29,6 +31,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
 }) => {
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
+  const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
   const [inwardAmountUsd, setInwardAmountUsd] = useState<number>(1500);
   const [nrbBuyRateNpr, setNrbBuyRateNpr] = useState<number>(135.30);
@@ -126,7 +129,13 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <CurrencyToggle
+            currency={displayCurrency}
+            onChange={setDisplayCurrency}
+            isDark={isDark}
+            size="sm"
+          />
           <span className={`text-xs font-semibold px-3 py-1.5 rounded-xl border ${
             isDark ? 'text-cyan-300 bg-cyan-950/40 border-cyan-800/60' : 'text-cyan-800 bg-cyan-50 border-cyan-300'
           }`}>
@@ -286,9 +295,9 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
             <div className={`rounded-xl p-3 border text-center ${
               isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-300'
             }`}>
-              <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Gross Wire NPR</span>
+              <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Gross Wire ({displayCurrency})</span>
               <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                रू {result.grossAmountNpr.toLocaleString('en-IN')}
+                <AnimatedMoney amountNpr={result.grossAmountNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
             <div className={`rounded-xl p-3 border text-center ${
@@ -296,15 +305,15 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
             }`}>
               <span className={`text-xs font-medium ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>Section 95Ka TDS ({result.tdsRatePercent}%)</span>
               <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-                रू {result.tdsAmountNpr.toLocaleString('en-IN')}
+                <AnimatedMoney amountNpr={result.tdsAmountNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
             <div className={`rounded-xl p-3 border text-center ${
               isDark ? 'bg-sky-950/40 border-sky-800/40' : 'bg-sky-50 border-sky-300'
             }`}>
-              <span className={`text-xs font-medium ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>Net Deposited in Bank</span>
+              <span className={`text-xs font-medium ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>Net Deposited ({displayCurrency})</span>
               <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>
-                रू {result.netDepositedNpr.toLocaleString('en-IN')}
+                <AnimatedMoney amountNpr={result.netDepositedNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
           </div>

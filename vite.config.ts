@@ -29,8 +29,11 @@ export default defineConfig(() => {
           name: 'nepalai.tech – Sovereign AI Hub & Daily Utilities',
           short_name: 'NepalAI',
           description: "Nepal's sovereign AI workbench, Gold & Silver bullion, EV road tax, NEPSE terminal, and Section 95Ka IT export tax engine.",
+          lang: 'ne',
+          categories: ['productivity', 'education', 'finance', 'utilities'],
+          orientation: 'portrait-primary',
           theme_color: '#0A3572',
-          background_color: '#FFFFFF',
+          background_color: '#071225',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -52,6 +55,36 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
+            },
+          ],
+          shortcuts: [
+            {
+              name: 'Daily Nepal Tools',
+              short_name: 'Daily Tools',
+              description: 'Open all 14 daily Nepal AI utilities and calculators',
+              url: '/daily-tools',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'AI Academy (9 Levels)',
+              short_name: 'Academy',
+              description: 'Learn AI in Nepali and English with offline study packs',
+              url: '/learn',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Income Tax & TDS',
+              short_name: 'Tax Calc',
+              description: 'IRD Fiscal Year 2081/82 salary tax and Section 95Ka calculator',
+              url: '/tools/income-tax',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'NRB Forex & Dollar Card',
+              short_name: 'NRB Forex',
+              description: 'Live NRB exchange rates and $500 dollar card calculator',
+              url: '/tools/forex',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
             },
           ],
         },
@@ -107,9 +140,23 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              urlPattern: /\/api\/academy\/study-pack\/coverage/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'academy-coverage-cache',
+                expiration: {
+                  maxEntries: 5,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+              },
+            },
           ],
         },
         devOptions: {
+          // Keep disabled in dev: HMR is off in this environment, and vite-plugin-pwa's
+          // dev SW helper invokes import.meta.hot.send() before connect.
+          // Production builds still generate dist/sw.js and dist/manifest.webmanifest.
           enabled: false,
         },
       }),

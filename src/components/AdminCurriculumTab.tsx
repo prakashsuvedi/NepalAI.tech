@@ -562,6 +562,7 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
+      )}
 
       {/* Studio Audio Pre-Warm Bar (Levels 0-8) */}
       {isSuperAdmin && levelAudioCoverage.length > 0 && (
@@ -653,7 +654,6 @@ export const AdminCurriculumTab: React.FC<AdminCurriculumTabProps> = ({ isSuperA
             })}
           </div>
         </div>
-      )}
       )}
 
       {/* Default Instructor Settings Bar */}
