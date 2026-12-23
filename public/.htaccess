@@ -15,8 +15,8 @@
   RewriteCond %{REQUEST_URI} ^/api/ [NC]
   RewriteRule ^ - [R=404,L]
 
-  # Never rewrite SEO discovery files, feeds, well-known manifests, or XML/XSL/TXT files to index.html
-  RewriteCond %{REQUEST_URI} ^/(sitemap\.xml|sitemap\.xsl|feed\.xml|rss\.xml|robots\.txt|llms\.txt|llms-full\.txt|nepalai-tech-indexnow-2026-v1\.txt)$ [NC,OR]
+  # Never rewrite SEO discovery files, ads.txt, feeds, well-known manifests, or XML/XSL/TXT files to index.html
+  RewriteCond %{REQUEST_URI} ^/(sitemap\.xml|sitemap\.xsl|feed\.xml|rss\.xml|robots\.txt|ads\.txt|llms\.txt|llms-full\.txt|nepalai-tech-indexnow-2026-v1\.txt)$ [NC,OR]
   RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC,OR]
   RewriteCond %{REQUEST_URI} \.(xml|xsl|txt)$ [NC]
   RewriteRule ^ - [L]
@@ -51,8 +51,9 @@
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 
-  <FilesMatch "^(sitemap\.xml|sitemap\.xsl|feed\.xml|rss\.xml|robots\.txt|llms\.txt|llms-full\.txt)$">
+  <FilesMatch "^(sitemap\.xml|sitemap\.xsl|feed\.xml|rss\.xml|robots\.txt|ads\.txt|llms\.txt|llms-full\.txt|nepalai-tech-indexnow-2026-v1\.txt|ai-plugin\.json)$">
     Header set Cache-Control "public, max-age=1800"
+    Header set X-Robots-Tag "noindex"
   </FilesMatch>
 
   <FilesMatch "^(sitemap\.xml|feed\.xml|rss\.xml)$">

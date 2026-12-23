@@ -208,5 +208,12 @@ assert.ok(!staticSitemap.includes('/llms.txt</loc>'), 'public/sitemap.xml should
 assert.ok(fs.existsSync('public/sitemap.xsl'), 'Missing public/sitemap.xsl');
 assert.ok(fs.existsSync('public/.well-known/ai-plugin.json'), 'Missing public/.well-known/ai-plugin.json');
 assert.ok(fs.existsSync('public/nepalai-tech-indexnow-2026-v1.txt'), 'Missing IndexNow key file');
+assert.ok(fs.existsSync('public/ads.txt'), 'Missing public/ads.txt');
+assert.ok(staticSitemap.includes('/guides/what-is-llm-how-ai-works'), 'Missing LLM guide in sitemap');
+assert.ok(staticSitemap.includes('/guides/free-ai-chat-nepal-guide'), 'Missing free AI chat guide in sitemap');
+assert.ok(staticSitemap.includes('/privacy-policy'), 'Missing /privacy-policy in sitemap');
+assert.ok(staticSitemap.includes('/about'), 'Missing /about in sitemap');
+assert.ok(staticSitemap.includes('/editorial-policy'), 'Missing /editorial-policy in sitemap');
+assert.ok(staticSitemap.includes('/disclaimer'), 'Missing /disclaimer in sitemap');
 
-console.log('✅ All Tool SEO, Sitemap XML, XSL, AI Discovery, Romanized Nepali & Voice-to-PDF tests passed cleanly!');
+console.log('✅ All Tool SEO, Sitemap XML, XSL, AI Discovery, Guides, AdSense Trust, Romanized Nepali & Voice-to-PDF tests passed cleanly!');

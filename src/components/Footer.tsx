@@ -12,6 +12,7 @@ interface FooterProps {
   onOpenConsultation: () => void;
   onOpenPrivacyPolicy?: () => void;
   onOpenAdminPanel?: () => void;
+  onNavigatePath?: (path: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ 
@@ -20,7 +21,8 @@ export const Footer: React.FC<FooterProps> = ({
   onSelectPage,
   onOpenConsultation,
   onOpenPrivacyPolicy,
-  onOpenAdminPanel
+  onOpenAdminPanel,
+  onNavigatePath
 }) => {
   const isDark = theme === 'dark';
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
@@ -242,13 +244,105 @@ export const Footer: React.FC<FooterProps> = ({
                 </button>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPrivacyPolicy?.()}
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/guides"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/guides');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors font-semibold text-sky-700 dark:text-sky-400"
+                >
+                  {isNepali ? 'AI गाइडहरू (LLM र फ्री AI)' : 'AI Guides (LLM & Free AI)'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/about');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  {isNepali ? 'हाम्रो बारेमा' : 'About Us'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/editorial-policy"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/editorial-policy');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  {isNepali ? 'सम्पादकीय नीति' : 'Editorial Policy'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/privacy-policy');
+                    } else if (onOpenPrivacyPolicy) {
+                      e.preventDefault();
+                      onOpenPrivacyPolicy();
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
                 >
                   {t.footer.privacyPolicy}
-                </button>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/terms');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  {isNepali ? 'सेवा शर्तहरू' : 'Terms of Service'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/disclaimer');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  {isNepali ? 'अस्वीकरण (Disclaimer)' : 'Disclaimer'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/contact');
+                    }
+                  }}
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
+                >
+                  {isNepali ? 'सम्पर्क' : 'Contact'}
+                </a>
               </li>
               <li>
                 <a

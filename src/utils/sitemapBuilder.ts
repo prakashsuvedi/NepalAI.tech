@@ -1,6 +1,8 @@
 import { PAGE_SEO_REGISTRY } from './pageSeo';
 import { TOOL_SEO_REGISTRY } from './toolSeo';
 import { TREND_CATEGORIES } from './trendsEngine';
+import { SEO_PILLAR_GUIDES } from '../data/seoPillarGuides';
+import { TRUST_PAGE_SEO_LIST } from './trustSeo';
 
 export interface SitemapTrendEntry {
   slug: string;
@@ -187,6 +189,25 @@ export function buildSitemapXml(options: BuildSitemapOptions): string {
     }
   }
 
+  // 5. Long-Form Bilingual AI Pillar Guides (Topical Authority Cluster)
+  entries.push(
+    `<url>\n    <loc>${escapeXml(`${cleanOrigin}/guides`)}</loc>\n    <lastmod>${escapeXml(nowIso)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.96</priority>${buildHreflangBlock(`${cleanOrigin}/guides`)}\n  </url>`
+  );
+  for (const guide of SEO_PILLAR_GUIDES) {
+    const loc = `${cleanOrigin}/guides/${guide.slug}`;
+    entries.push(
+      `<url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${escapeXml(`${guide.updatedDate}T00:00:00Z`)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.95</priority>${buildHreflangBlock(loc)}${buildImageBlock(ogBannerUrl, guide.titleEn, guide.descriptionEn)}\n  </url>`
+    );
+  }
+
+  // 6. Trust, About, Editorial Policy, Disclaimer, Privacy & Contact Pages
+  for (const tp of TRUST_PAGE_SEO_LIST) {
+    const loc = `${cleanOrigin}${tp.path}`;
+    entries.push(
+      `<url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${escapeXml(nowIso)}</lastmod>\n    <changefreq>${tp.changefreq}</changefreq>\n    <priority>${tp.priority}</priority>${buildHreflangBlock(loc)}\n  </url>`
+    );
+  }
+
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n` +
@@ -212,6 +233,13 @@ export function collectCanonicalUrls(origin: string, dynamicTrends: SitemapTrend
   }
   for (const cat of TREND_CATEGORIES) {
     urls.push(`${cleanOrigin}/trending/nepal/${cat.slug}`);
+  }
+  urls.push(`${cleanOrigin}/guides`);
+  for (const guide of SEO_PILLAR_GUIDES) {
+    urls.push(`${cleanOrigin}/guides/${guide.slug}`);
+  }
+  for (const tp of TRUST_PAGE_SEO_LIST) {
+    urls.push(`${cleanOrigin}${tp.path}`);
   }
   for (const trend of dynamicTrends) {
     if (!trend?.slug) continue;

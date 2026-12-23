@@ -24,6 +24,8 @@ import { HamroAIAvatar } from './components/HamroAIAvatar';
 import { MobileBottomNav } from './components/pwa/MobileBottomNav';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { PWAInstallBanner } from './components/pwa/PWAInstallButton';
+import { CookieConsentBanner } from './components/legal/CookieConsentBanner';
+import { getTrustPageByPath, resolveGuideRouteFromPath } from './utils/trustSeo';
 import {
   resolveToolFromUrl,
   getToolSeoByTab,
@@ -50,6 +52,8 @@ const FAQSection = lazyWithRetry(() => import('./components/FAQSection').then((m
 const ContactSection = lazyWithRetry(() => import('./components/ContactSection').then((m) => ({ default: m.ContactSection })));
 const CommercePortal = lazyWithRetry(() => import('./components/commerce/CommercePortal').then((m) => ({ default: m.CommercePortal })));
 const AiLearningAcademy = lazyWithRetry(() => import('./components/AiLearningAcademy').then((m) => ({ default: m.AiLearningAcademy })));
+const GuidesHub = lazyWithRetry(() => import('./components/guides/GuidesHub').then((m) => ({ default: m.GuidesHub })));
+const TrustPages = lazyWithRetry(() => import('./components/legal/TrustPages').then((m) => ({ default: m.TrustPages })));
 
 // Lazy-loaded heavy modals (downloaded only on user interaction)
 const StackCalculatorModal = lazyWithRetry(() => import('./components/StackCalculatorModal').then((m) => ({ default: m.StackCalculatorModal })));
@@ -316,6 +320,15 @@ export default function App() {
     }
   });
   const [academyInitialChapterId, setAcademyInitialChapterId] = useState<string | undefined>(undefined);
+  const [specialPath, setSpecialPath] = useState<string | null>(() => {
+    try {
+      const p = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (resolveGuideRouteFromPath(p) || getTrustPageByPath(p)) return p;
+    } catch {
+      // ignore
+    }
+    return null;
+  });
 
   const [currentPage, setCurrentPage] = useState<AppPage>(() => {
     try {
@@ -361,8 +374,38 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNavigatePath = (rawPath: string) => {
+    const clean = rawPath.replace(/\/+$/, '') || '/';
+    if (resolveGuideRouteFromPath(clean) || getTrustPageByPath(clean)) {
+      setSpecialPath(clean);
+      try {
+        window.history.pushState({}, '', clean);
+      } catch {
+        // ignore
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const tool = resolveToolFromUrl(clean, '');
+    if (tool) {
+      setSpecialPath(null);
+      handleNavigateWithTab('daily', tool.tab);
+      return;
+    }
+    const trend = resolveTrendsRouteFromPath(clean);
+    if (trend) {
+      setSpecialPath(null);
+      handleOpenTrendsRoute(clean);
+      return;
+    }
+    const page = resolvePageFromPath(clean);
+    setSpecialPath(null);
+    handleSelectPage(page || 'home');
+  };
+
   const handleSelectPage = (page: AppPage, options?: { keepToolPath?: boolean }) => {
     const resolvedPage = page === 'dashboard' ? 'command-center' : page;
+    setSpecialPath(null);
     setStoreSlug(undefined);
     setCurrentPage(resolvedPage);
     try {
@@ -412,6 +455,21 @@ export default function App() {
 
   // Sync SEO meta tags when route or active language changes
   useEffect(() => {
+    if (specialPath) {
+      const gm = resolveGuideRouteFromPath(specialPath);
+      if (gm) {
+        document.title =
+          gm.view === 'article' && gm.guide
+            ? gm.guide.seoTitleEn
+            : 'Free LLM, AI Chat & Learning Guides (EN/NE) | NepalAI';
+        return;
+      }
+      const tm = getTrustPageByPath(specialPath);
+      if (tm) {
+        document.title = tm.title;
+        return;
+      }
+    }
     if (currentPage === 'trends') return;
     const toolMatched =
       currentPage === 'daily'
@@ -422,11 +480,17 @@ export default function App() {
       return;
     }
     applyClientPageSeo(currentPage, language);
-  }, [currentPage, language]);
+  }, [currentPage, language, specialPath]);
 
   // Listen to browser hashchange & popstate across clean paths, /tools/:slug, and /trending/*
   useEffect(() => {
     const syncFromUrl = () => {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (resolveGuideRouteFromPath(cleanPath) || getTrustPageByPath(cleanPath)) {
+        setSpecialPath(cleanPath);
+        return;
+      }
+      setSpecialPath(null);
       const trendsMatched = resolveTrendsRouteFromPath(window.location.pathname);
       if (trendsMatched) {
         setTrendsRoute(trendsMatched);
@@ -554,7 +618,7 @@ export default function App() {
           >
           <Suspense fallback={<PageLoadingFallback isDark={isDark} />}>
           <>
-            {currentPage === 'home' && (
+            {!specialPath && currentPage === 'home' && (
               <motion.div
                 key="page-home"
                 initial={false}
@@ -618,7 +682,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {(currentPage === 'command-center' || currentPage === 'dashboard') && (
+            {!specialPath && (currentPage === 'command-center' || currentPage === 'dashboard') && (
               <motion.div
                 key="page-command-center"
                 initial={{ opacity: 0, y: 8 }}
@@ -637,7 +701,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'directory' && (
+            {!specialPath && currentPage === 'directory' && (
               <motion.div
                 key="page-directory"
                 initial={{ opacity: 0, y: 8 }}
@@ -656,7 +720,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'daily' && (
+            {!specialPath && currentPage === 'daily' && (
               <motion.div
                 key="page-daily"
                 initial={{ opacity: 0, y: 8 }}
@@ -687,7 +751,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'trends' && (
+            {!specialPath && currentPage === 'trends' && (
               <motion.div
                 key="page-trends"
                 initial={{ opacity: 0, y: 8 }}
@@ -706,7 +770,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'free' && (
+            {!specialPath && currentPage === 'free' && (
               <motion.div
                 key="page-free"
                 initial={{ opacity: 0, y: 8 }}
@@ -724,7 +788,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'consulting' && (
+            {!specialPath && currentPage === 'consulting' && (
               <motion.div
                 key="page-consulting"
                 initial={{ opacity: 0, y: 8 }}
@@ -744,7 +808,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'compliance' && (
+            {!specialPath && currentPage === 'compliance' && (
               <motion.div
                 key="page-compliance"
                 initial={{ opacity: 0, y: 8 }}
@@ -771,7 +835,7 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'commerce' && (
+            {!specialPath && currentPage === 'commerce' && (
               <motion.div
                 key="page-commerce"
                 initial={{ opacity: 0, y: 8 }}
@@ -791,7 +855,50 @@ export default function App() {
               </motion.div>
             )}
 
-            {currentPage === 'learn' && (
+            {specialPath ? (() => {
+              const guideMatch = resolveGuideRouteFromPath(specialPath);
+              if (guideMatch) {
+                return (
+                  <motion.div
+                    key={`guide-${guideMatch.slug || 'hub'}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <GuidesHub
+                      theme={theme}
+                      language={language}
+                      activeSlug={guideMatch.slug}
+                      onSelectGuide={(slug) => handleNavigatePath(slug ? `/guides/${slug}` : '/guides')}
+                      onNavigatePath={handleNavigatePath}
+                    />
+                  </motion.div>
+                );
+              }
+              const trustMatch = getTrustPageByPath(specialPath);
+              if (trustMatch) {
+                return (
+                  <motion.div
+                    key={`trust-${trustMatch.id}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <TrustPages
+                      page={trustMatch.id}
+                      theme={theme}
+                      language={language}
+                      onNavigatePath={handleNavigatePath}
+                    />
+                  </motion.div>
+                );
+              }
+              return null;
+            })() : null}
+
+            {!specialPath && currentPage === 'learn' && (
               <motion.div
                 key="page-learn"
                 initial={{ opacity: 0, y: 8 }}
@@ -819,7 +926,7 @@ export default function App() {
           </RouteErrorBoundary>
 
           {/* Bottom Page Navigation (Shown on inner tool/directory pages, hidden on Home and focused LMS) */}
-          {currentPage !== 'home' && currentPage !== 'learn' && (
+          {!specialPath && currentPage !== 'home' && currentPage !== 'learn' && (
             <PageFlowNavigator
               currentPage={currentPage}
               onSelectPage={handleSelectPage}
@@ -837,6 +944,7 @@ export default function App() {
           onOpenConsultation={() => handleOpenConsultation()}
           onOpenPrivacyPolicy={() => setIsPrivacyPolicyOpen(true)}
           onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
+          onNavigatePath={handleNavigatePath}
         />
 
         {/* Floating Quick Action Dock (HamroAI Gunyo Choli Avatar + studio.nepalai.tech link) & Back to Top */}
@@ -923,6 +1031,13 @@ export default function App() {
 
         {/* Live Offline Status Indicator */}
         <OfflineIndicator language={language} />
+
+        {/* Non-intrusive Cookie & AdSense Privacy Notice */}
+        <CookieConsentBanner
+          theme={theme}
+          language={language}
+          onOpenPrivacy={() => handleNavigatePath('/privacy-policy')}
+        />
 
         {/* Modals (lazy loaded only when triggered) */}
         <Suspense fallback={null}>

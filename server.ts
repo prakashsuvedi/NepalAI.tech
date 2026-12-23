@@ -96,6 +96,16 @@ import {
   buildTrendsSemanticBody,
   injectSemanticBody,
 } from "./src/utils/seoPreRenderer.ts";
+import {
+  TRUST_PAGE_SEO_LIST,
+  getTrustPageByPath,
+  resolveGuideRouteFromPath,
+  buildGuideHubSemanticBody,
+  buildGuideArticleSemanticBody,
+  buildGuideHubJsonLd,
+  buildGuideJsonLd,
+  TrustPageSeo,
+} from "./src/utils/trustSeo.ts";
 import { buildSovereignLetterDraft } from "./src/utils/letterDrafter.ts";
 import { parseHandwrittenKhataText, reconcileKhataLedger } from "./src/utils/khataEngine.ts";
 import { analyzeContractRiskFallback, buildSafeContractAddendum } from "./src/utils/contractRiskEngine.ts";
@@ -401,10 +411,13 @@ async function startServer() {
   const NEWS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
   // SEO & AI Agent Discovery Endpoints (llms.txt standard)
+  // X-Robots-Tag: noindex prevents Google from wasting indexed slots on raw XML/TXT/JSON
+  // utility files while keeping them 100% readable by search and AI crawlers.
   app.get("/llms.txt", (req, res) => {
     const filePath = path.join(process.cwd(), "public", "llms.txt");
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=3600");
       return res.sendFile(filePath);
     }
@@ -415,6 +428,7 @@ async function startServer() {
     const filePath = path.join(process.cwd(), "public", "llms-full.txt");
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=3600");
       return res.sendFile(filePath);
     }
@@ -425,10 +439,23 @@ async function startServer() {
     const filePath = path.join(process.cwd(), "public", "robots.txt");
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=86400");
       return res.sendFile(filePath);
     }
     res.status(404).send("robots.txt not found");
+  });
+
+  app.get("/ads.txt", (req, res) => {
+    const filePath = path.join(process.cwd(), "public", "ads.txt");
+    if (fs.existsSync(filePath)) {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Robots-Tag", "noindex");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      return res.sendFile(filePath);
+    }
+    res.status(404).send("ads.txt not found");
   });
 
   const INDEXNOW_KEY = "nepalai-tech-indexnow-2026-v1";
@@ -445,6 +472,7 @@ async function startServer() {
     const filePath = path.join(process.cwd(), "public", "llms.txt");
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=3600");
       return res.sendFile(filePath);
     }
@@ -455,6 +483,7 @@ async function startServer() {
     const filePath = path.join(process.cwd(), "public", ".well-known", "ai-plugin.json");
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=86400");
       return res.sendFile(filePath);
     }
@@ -463,6 +492,7 @@ async function startServer() {
 
   app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("X-Robots-Tag", "noindex");
     res.setHeader("Cache-Control", "public, max-age=86400");
     return res.send(INDEXNOW_KEY);
   });
@@ -472,6 +502,7 @@ async function startServer() {
     if (fs.existsSync(filePath)) {
       res.setHeader("Content-Type", "text/xsl; charset=utf-8");
       res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=86400");
       return res.sendFile(filePath);
     }
@@ -498,6 +529,7 @@ async function startServer() {
 
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
       res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=1800");
       return res.send(xml);
     } catch {
@@ -505,6 +537,7 @@ async function startServer() {
       if (fs.existsSync(filePath)) {
         res.setHeader("Content-Type", "application/xml; charset=utf-8");
         res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("X-Robots-Tag", "noindex");
         return res.sendFile(filePath);
       }
       return res.status(404).send("sitemap.xml not found");
@@ -527,6 +560,7 @@ async function startServer() {
       });
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
       res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Robots-Tag", "noindex");
       res.setHeader("Cache-Control", "public, max-age=1800");
       return res.send(rssXml);
     } catch (err) {
@@ -6618,6 +6652,76 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
     return html;
   };
 
+  const TRUST_PAGE_PATHS = TRUST_PAGE_SEO_LIST.map((t) => t.path);
+
+  const injectGuideSeoIntoHtml = (
+    rawHtml: string,
+    pathname: string,
+    originUrl: string
+  ): string | null => {
+    const matched = resolveGuideRouteFromPath(pathname);
+    if (!matched) return null;
+    const cleanOrigin = originUrl.replace(/\/+$/, "");
+    const ogImageUrl = `${cleanOrigin}/assets/nepal-ai-og-banner.jpg`;
+
+    if (matched.view === "hub") {
+      const fullUrl = `${cleanOrigin}/guides`;
+      const title = "Free LLM, AI Chat & Learning Guides (EN/NE) | NepalAI";
+      const description =
+        "Original bilingual guides explaining LLMs, free AI chat tools without a dollar card, a 9-level AI learning roadmap, prompt engineering, OpenRouter APIs, and offline Ollama.";
+      let html = rawHtml
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(title)}</title>`)
+        .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttr(fullUrl)}" />`)
+        .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttr(description)}" />`)
+        .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttr(fullUrl)}" />`)
+        .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(title)}" />`)
+        .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(description)}" />`)
+        .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeAttr(ogImageUrl)}" />`);
+      html = replaceHreflangTags(html, fullUrl);
+      html = injectSemanticBody(html, buildGuideHubSemanticBody(cleanOrigin));
+      const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(buildGuideHubJsonLd(cleanOrigin), null, 2)}\n    </script>\n  </head>`;
+      return html.replace(/<\/head>/i, jsonLdTag);
+    }
+
+    const guide = matched.guide!;
+    const fullUrl = `${cleanOrigin}/guides/${guide.slug}`;
+    let html = rawHtml
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(guide.seoTitleEn)}</title>`)
+      .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttr(fullUrl)}" />`)
+      .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttr(guide.descriptionEn)}" />`)
+      .replace(/<meta name="keywords" content="[^"]*"\s*\/?>/i, `<meta name="keywords" content="${escapeAttr(guide.keywords)}" />`)
+      .replace(/<meta property="og:type" content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="article" />`)
+      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttr(fullUrl)}" />`)
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(guide.titleEn)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(guide.descriptionEn)}" />`)
+      .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeAttr(ogImageUrl)}" />`)
+      .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeAttr(guide.titleEn)}" />`)
+      .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeAttr(guide.descriptionEn)}" />`);
+    html = replaceHreflangTags(html, fullUrl);
+    html = injectSemanticBody(html, buildGuideArticleSemanticBody(guide, cleanOrigin));
+    const jsonLdTag = `    <script id="nepalai-tool-jsonld" type="application/ld+json">\n    ${JSON.stringify(buildGuideJsonLd(guide, cleanOrigin), null, 2)}\n    </script>\n  </head>`;
+    return html.replace(/<\/head>/i, jsonLdTag);
+  };
+
+  const injectTrustSeoIntoHtml = (
+    rawHtml: string,
+    tp: TrustPageSeo,
+    originUrl: string
+  ): string => {
+    const cleanOrigin = originUrl.replace(/\/+$/, "");
+    const fullUrl = `${cleanOrigin}${tp.path}`;
+    let html = rawHtml
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(tp.title)}</title>`)
+      .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttr(fullUrl)}" />`)
+      .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeAttr(tp.description)}" />`)
+      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeAttr(fullUrl)}" />`)
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(tp.title)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(tp.description)}" />`);
+    html = replaceHreflangTags(html, fullUrl);
+    html = injectSemanticBody(html, `<div id="nepalai-ssr-shell">${tp.summaryHtml}</div>`);
+    return html;
+  };
+
   const SSR_PAGE_PATHS = PAGE_SEO_REGISTRY.flatMap((p) => [p.path, ...p.aliases]);
 
   // Vite middleware for development vs Production static serving
@@ -6742,6 +6846,41 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
       }
     });
 
+    app.get(["/guides", "/guides/:slug"], async (req, res, next) => {
+      try {
+        const indexPath = path.resolve(process.cwd(), "index.html");
+        const rawTemplate = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const enriched = injectGuideSeoIntoHtml(transformed, req.path, originUrl);
+        if (!enriched) return next();
+        return res
+          .status(200)
+          .set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Link": buildDiscoveryLinkHeader(originUrl) })
+          .end(enriched);
+      } catch (e) {
+        next(e);
+      }
+    });
+
+    app.get(TRUST_PAGE_PATHS, async (req, res, next) => {
+      try {
+        const tp = getTrustPageByPath(req.path);
+        if (!tp) return next();
+        const indexPath = path.resolve(process.cwd(), "index.html");
+        const rawTemplate = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const enriched = injectTrustSeoIntoHtml(transformed, tp, originUrl);
+        return res
+          .status(200)
+          .set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Link": buildDiscoveryLinkHeader(originUrl) })
+          .end(enriched);
+      } catch (e) {
+        next(e);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
@@ -6820,6 +6959,40 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
             "Content-Type": "text/html; charset=utf-8",
             "Link": buildDiscoveryLinkHeader(originUrl),
           })
+          .end(enriched);
+      } catch (e) {
+        next(e);
+      }
+    });
+
+    app.get(["/guides", "/guides/:slug"], (req, res, next) => {
+      try {
+        const indexPath = path.join(distPath, "index.html");
+        if (!fs.existsSync(indexPath)) return next();
+        const rawHtml = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const enriched = injectGuideSeoIntoHtml(rawHtml, req.path, originUrl);
+        if (!enriched) return next();
+        return res
+          .status(200)
+          .set({ "Content-Type": "text/html; charset=utf-8", "Link": buildDiscoveryLinkHeader(originUrl) })
+          .end(enriched);
+      } catch (e) {
+        next(e);
+      }
+    });
+
+    app.get(TRUST_PAGE_PATHS, (req, res, next) => {
+      try {
+        const tp = getTrustPageByPath(req.path);
+        const indexPath = path.join(distPath, "index.html");
+        if (!tp || !fs.existsSync(indexPath)) return next();
+        const rawHtml = fs.readFileSync(indexPath, "utf-8");
+        const originUrl = resolveAppOrigin(req);
+        const enriched = injectTrustSeoIntoHtml(rawHtml, tp, originUrl);
+        return res
+          .status(200)
+          .set({ "Content-Type": "text/html; charset=utf-8", "Link": buildDiscoveryLinkHeader(originUrl) })
           .end(enriched);
       } catch (e) {
         next(e);

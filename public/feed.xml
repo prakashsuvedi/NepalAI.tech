@@ -5,7 +5,7 @@
     <link>https://nepalai.tech/</link>
     <description>Bilingual (Nepali &amp; English) AI learning academy, 14 free daily Nepal utilities, verified AI tools directory, and live Nepal search trends.</description>
     <language>ne-NP</language>
-    <lastBuildDate>Wed, 23 Dec 2026 03:28:43 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 03:40:48 GMT</lastBuildDate>
     <atom:link href="https://nepalai.tech/feed.xml" rel="self" type="application/rss+xml"/>
     <image>
       <url>https://nepalai.tech/pwa-512x512.png</url>
@@ -13,12 +13,60 @@
       <link>https://nepalai.tech/</link>
     </image>
     <item>
+      <title>What Is an LLM &amp; How Modern AI Works (Simple Bilingual Guide)</title>
+      <link>https://nepalai.tech/guides/what-is-llm-how-ai-works</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/what-is-llm-how-ai-works</guid>
+      <description>Learn what a Large Language Model (LLM) is, how tokens, context windows, and hallucinations work, and how to use Gemini, Claude, ChatGPT, and open models safely. लार्ज ल्याङ्ग्वेज मोडल (LLM), टोकन, कन्टेक्स्ट विन्डो र हेलुसिनेसन कसरी काम गर्छ भन्ने सजिलो नेपाली र अंग्रेजी गाइड।</description>
+      <category>LLM Basics</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Free AI Chat &amp; Best Free AI Tools (No Dollar Card Needed)</title>
+      <link>https://nepalai.tech/guides/free-ai-chat-nepal-guide</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/free-ai-chat-nepal-guide</guid>
+      <description>Compare the best free AI chat platforms, generous free API tiers, eSewa/Khalti alternatives, and local offline AI tools that work without a credit card. डलर कार्ड बिना चल्ने उत्कृष्ट निःशुल्क AI च्याट, फ्री API र अफलाइन AI उपकरणहरूको तुलना र प्रयोग विधि।</description>
+      <category>Free AI</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Free AI Learning Roadmap: 9 Levels from Zero to AI Builder</title>
+      <link>https://nepalai.tech/guides/free-ai-learning-roadmap</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/free-ai-learning-roadmap</guid>
+      <description>Follow a structured 9-level free AI learning path in Nepali and English — from basic prompts and cost savings to AI agents, automation, audio narration, and offline study packs. नेपाली र अंग्रेजीमा ९ तहको निःशुल्क AI सिकाइ रोडम्याप — आधारभूत प्रम्प्टदेखि AI एजेन्ट र अटोमेसनसम्म।</description>
+      <category>Learning</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Prompt Engineering Complete Guide (Copy-Paste Templates)</title>
+      <link>https://nepalai.tech/guides/prompt-engineering-playbook</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/prompt-engineering-playbook</guid>
+      <description>Master reliable prompt engineering with the RTCO formula (Role, Task, Context, Output), few-shot examples, chain-of-thought checks, and bilingual Nepali/English templates. RTCO सूत्र (Role, Task, Context, Output) सहित प्रभावकारी प्रम्प्ट लेख्ने तरिका र नेपाली-अंग्रेजी टेम्पलेटहरू।</description>
+      <category>Prompting</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>OpenRouter Free APIs &amp; Offline Ollama Setup Guide</title>
+      <link>https://nepalai.tech/guides/openrouter-ollama-free-apis</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/openrouter-ollama-free-apis</guid>
+      <description>Build AI apps and study locally at zero cost using OpenRouter free-tier endpoints and offline Ollama models on laptops without sending private data to the cloud. OpenRouter का फ्री API र अफलाइन Ollama मोडल प्रयोग गरी निजी डाटा सुरक्षित राख्दै शून्य खर्चमा AI एप बनाउने गाइड।</description>
+      <category>Developers</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Practical AI for Nepal: Tax, NEPSE, EV, Business &amp; Daily Life</title>
+      <link>https://nepalai.tech/guides/ai-for-nepal-business-tax-life</link>
+      <guid isPermaLink="true">https://nepalai.tech/guides/ai-for-nepal-business-tax-life</guid>
+      <description>Discover practical AI tools tailored to Nepal: IRD income tax FY 2081/82, Section 95Ka 5% IT export TDS, NEPSE CGT, EV road tax, Udharo Khata OCR, contract review, and Sarkari checklists. नेपालका लागि उपयोगी AI औजारहरू: IRD आयकर, ५% IT निर्यात TDS, NEPSE CGT, EV कर, उधारो खाता OCR र सरकारी काम गाइड।</description>
+      <category>Nepal AI</category>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>NepalAI.tech – Sovereign AI Hub, Academy &amp; Daily Tools</title>
       <link>https://nepalai.tech/</link>
       <guid isPermaLink="true">https://nepalai.tech/</guid>
       <description>Learn AI in Nepali &amp; English, use 14 free daily Nepal utilities (EV Tax, NEPSE CGT, Khata OCR, Sarkari Guide), and explore dollar-card-free AI tools. नेपाली भाषामा नि:शुल्क AI एकेडेमी, दैनिक हिसाब, देवनागरी OCR, NEPSE कर, EV कर, सरकारी काम गाइड र डलर कार्ड बिनाका AI उपकरणहरू।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>AI Learning Academy in Nepali &amp; English (Free LMS) | NepalAI</title>
@@ -26,7 +74,7 @@
       <guid isPermaLink="true">https://nepalai.tech/learn</guid>
       <description>Master AI from beginner to expert in Nepali &amp; English across 12 interactive modules: LLMs, tokens, prompt craft, agents, automation, OpenRouter &amp; Ollama. नेपाली र अंग्रेजीमा १२ अध्यायको नि:शुल्क AI कोर्स: LLM, टोकन बचत, प्रम्प्ट कला, AI एजेन्ट, अटोमेसन, भिडियो निर्माण र प्रमाणीकरण परीक्षा।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>14 Free Nepal Daily Utilities (EV Tax, NEPSE, OCR) | NepalAI</title>
@@ -34,7 +82,7 @@
       <guid isPermaLink="true">https://nepalai.tech/daily-tools</guid>
       <description>Access 14 free daily Nepal utilities: EV Road Tax, NEPSE CGT, Section 95Ka IT Export, Gold Bullion, Roman Nepali Letters, Devanagari OCR &amp; Sarkari Counter Guide. EV सवारी कर, NEPSE CGT, सुनचाँदी भाउ, NRB विनिमय दर, उधारो खाता स्क्यानर, करार जाँच, सरकारी काम गाइड र रोमन नेपाली निवेदन PDF स्टुडियो।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>NepalAI Command Center &amp; Workspace Terminal | NepalAI</title>
@@ -42,7 +90,7 @@
       <guid isPermaLink="true">https://nepalai.tech/command-center</guid>
       <description>Unified NepalAI workspace dashboard with quick search across 21 utilities, pinned financial calculators, NRB rates, and saved calculation history. तपाईंका मनपर्ने नेपाली दैनिक उपकरण, गणना इतिहास, कर, NEPSE हिसाब र live NRB विनिमय दर एउटै द्रुत कमान्ड सेन्टर ड्यासबोर्डबाट चलाउनुहोस्।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepal AI Tools Directory (eSewa, Khalti &amp; Free) | NepalAI</title>
@@ -50,7 +98,7 @@
       <guid isPermaLink="true">https://nepalai.tech/directory</guid>
       <description>Browse 45+ AI tools verified for Nepal payment compatibility (eSewa, Khalti, NRB Dollar Card &amp; $0 Free Tiers) across coding, writing, video &amp; automation. eSewa, Khalti वा नि:शुल्क प्रयोग गर्न मिल्ने ४५+ उत्कृष्ट AI मोडल र टुल्सको सूची — कोडिङ, लेखन, भिडियो, नेपाली आवाज र अटोमेसन तुलना सहित।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Free AI Models, OpenRouter APIs &amp; Nepal AI News | NepalAI</title>
@@ -58,7 +106,7 @@
       <guid isPermaLink="true">https://nepalai.tech/free-ai</guid>
       <description>Use top AI models at $0 without a dollar card: Google AI Studio free tier, OpenRouter :free endpoints, local Ollama setup &amp; live Nepal AI news. डलर कार्ड बिना $0 मा प्रयोग गर्न मिल्ने Google AI Studio, OpenRouter, Ollama अफलाइन मोडल र विश्व तथा नेपालको ताजा AI समाचार फिड।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Enterprise AI Consulting &amp; Custom LLM Engineering | NepalAI</title>
@@ -66,7 +114,7 @@
       <guid isPermaLink="true">https://nepalai.tech/consulting</guid>
       <description>Turnkey AI consulting in Nepal: custom Nepali RAG agents, Devanagari KYC OCR, n8n workflow automation &amp; NRB-compliant architectures with full IP transfer. नेपाली संस्था, बैंक, उद्योग र स्टार्टअपका लागि कस्टम नेपाली LLM, देवनागरी OCR, अटोमेसन र सफ्टवेयर आर्किटेक्चर परामर्श — NPR र USD मा।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>NepalAI Commerce — eSewa, Khalti &amp; IRD Storefront | NepalAI</title>
@@ -74,7 +122,7 @@
       <guid isPermaLink="true">https://nepalai.tech/commerce</guid>
       <description>Launch multi-tenant Nepali online storefronts with native eSewa v2, Khalti, FonePay QR checkout, 13% IRD VAT receipts &amp; instant WhatsApp order alerts. नेपाली व्यवसायका लागि eSewa, Khalti र FonePay QR एकीकृत डिजिटल स्टोरफ्रन्ट, १३% VAT बिलिङ र ह्वाट्सएप अर्डर व्यवस्थापन प्रणाली।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Compliance, NRB Rules, Privacy &amp; FAQ | NepalAI</title>
@@ -82,7 +130,7 @@
       <guid isPermaLink="true">https://nepalai.tech/compliance</guid>
       <description>Answers on NRB $500 dollar card compliance, Section 95Ka 5% IT export TDS, data privacy isolation, and NepalAI enterprise SLAs. NRB डलर कार्ड सीमा, eSewa/Khalti भुक्तानी, हाम्रो डाटाबेस सुरक्षा र गोपनीयता, धारा ९५क कर र NepalAI प्लेटफर्म सम्बन्धी प्रमुख प्रश्नहरूको उत्तर।</description>
       <category>AI Portal</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepal EV Road Tax, Bluebook Fine &amp; NEA Charging Calculator</title>
@@ -90,7 +138,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/ev-tax</guid>
       <description>Instant provincial EV annual road tax (kW slabs), compound delay fines, and NEA off-peak charging cost savings vs petrol vehicles in Nepal.</description>
       <category>UtilitiesApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>NEPSE Broker Commission, CGT &amp; Break-Even Calculator</title>
@@ -98,7 +146,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/nepse</guid>
       <description>SEBON 5-tier broker commission, 7.5%/5% capital gains tax (CGT), DP charge, break-even price target, and bonus/right price adjustment.</description>
       <category>FinanceApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepal IT Export Remittance &amp; Section 95Ka Bank Declaration</title>
@@ -106,7 +154,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/it-export</guid>
       <description>Compute USD inward wire value in NPR, 5% freelancer or 1% company final TDS under Section 95Ka, and print ready-to-sign Nepali bank self-declaration letters.</description>
       <category>BusinessApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepal Gold &amp; Silver Rate, Tola Converter &amp; Jewelry Tax Calculator</title>
@@ -114,7 +162,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/bullion</guid>
       <description>Audit jewelry quotes with live FENEGOSIDA rates, Tola/Aana/Lal to Grams conversion, ज्याला (making), जर्ती (wastage), luxury tax, and 10-year return simulator.</description>
       <category>FinanceApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>NRB Live Forex &amp; $500 Dollar Card AI Subscription Auditor</title>
@@ -122,7 +170,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/forex</guid>
       <description>Convert 11 NRB currencies instantly and check total NPR cost for ChatGPT, Claude, or SaaS tools including bank FX spread and 2% DST.</description>
       <category>FinanceApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepali Roman Typing Letter Studio — Ward, Student, Business &amp; PDF</title>
@@ -130,7 +178,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/ward-letter</guid>
       <description>Convert Roman Nepali typing to Devanagari live, choose verified letter templates for students, officers &amp; businesses, convert to Preeti, print or save PDF.</description>
       <category>ProductivityApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepal Income Tax &amp; Monthly Salary TDS Calculator (FY 2081/82)</title>
@@ -138,7 +186,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/income-tax</guid>
       <description>Calculate monthly net take-home salary, IRD slabs, SSF 1% social security, CIT/EPF rebates, and export printable tax slips.</description>
       <category>FinanceApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Kalimati Daily Vegetable Prices &amp; Nepali Land Unit Converter</title>
@@ -146,7 +194,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/land-kalimati</guid>
       <description>Live Kalimati market produce prices with retail margin estimator plus accurate Hilly Ropani and Terai Bigha land &amp; weight converter.</description>
       <category>UtilitiesApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Devanagari Document OCR — Nagarikta, Lalpurja &amp; VAT Bills</title>
@@ -154,7 +202,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/nepali-ocr</guid>
       <description>Instant AI optical parsing for Nepali Citizenship IDs, Land Lalpurja deeds, VAT invoices, and business records into clean structured cards &amp; JSON.</description>
       <category>BusinessApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Nepali Text-to-Speech &amp; Regional Dialect Studio</title>
@@ -162,7 +210,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/nepali-voice</guid>
       <description>Listen to Devanagari notices, study notes, and scripts aloud with adjustable speed, pitch, and exportable Nepali transcripts.</description>
       <category>MultimediaApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Handwritten Bill &amp; Udharo Khata Snapper (Photo → Clean Ledger)</title>
@@ -170,7 +218,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/khata-snap</guid>
       <description>Convert handwritten Nepali or English shop bills and credit notebooks into clean digital ledgers with 1-tap WhatsApp reminders, PDF &amp; Excel CSV.</description>
       <category>BusinessApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Contract &amp; Tamasuk Risk Scanner — Check Agreements Before Signing</title>
@@ -178,7 +226,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/contract-risk</guid>
       <description>Upload or paste any rent agreement, loan tamasuk, or job offer letter to spot hidden traps, Nepal Civil/Labor law risks, and safer rewrites.</description>
       <category>BusinessApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Lab Report &amp; Prescription Translator for Parents (+ Nepali Audio)</title>
@@ -186,7 +234,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/health-translator</guid>
       <description>Upload or paste any lab report or prescription to get large-print Morning/Day/Night pill schedules, gentle Nepali explanations, and audio readback.</description>
       <category>HealthApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
     <item>
       <title>Sarkari Kaam Zero-Mistake Counter Navigator (Nepal Citizen Guide)</title>
@@ -194,7 +242,7 @@
       <guid isPermaLink="true">https://nepalai.tech/tools/sarkari-guide</guid>
       <description>Prepare documents with interactive checklists &amp; counter-by-counter maps for e-Passport, NID, Yatayat Driving License, PAN/VAT, OCR Company &amp; Malpot Pass.</description>
       <category>UtilitiesApplication</category>
-      <pubDate>Wed, 23 Dec 2026 03:28:43 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 03:40:48 GMT</pubDate>
     </item>
   </channel>
 </rss>

@@ -14,6 +14,8 @@ import { PAGE_SEO_REGISTRY, PageSeoConfig } from './pageSeo';
 import { TOOL_SEO_REGISTRY, ToolSeoMetadata } from './toolSeo';
 import type { TrendsSeoMeta } from './trendsSeo';
 import { escapeXml } from './sitemapBuilder';
+import { SEO_PILLAR_GUIDES } from '../data/seoPillarGuides';
+import { TRUST_PAGE_SEO_LIST } from './trustSeo';
 
 const esc = escapeXml;
 
@@ -26,10 +28,18 @@ function buildPortalNav(origin: string): string {
   const toolLinks = TOOL_SEO_REGISTRY.map(
     (t) => `<li><a href="${esc(`${base}/tools/${t.slug}`)}">${esc(t.name)}</a></li>`
   ).join('\n');
+  const guideLinks = SEO_PILLAR_GUIDES.map(
+    (g) => `<li><a href="${esc(`${base}/guides/${g.slug}`)}">${esc(g.titleEn)}</a></li>`
+  ).join('\n');
+  const trustLinks = TRUST_PAGE_SEO_LIST.map(
+    (t) => `<li><a href="${esc(`${base}${t.path}`)}">${esc(t.title)}</a></li>`
+  ).join('\n');
   return (
-    `<nav aria-label="NepalAI portals and tools">` +
+    `<nav aria-label="NepalAI portals, guides, and tools">` +
     `<h2>Explore NepalAI.tech Portals</h2><ul>${links}</ul>` +
+    `<h2>Free LLM, AI Chat &amp; Learning Guides</h2><ul><li><a href="${esc(`${base}/guides`)}">All AI Guides</a></li>${guideLinks}</ul>` +
     `<h2>14 Free Nepal Daily AI Utilities</h2><ul>${toolLinks}</ul>` +
+    `<h2>About, Editorial Policy &amp; Legal</h2><ul>${trustLinks}</ul>` +
     `</nav>`
   );
 }

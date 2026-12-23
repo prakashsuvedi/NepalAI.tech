@@ -176,8 +176,21 @@ Turnkey engineering with full intellectual property transfer. Dual pricing in NP
 - `POST /api/extract` - Devanagari document field extraction (Nagarikta, Lalpurja, VAT Invoice).
 - `POST /api/chat` - Sovereign Hamro AI conversational assistant in Devanagari and English.
 - `GET /api/nepal-ai-news` - Real-time curated Nepal AI policy, NRB directives, and ecosystem updates.
-- `GET /sitemap.xml` - Dynamic XML sitemap across pages, 14 daily tools, and live trends.
+- `GET /sitemap.xml` - Dynamic XML sitemap across pages, 14 daily tools, 6 AI pillar guides, trust pages, and live trends.
+- `GET /feed.xml` - Live RSS 2.0 discovery feed for Google Discover, Bing, and AI aggregators.
 - `GET /llms.txt` - This machine-readable overview.
 - `GET /llms-full.txt` - Exhaustive architectural and regulatory specification.
+- `GET /.well-known/ai-plugin.json` - AI plugin discovery manifest.
+- `GET /ads.txt` - Authorized digital sellers declaration.
+
+## 6. Long-Form Original Guides & Trust Pages
+- `/guides` – Complete AI & LLM Research Hub
+- `/guides/what-is-llm-how-ai-works` – What Is an LLM & How Modern AI Works
+- `/guides/free-ai-chat-nepal-guide` – Free AI Chat & Best Free AI Tools (No Dollar Card)
+- `/guides/free-ai-learning-roadmap` – 9-Level Free AI Learning Roadmap
+- `/guides/prompt-engineering-playbook` – Prompt Engineering Complete Guide (RTCO Formula)
+- `/guides/openrouter-ollama-free-apis` – OpenRouter Free APIs & Offline Ollama Setup
+- `/guides/ai-for-nepal-business-tax-life` – Practical AI for Nepal Tax, NEPSE, EV & Business
+- `/about`, `/editorial-policy`, `/privacy-policy`, `/terms`, `/disclaimer`, `/contact`
 
 For technical consulting inquiries, contact `prakashsuvedi@gmail.com` or schedule a consultation at `https://nepalai.tech/consulting`.

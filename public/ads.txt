@@ -1,0 +1,7 @@
+# ads.txt for nepalai.tech
+# Official Authorized Digital Sellers file required by Google AdSense.
+# After your AdSense account is approved, replace pub-0000000000000000 below
+# with your real Google AdSense Publisher ID (e.g., pub-1234567890123456)
+# and uncomment the line:
+#
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

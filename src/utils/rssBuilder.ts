@@ -1,6 +1,7 @@
 import { PAGE_SEO_REGISTRY } from './pageSeo';
 import { TOOL_SEO_REGISTRY } from './toolSeo';
 import { escapeXml, SitemapTrendEntry } from './sitemapBuilder';
+import { SEO_PILLAR_GUIDES } from '../data/seoPillarGuides';
 
 export interface BuildRssOptions {
   origin: string;
@@ -14,6 +15,21 @@ export function buildRssFeedXml(options: BuildRssOptions): string {
   const buildDate = now.toUTCString();
 
   const items: string[] = [];
+
+  for (const guide of SEO_PILLAR_GUIDES) {
+    const url = `${cleanOrigin}/guides/${guide.slug}`;
+    const pubDate = new Date(`${guide.updatedDate}T00:00:00Z`).toUTCString();
+    items.push(
+      `    <item>\n` +
+        `      <title>${escapeXml(guide.titleEn)}</title>\n` +
+        `      <link>${escapeXml(url)}</link>\n` +
+        `      <guid isPermaLink="true">${escapeXml(url)}</guid>\n` +
+        `      <description>${escapeXml(`${guide.descriptionEn} ${guide.descriptionNe}`)}</description>\n` +
+        `      <category>${escapeXml(guide.category)}</category>\n` +
+        `      <pubDate>${escapeXml(pubDate)}</pubDate>\n` +
+        `    </item>`
+    );
+  }
 
   for (const page of PAGE_SEO_REGISTRY) {
     const url = page.path === '/' ? `${cleanOrigin}/` : `${cleanOrigin}${page.path}`;

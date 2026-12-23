@@ -145,13 +145,13 @@ export const Hero: React.FC<HeroProps> = ({
           <motion.div
             initial={false}
             animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-6 space-y-6 text-left"
+            className="lg:col-span-6 space-y-6 text-center lg:text-left"
           >
             <div className="text-xs font-semibold tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA]">
               {isNe ? 'नेपालएआई · एकेडेमी, मोडल र दैनिक कार्यशाला' : 'NepalAI · Academy, Models & Daily Suite'}
             </div>
 
-            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-[-0.032em] font-display leading-[1.1] text-[#0A3572] dark:text-white max-w-2xl">
+            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-[-0.032em] font-display leading-[1.1] text-[#0A3572] dark:text-white max-w-2xl mx-auto lg:mx-0">
               {isNe ? (
                 <>
                   नेपालको भाषामा आधुनिक{' '}
@@ -166,7 +166,7 @@ export const Hero: React.FC<HeroProps> = ({
             </h1>
 
             <p
-              className={`text-base sm:text-[17px] leading-relaxed max-w-xl ${
+              className={`text-base sm:text-[17px] leading-relaxed max-w-xl mx-auto lg:mx-0 ${
                 isDark ? 'text-blue-100/85' : 'text-[#2D4F7C]'
               }`}
             >
@@ -176,7 +176,7 @@ export const Hero: React.FC<HeroProps> = ({
             </p>
 
             {/* Clean Command Search Bar */}
-            <div className="w-full max-w-xl pt-0.5">
+            <div className="w-full max-w-xl mx-auto lg:mx-0 pt-0.5">
               <button
                 type="button"
                 onClick={onOpenSearch}
@@ -207,7 +207,7 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Clean Authoritative Actions */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
               <Button
                 variant="primary"
                 size="lg"
@@ -227,13 +227,13 @@ export const Hero: React.FC<HeroProps> = ({
               </Button>
             </div>
 
-            <div className="sm:hidden -mt-2">
+            <div className="sm:hidden -mt-2 flex justify-center">
               <PWAInstallButton variant="inline" language={language} theme={theme} />
             </div>
 
             {/* Calm Unboxed Proof Row */}
             <div
-              className={`pt-4 border-t flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-medium ${
+              className={`pt-4 border-t flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-1.5 text-xs font-medium ${
                 isDark ? 'border-blue-300/[0.14] text-blue-200/80' : 'border-[#CFE1F9] text-[#2D4F7C]'
               }`}
             >

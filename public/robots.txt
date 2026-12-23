@@ -13,6 +13,7 @@ Allow: /rss.xml
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /.well-known/
+Allow: /ads.txt
 Allow: /nepalai-tech-indexnow-2026-v1.txt
 Disallow: /api/admin/
 Disallow: /admin/private/
