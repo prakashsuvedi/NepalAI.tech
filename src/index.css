@@ -2,23 +2,23 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
-  --font-devanagari: 'Mukta', 'Noto Sans Devanagari', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: 'Manrope', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-devanagari: 'Mukta', 'Noto Sans Devanagari', 'Manrope', -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Plus Jakarta Sans', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-serif: 'Instrument Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
-    --font-devanagari: 'Mukta', 'Noto Sans Devanagari', 'Plus Jakarta Sans', -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
-    --tracking-tighter-heading: -0.032em;
-    --tracking-tight-heading: -0.024em;
-    --tracking-snug-heading: -0.016em;
+    --font-sans: 'Manrope', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Outfit', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-devanagari: 'Mukta', 'Noto Sans Devanagari', 'Manrope', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --tracking-tighter-heading: -0.028em;
+    --tracking-tight-heading: -0.02em;
+    --tracking-snug-heading: -0.012em;
 
     /* Premium Blue & White Identity (matching NepalAI Learning Showcase) */
     --surface-canvas: #F3F8FE;
@@ -66,7 +66,7 @@
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+    font-optical-sizing: auto;
     scroll-behavior: smooth;
     overflow-x: hidden;
     max-width: 100vw;
@@ -76,6 +76,7 @@
     font-family: var(--font-sans);
     line-height: 1.65;
     font-size: 1rem;
+    letter-spacing: -0.004em;
     overflow-x: hidden;
     max-width: 100vw;
     background-color: var(--surface-canvas);
@@ -90,6 +91,16 @@
   input[type="radio"],
   [role="tab"] {
     touch-action: manipulation;
+  }
+
+  nav a,
+  nav button,
+  header a,
+  header button,
+  footer a,
+  footer button {
+    font-family: var(--font-sans);
+    letter-spacing: -0.005em;
   }
 
   /* Prevent iOS Safari automatic zoom when tapping inputs on mobile */
@@ -127,7 +138,7 @@
     font-family: var(--font-display);
     font-weight: 700;
     letter-spacing: var(--tracking-tighter-heading);
-    line-height: 1.1;
+    line-height: 1.09;
     text-wrap: balance;
   }
 
@@ -135,7 +146,7 @@
     font-family: var(--font-display);
     font-weight: 700;
     letter-spacing: var(--tracking-tight-heading);
-    line-height: 1.2;
+    line-height: 1.18;
     text-wrap: balance;
   }
 
@@ -151,7 +162,7 @@
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: var(--tracking-snug-heading);
-    line-height: 1.35;
+    line-height: 1.34;
   }
 
   .font-display {
@@ -161,6 +172,21 @@
 
   .font-serif-editorial {
     font-family: var(--font-serif);
+  }
+
+  /* Crisp geometric tabular numerals for currency, calculators, and KPI displays */
+  .font-numeric,
+  .tabular-nums,
+  input[type="number"],
+  td,
+  th {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+
+  .font-numeric {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   /* Optical compensation for Devanagari scripts */
@@ -177,8 +203,8 @@
 
   .font-mono {
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "zero", "ss01", "ss02";
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1, "zero" 1;
   }
 
   p {
@@ -270,15 +296,15 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(3, 105, 161, 0.5);
+  background: rgba(14, 99, 229, 0.48);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.5);
+  background: rgba(96, 165, 250, 0.52);
 }
 
 .no-scrollbar::-webkit-scrollbar,

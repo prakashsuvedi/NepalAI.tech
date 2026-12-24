@@ -251,7 +251,7 @@ export function buildCertificateHtml(
   <title>NepalAI_Certificate_${escapeHtml(data.certificateId)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Manrope:wght@400;500;600;700&family=Mukta:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Outfit:wght@700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -259,7 +259,7 @@ export function buildCertificateHtml(
       margin: 0;
       padding: 0;
       background: #e8f1fb;
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+      font-family: 'Manrope', 'Mukta', 'Noto Sans Devanagari', system-ui, sans-serif;
     }
     .page-wrap {
       min-height: 100vh;
@@ -638,7 +638,7 @@ export function buildCertificateHtml(
             <path d="M48 61L52 67M44 70L49 74M41 80L47 82M42 91L48 90M46 101L51 98" stroke="#6F7F95" stroke-width="1.8" stroke-linecap="round"/>
             <path d="M112 61L108 67M116 70L111 74M119 80L113 82M118 91L112 90M114 101L109 98" stroke="#6F7F95" stroke-width="1.8" stroke-linecap="round"/>
             <image href="${markSrc}" x="52" y="54" width="56" height="32" preserveAspectRatio="xMidYMid meet" />
-            <text x="80" y="101" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="800" fill="#05337A">Nepal<tspan fill="#0E63E5">AI</tspan></text>
+            <text x="80" y="101" text-anchor="middle" font-family="Outfit, sans-serif" font-size="13.5" font-weight="800" fill="#05337A">Nepal<tspan fill="#0E63E5">AI</tspan></text>
           </svg>
         </div>
 

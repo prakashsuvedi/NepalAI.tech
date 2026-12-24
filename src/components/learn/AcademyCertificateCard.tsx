@@ -246,7 +246,7 @@ export const AcademyCertificateCard: React.FC<AcademyCertificateCardProps> = (pr
               <path d="M48 61L52 67M44 70L49 74M41 80L47 82M42 91L48 90M46 101L51 98" stroke="#6F7F95" strokeWidth="1.8" strokeLinecap="round" />
               <path d="M112 61L108 67M116 70L111 74M119 80L113 82M118 91L112 90M114 101L109 98" stroke="#6F7F95" strokeWidth="1.8" strokeLinecap="round" />
               <image href="/nepalai-mark.png" x="52" y="54" width="56" height="32" preserveAspectRatio="xMidYMid meet" />
-              <text x="80" y="101" textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="13.5" fontWeight="800" fill="#05337A">
+              <text x="80" y="101" textAnchor="middle" fontFamily="Outfit, sans-serif" fontSize="13.5" fontWeight="800" fill="#05337A">
                 Nepal<tspan fill="#0E63E5">AI</tspan>
               </text>
             </svg>

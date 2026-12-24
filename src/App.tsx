@@ -8,7 +8,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { lazyWithRetry, prefetchModule } from './utils/lazyWithRetry';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
+import { Hero, HeroCapabilityWorkbench } from './components/Hero';
+import { HomeJourneyHub } from './components/home/HomeJourneyHub';
 import { AboutSection } from './components/AboutSection';
 import { BackToTop } from './components/BackToTop';
 import { Footer } from './components/Footer';
@@ -17,6 +18,7 @@ import { PageFlowNavigator } from './components/PageFlowNavigator';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { ConsultingOffering, HeroConfig, ThemeMode, Language, AppPage } from './types';
+import { GrowthHubTab } from './utils/learnerGrowthStore';
 import { CONSULTING_OFFERINGS } from './data/consultingOfferings';
 import { DEFAULT_HERO_CONFIG } from './data/defaultHeroConfig';
 import { ArrowUpRight, X } from 'lucide-react';
@@ -38,6 +40,7 @@ import {
   resolvePageFromPath,
 } from './utils/pageSeo';
 import { TrendingHomepageStrip } from './components/trends/TrendingHomepageStrip';
+import { TodayInNepalBanner } from './components/daily/TodayInNepalBanner';
 import { AiIntelligenceShowcase } from './components/ai/AiIntelligenceShowcase';
 import { resolveTrendsRouteFromPath, TrendsRouteMatch } from './utils/trendsSeo';
 
@@ -52,6 +55,7 @@ const FAQSection = lazyWithRetry(() => import('./components/FAQSection').then((m
 const ContactSection = lazyWithRetry(() => import('./components/ContactSection').then((m) => ({ default: m.ContactSection })));
 const CommercePortal = lazyWithRetry(() => import('./components/commerce/CommercePortal').then((m) => ({ default: m.CommercePortal })));
 const AiLearningAcademy = lazyWithRetry(() => import('./components/AiLearningAcademy').then((m) => ({ default: m.AiLearningAcademy })));
+const GrowthHub = lazyWithRetry(() => import('./components/hub/GrowthHub').then((m) => ({ default: m.GrowthHub })));
 const GuidesHub = lazyWithRetry(() => import('./components/guides/GuidesHub').then((m) => ({ default: m.GuidesHub })));
 const TrustPages = lazyWithRetry(() => import('./components/legal/TrustPages').then((m) => ({ default: m.TrustPages })));
 
@@ -79,9 +83,15 @@ const PageLoadingFallback: React.FC<{ isDark: boolean }> = ({ isDark }) => (
 );
 
 export default function App() {
-  // Global Theme Mode: Light and Dark
+  // Global Theme Mode: Dark-first default (Light available via user toggle)
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
+      const migrated = localStorage.getItem('nepalai_theme_default_dark_v1');
+      if (!migrated) {
+        localStorage.setItem('nepalai_theme_default_dark_v1', '1');
+        localStorage.setItem('nepalai_theme', 'dark');
+        return 'dark';
+      }
       const saved = localStorage.getItem('nepalai_theme');
       if (saved === 'light' || saved === 'dark') {
         return saved;
@@ -89,7 +99,7 @@ export default function App() {
     } catch (e) {
       console.error('Failed to read theme from localStorage', e);
     }
-    return 'light';
+    return 'dark';
   });
 
   // Global Language: 'ne' (Nepali-first default) | 'en' (English on user choice)
@@ -119,6 +129,7 @@ export default function App() {
 
   // Global Search Modal State
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const [searchInitialQuery, setSearchInitialQuery] = useState<string>('');
 
   // Authentication Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -155,11 +166,15 @@ export default function App() {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Sync Tailwind v4 `.dark` class and native color-scheme on <html>
+  // Sync Tailwind v4 `.dark` class, native color-scheme, and browser theme-color
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     root.style.colorScheme = theme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'dark' ? '#071225' : '#F3F8FE');
+    }
   }, [theme]);
 
   // Quietly prefetch primary lazy routes during browser idle time for instant navigation
@@ -279,7 +294,24 @@ export default function App() {
   };
 
   // Modular Page View State - Eliminates long vertical scrolling
-  const validPages: AppPage[] = ['home', 'command-center', 'dashboard', 'directory', 'daily', 'trends', 'free', 'consulting', 'compliance', 'commerce', 'learn'];
+  const validPages: AppPage[] = ['home', 'command-center', 'dashboard', 'directory', 'daily', 'trends', 'free', 'consulting', 'compliance', 'commerce', 'learn', 'hub'];
+
+  const HUB_TAB_PATHS: Record<GrowthHubTab, string> = {
+    roadmap: '/roadmap',
+    practice: '/practice',
+    projects: '/projects',
+    career: '/career',
+    language: '/language',
+    productivity: '/productivity',
+    cyber: '/cybersecurity',
+    community: '/community',
+  };
+
+  const resolveHubTabFromPath = (pathname: string): GrowthHubTab | null => {
+    const clean = (pathname || '/').replace(/\/+$/, '');
+    const entry = (Object.entries(HUB_TAB_PATHS) as [GrowthHubTab, string][]).find(([, p]) => p === clean);
+    return entry ? entry[0] : clean === '/hub' ? 'roadmap' : null;
+  };
 
   const parseHashRoute = (rawHash: string): { page: AppPage; storeSlug?: string } => {
     const clean = rawHash.replace(/^#/, '').trim();
@@ -320,6 +352,14 @@ export default function App() {
     }
   });
   const [academyInitialChapterId, setAcademyInitialChapterId] = useState<string | undefined>(undefined);
+  const [academyInitialView, setAcademyInitialView] = useState<'dashboard' | 'projects' | undefined>(undefined);
+  const [hubInitialTab, setHubInitialTab] = useState<GrowthHubTab>(() => {
+    try {
+      return resolveHubTabFromPath(window.location.pathname) || 'roadmap';
+    } catch {
+      return 'roadmap';
+    }
+  });
   const [specialPath, setSpecialPath] = useState<string | null>(() => {
     try {
       const p = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -398,9 +438,33 @@ export default function App() {
       handleOpenTrendsRoute(clean);
       return;
     }
+    const hubTab = resolveHubTabFromPath(clean);
+    if (hubTab) {
+      setSpecialPath(null);
+      handleOpenHubTab(hubTab);
+      return;
+    }
     const page = resolvePageFromPath(clean);
     setSpecialPath(null);
     handleSelectPage(page || 'home');
+  };
+
+  const handleOpenHubTab = (tab: GrowthHubTab) => {
+    setSpecialPath(null);
+    setStoreSlug(undefined);
+    setHubInitialTab(tab);
+    setCurrentPage('hub');
+    try {
+      const targetPath = HUB_TAB_PATHS[tab] || '/hub';
+      localStorage.setItem('nepalai_current_page', 'hub');
+      if (window.location.pathname !== targetPath || window.location.hash) {
+        window.history.pushState({}, '', targetPath);
+      }
+      applyClientPageSeo('hub', language);
+    } catch {
+      // ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectPage = (page: AppPage, options?: { keepToolPath?: boolean }) => {
@@ -520,6 +584,14 @@ export default function App() {
           return;
         }
       }
+      const hubTab = resolveHubTabFromPath(window.location.pathname);
+      if (hubTab) {
+        setStoreSlug(undefined);
+        setHubInitialTab(hubTab);
+        setCurrentPage('hub');
+        applyClientPageSeo('hub', language);
+        return;
+      }
       const pathPage = resolvePageFromPath(window.location.pathname);
       if (pathPage) {
         setStoreSlug(undefined);
@@ -592,14 +664,19 @@ export default function App() {
             language={language}
             currentPage={currentPage}
             onSelectPage={handleSelectPage}
+            onNavigatePath={handleNavigatePath}
             onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+            onOpenHubTab={handleOpenHubTab}
             onToggleTheme={handleToggleTheme}
             onToggleLanguage={handleToggleLanguage}
             onSelectLanguage={handleSelectLanguage}
             onOpenConsultation={handleOpenConsultation}
             onOpenStackCalculator={() => setIsStackCalculatorOpen(true)}
             onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
-            onOpenSearch={() => setIsSearchOpen(true)}
+            onOpenSearch={() => {
+              setSearchInitialQuery('');
+              setIsSearchOpen(true);
+            }}
             onOpenHamroAI={() => setIsHamroAIOpen(true)}
             onOpenAuth={(mode) => {
               setAuthModalInitialMode(mode || 'signin');
@@ -627,7 +704,7 @@ export default function App() {
                 transition={{ duration: 0.14 }}
                 className="space-y-0"
               >
-                {/* 1. Interactive AI Hero + Studio Showcase */}
+                {/* 1. Himalayan Visual-Reference Hero */}
                 <Hero
                   config={heroConfig}
                   theme={theme}
@@ -635,10 +712,42 @@ export default function App() {
                   onOpenConsultation={() => handleOpenConsultation('General Enterprise AI Advisory')}
                   onExploreConsulting={() => handleSelectPage('consulting')}
                   onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
-                  onOpenSearch={() => setIsSearchOpen(true)}
+                  onOpenSearch={(q) => {
+                    setSearchInitialQuery(q || '');
+                    setIsSearchOpen(true);
+                  }}
                   onSelectPage={handleSelectPage}
                   onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                  onOpenHubTab={handleOpenHubTab}
                   onOpenTrendDetail={(slug) => handleOpenTrendsRoute(`/trending/nepal/${slug}`)}
+                />
+
+                {/* 1a. Quick Actions, Personalized Journey, Explore NepalAI & Live Stats */}
+                <HomeJourneyHub
+                  theme={theme}
+                  language={language}
+                  onSelectPage={handleSelectPage}
+                  onOpenHubTab={handleOpenHubTab}
+                  onOpenHamroAI={() => setIsHamroAIOpen(true)}
+                  onOpenAuth={(mode) => {
+                    setAuthModalInitialMode(mode || 'signin');
+                    setIsAuthModalOpen(true);
+                  }}
+                />
+
+                {/* 1b. Preserved Interactive OCR / Prompt / $0 AI Router Preview */}
+                <HeroCapabilityWorkbench
+                  theme={theme}
+                  language={language}
+                  onSelectPage={handleSelectPage}
+                  onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                />
+
+                {/* 1c. Today in Nepal Daily Morning Brief */}
+                <TodayInNepalBanner
+                  theme={theme}
+                  language={language}
+                  onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
                 />
 
                 {/* 2. Practical AI Blueprints, Live News & Instant Tools */}
@@ -659,6 +768,7 @@ export default function App() {
                   }}
                   onOpenDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
                   onOpenTrendsRoute={handleOpenTrendsRoute}
+                  onNavigatePath={handleNavigatePath}
                   theme={theme}
                   language={language}
                 />
@@ -911,6 +1021,7 @@ export default function App() {
                   theme={theme}
                   language={language}
                   initialChapterId={academyInitialChapterId}
+                  initialView={academyInitialView}
                   onSelectLanguage={handleSelectLanguage}
                   onNavigateHome={() => handleSelectPage('home')}
                   onNavigatePage={(page) => handleSelectPage(page as AppPage)}
@@ -918,6 +1029,49 @@ export default function App() {
                     setAuthModalInitialMode('signin');
                     setIsAuthModalOpen(true);
                   }}
+                />
+              </motion.div>
+            )}
+
+            {!specialPath && currentPage === 'hub' && (
+              <motion.div
+                key={`page-hub-${hubInitialTab}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-0"
+              >
+                <GrowthHub
+                  theme={theme}
+                  language={language}
+                  initialTab={hubInitialTab}
+                  onTabChange={(tab) => {
+                    setHubInitialTab(tab);
+                    const targetPath = HUB_TAB_PATHS[tab] || '/hub';
+                    try {
+                      window.history.replaceState({}, '', targetPath);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  onNavigateHome={() => handleSelectPage('home')}
+                  onNavigatePage={handleSelectPage}
+                  onNavigateAcademyChapter={(chapterId) => {
+                    setAcademyInitialView(undefined);
+                    setAcademyInitialChapterId(chapterId);
+                    handleSelectPage('learn');
+                  }}
+                  onOpenAcademyProjects={() => {
+                    setAcademyInitialChapterId(undefined);
+                    setAcademyInitialView('projects');
+                    handleSelectPage('learn');
+                  }}
+                  onNavigateDailyTab={(tab) => handleNavigateWithTab('daily', tab)}
+                  onNavigatePath={handleNavigatePath}
+                  onOpenHamroAI={(promptText) =>
+                    promptText ? handleRunInHamroAI(promptText) : setIsHamroAIOpen(true)
+                  }
                 />
               </motion.div>
             )}
@@ -1089,6 +1243,7 @@ export default function App() {
             <GlobalSearchModal
               isOpen={isSearchOpen}
               onClose={() => setIsSearchOpen(false)}
+              initialQuery={searchInitialQuery}
               theme={theme}
               language={language}
               onSelectPage={handleSelectPage}

@@ -122,6 +122,19 @@ assert(parsedBullion!.rates.chhapawalGoldPer10g === 232940, 'Expected 232,940 pe
 assert(parsedBullion!.rates.tejabiGoldPerTola === 271000, 'Tejabi fallback should derive chhapawal - 700');
 assert(parsedBullion!.rates.deltaChhapawalPerTola === 1200, `Expected gold delta +1200, got ${parsedBullion!.rates.deltaChhapawalPerTola}`);
 assert(parsedBullion!.rates.deltaSilverPerTola === -20, `Expected silver delta -20, got ${parsedBullion!.rates.deltaSilverPerTola}`);
+const parsedWithTejabiPlaceholder = parseFenegosidaDashboard([
+  ...fenegosidaFixture,
+  {
+    rateType: 'तेजाबी सुन(१ तोला)',
+    todayDate: '2026-12-24T00:00:00',
+    todayBaseRatePerGram: 1.0,
+    yestardayBaseRatePerGram: 1.0,
+  },
+]);
+assert(
+  parsedWithTejabiPlaceholder!.rates.tejabiGoldPerTola === 271000,
+  'Upstream placeholder Tejabi rate (1.00) must fall back to chhapawal - 700'
+);
 assert(parseFenegosidaDashboard([]) === null, 'Empty bullion rows must return null');
 console.log('  ✓ FENEGOSIDA Bullion parser verified.');
 

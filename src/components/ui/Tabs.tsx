@@ -1,4 +1,5 @@
 import React from 'react';
+import { HorizontalScrollStrip } from './HorizontalScrollStrip';
 
 export interface TabItem {
   id: string;
@@ -46,10 +47,11 @@ export const Tabs: React.FC<TabsProps> = ({
 
   if (variant === 'underline') {
     return (
-      <div
+      <HorizontalScrollStrip
+        ariaLabel={ariaLabel}
+        className={`border-b border-slate-200 dark:border-white/10 ${className}`}
+        contentClassName="gap-6"
         role="tablist"
-        aria-label={ariaLabel}
-        className={`flex items-center gap-6 border-b border-slate-200 dark:border-white/10 overflow-x-auto no-scrollbar ${className}`}
       >
         {tabs.map((tab, idx) => {
           const isActive = activeTab === tab.id;
@@ -80,7 +82,7 @@ export const Tabs: React.FC<TabsProps> = ({
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollStrip>
     );
   }
 

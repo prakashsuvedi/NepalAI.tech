@@ -95,7 +95,7 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                   <span>{t.studioBanner.openStudio}</span>
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
-                <span className="font-mono text-xs text-[#31517B] dark:text-blue-200/80">
+                <span className="text-xs font-semibold text-[#31517B] dark:text-blue-200/80">
                   studio.nepalai.tech
                 </span>
               </div>
@@ -163,7 +163,7 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                   </p>
                 </div>
 
-                <div className={`mt-5 pt-3 border-t text-xs font-mono font-semibold text-[#0E63E5] dark:text-[#60A5FA] ${
+                <div className={`mt-5 pt-3 border-t text-xs font-numeric font-semibold text-[#0E63E5] dark:text-[#60A5FA] ${
                   isDark ? 'border-blue-300/[0.12]' : 'border-[#E3ECF8]'
                 }`}>
                   {tool.pricing}
@@ -185,7 +185,7 @@ export const StudioBanner: React.FC<StudioBannerProps> = ({ theme = 'dark', lang
                 : 'Direct billing available via FonePay QR, eSewa, Khalti, and Dollar Cards (NPR & USD).'}
             </span>
           </div>
-          <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300">studio.nepalai.tech</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">studio.nepalai.tech</span>
         </div>
       </div>
     </section>

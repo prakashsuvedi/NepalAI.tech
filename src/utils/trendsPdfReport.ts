@@ -33,16 +33,16 @@ function renderBannerImage(title: string, subtitle: string): string | null {
   ctx.fillRect(0, 0, 12, canvas.height);
 
   ctx.fillStyle = '#22d3ee';
-  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.font = '700 22px "IBM Plex Mono", monospace';
   ctx.fillText('NEPALAI.TECH  ·  NEPAL TRENDS INTELLIGENCE REPORT', 44, 46);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 36px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.font = '700 36px "Outfit", "Noto Sans Devanagari", sans-serif';
   const clippedTitle = title.length > 68 ? `${title.slice(0, 67)}…` : title;
   ctx.fillText(clippedTitle, 44, 100);
 
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '400 22px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.font = '500 22px "Manrope", "Noto Sans Devanagari", sans-serif';
   const clippedSub = subtitle.length > 96 ? `${subtitle.slice(0, 95)}…` : subtitle;
   ctx.fillText(clippedSub, 44, 144);
 
@@ -63,7 +63,7 @@ function renderInlineUnicodeTextImage(
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = color;
-  ctx.font = `${fontWeight} 24px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif`;
+  ctx.font = `${fontWeight} 24px "Manrope", "Noto Sans Devanagari", sans-serif`;
   const clipped = text.length > 38 ? `${text.slice(0, 37)}…` : text;
   ctx.fillText(clipped, 0, 30);
 

@@ -12,7 +12,8 @@ import {
   Info,
   Layers,
   ArrowRight,
-  Printer
+  Printer,
+  Share2
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import { 
@@ -23,6 +24,14 @@ import { exportNepseTradePdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
 import { AnimatedMoney, AnimatedNumber, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
 import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
+import { ShareResultModal } from '../ui/ShareResultModal';
+import {
+  buildToolShareUrl,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+  ViralSharePayload,
+} from '../../utils/shareResultCards';
 
 export interface NepseCapitalTerminalProps {
   theme?: ThemeMode;
@@ -39,16 +48,29 @@ export const NepseCapitalTerminal: React.FC<NepseCapitalTerminalProps> = ({
   const isNe = language === 'ne';
   const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
+  const initialParams = readShareSearchParams();
+
   // Sub-tabs: 'trade' | 'book_close'
   const [subTab, setSubTab] = useState<'trade' | 'book_close'>('trade');
 
   // Trade inputs
-  const [scripSymbol, setScripSymbol] = useState('NABIL');
-  const [units, setUnits] = useState<number>(100);
-  const [buyPrice, setBuyPrice] = useState<number>(450);
-  const [sellPrice, setSellPrice] = useState<number>(560);
-  const [holdingPeriod, setHoldingPeriod] = useState<'short_term' | 'long_term' | 'corporate'>('short_term');
+  const [scripSymbol, setScripSymbol] = useState(() =>
+    (initialParams.get('scrip') || 'NABIL').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 12).toUpperCase() || 'NABIL'
+  );
+  const [units, setUnits] = useState<number>(() =>
+    readNumberParam(initialParams, 'units', 100, 1, 1000000)
+  );
+  const [buyPrice, setBuyPrice] = useState<number>(() =>
+    readNumberParam(initialParams, 'buy', 450, 1, 1000000)
+  );
+  const [sellPrice, setSellPrice] = useState<number>(() =>
+    readNumberParam(initialParams, 'sell', 560, 1, 1000000)
+  );
+  const [holdingPeriod, setHoldingPeriod] = useState<'short_term' | 'long_term' | 'corporate'>(() =>
+    readEnumParam(initialParams, 'hold', ['short_term', 'long_term', 'corporate'] as const, 'short_term')
+  );
   const [copied, setCopied] = useState(false);
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
 
   // Book close inputs
   const [bookCloseMarketPrice, setBookCloseMarketPrice] = useState<number>(600);
@@ -87,6 +109,40 @@ Calculated via: nepalai.tech Capital Terminal
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const openNepseShare = () => {
+    const ticker = scripSymbol.trim().toUpperCase() || 'NEPSE';
+    const shareUrl = buildToolShareUrl('nepse', {
+      scrip: ticker,
+      units,
+      buy: buyPrice,
+      sell: sellPrice,
+      hold: holdingPeriod,
+    });
+    const isProfit = tradeResult.netProfitLossNpr >= 0;
+    const sign = isProfit ? '+' : '';
+    setActiveSharePayload({
+      toolSlug: 'nepse',
+      kicker: 'NEPSE Capital & CGT Terminal',
+      title: `${ticker} · ${units} Shares Trade Breakdown`,
+      subtitle: `Buy रू ${buyPrice} → Sell रू ${sellPrice} · Break-Even रू ${tradeResult.breakEvenSellPrice}`,
+      heroLabel: isProfit ? 'NET PROFIT AFTER TAX & FEES' : 'NET LOSS AFTER FEES',
+      heroValue: `${sign}NPR ${Math.round(tradeResult.netProfitLossNpr).toLocaleString('en-IN')}`,
+      heroBadge: `ROI ${sign}${tradeResult.returnOnInvestmentPercent}% · CGT Rate ${tradeResult.cgtRatePercent}%`,
+      metrics: [
+        { label: 'Net Bank Receivable', value: `रू ${Math.round(tradeResult.netReceivableNpr).toLocaleString('en-IN')}`, accent: 'positive' },
+        { label: `CGT (${tradeResult.cgtRatePercent}%)`, value: `रू ${Math.round(tradeResult.capitalGainsTaxNpr).toLocaleString('en-IN')}`, accent: 'warning' },
+        { label: 'Broker + SEBON + DP', value: `रू ${Math.round(tradeResult.totalBrokerCommission + tradeResult.sebonFeeNpr + tradeResult.dpChargeNpr).toLocaleString('en-IN')}` },
+        { label: 'Break-Even Sell Price', value: `रू ${tradeResult.breakEvenSellPrice}` },
+      ],
+      footnote: 'SEBON Tiered Broker Commission · 0.015% SEBON Fee · DP & CGT Compliant',
+      shareUrl,
+      fileNameBase: `nepalai-nepse-${ticker.toLowerCase()}`,
+      embedTitle: 'NEPSE Broker Commission & CGT Calculator',
+      captionEn: `${ticker} (${units} shares @ रू ${buyPrice} → रू ${sellPrice}): Net P&L is ${sign}NPR ${Math.round(tradeResult.netProfitLossNpr).toLocaleString('en-IN')} (${sign}${tradeResult.returnOnInvestmentPercent}% ROI) after SEBON, broker commission & ${tradeResult.cgtRatePercent}% CGT.\n\nCalculate your NEPSE trade:\n${shareUrl}\n\n#NEPSE #NepalStockMarket #NepalAI`,
+      captionNe: `${ticker} (${units} कित्ता · खरिद रू ${buyPrice} → बिक्री रू ${sellPrice}): ब्रोकर कमिसन, सेबोन र ${tradeResult.cgtRatePercent}% CGT पछि खुद ${isProfit ? 'नाफा' : 'नोक्सान'} रू ${Math.round(tradeResult.netProfitLossNpr).toLocaleString('en-IN')} (${sign}${tradeResult.returnOnInvestmentPercent}%)!\n\nआफ्नो नेप्से हिसाब हेर्नुहोस्:\n${shareUrl}\n\n#NEPSE #ShareBazarNepal #NepalAI`,
+    });
   };
 
   return (
@@ -170,7 +226,7 @@ Calculated via: nepalai.tech Capital Terminal
                   min={1}
                   value={units}
                   onChange={e => setUnits(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className={`w-full rounded-xl px-3 py-2 border outline-none font-mono tabular-nums ${
+                  className={`w-full rounded-xl px-3 py-2 border outline-none font-numeric font-semibold ${
                     isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-slate-50 text-slate-950'
                   }`}
                 />
@@ -185,7 +241,7 @@ Calculated via: nepalai.tech Capital Terminal
                   min={1}
                   value={buyPrice}
                   onChange={e => setBuyPrice(Math.max(1, parseFloat(e.target.value) || 0))}
-                  className={`w-full rounded-xl px-3 py-2 border outline-none font-mono tabular-nums ${
+                  className={`w-full rounded-xl px-3 py-2 border outline-none font-numeric font-semibold ${
                     isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-slate-50 text-slate-950'
                   }`}
                 />
@@ -201,7 +257,7 @@ Calculated via: nepalai.tech Capital Terminal
                 min={1}
                 value={sellPrice}
                 onChange={e => setSellPrice(Math.max(1, parseFloat(e.target.value) || 0))}
-                className={`w-full rounded-xl px-3 py-2 border outline-none font-mono font-bold tabular-nums ${
+                className={`w-full rounded-xl px-3 py-2 border outline-none font-numeric font-bold ${
                   isDark ? 'border-slate-700 bg-slate-900 text-cyan-300' : 'border-slate-300 bg-slate-50 text-cyan-700'
                 }`}
               />
@@ -242,7 +298,7 @@ Calculated via: nepalai.tech Capital Terminal
             }`}>
               <div className="flex items-center justify-between">
                 <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{isNe ? 'शून्य नाफा-नोक्सान बिक्री दर (Break-Even):' : 'Break-Even Target Sell Price:'}</span>
-                <span className={`font-mono font-bold text-sm tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>रू {tradeResult.breakEvenSellPrice}</span>
+                <span className={`font-numeric font-bold text-sm ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>रू {tradeResult.breakEvenSellPrice}</span>
               </div>
               <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 Sell at or above रू {tradeResult.breakEvenSellPrice} to cover broker slabs, SEBON fee, and DP charge.
@@ -273,7 +329,7 @@ Calculated via: nepalai.tech Capital Terminal
                     <span className="text-xs font-semibold uppercase tracking-wider block">
                       {tradeResult.netProfitLossNpr >= 0 ? 'Net Profit (खुद नाफा)' : 'Net Loss (खुद नोक्सान)'}
                     </span>
-                    <div className="text-2xl font-bold font-mono mt-0.5 tabular-nums">
+                    <div className="text-2xl font-bold font-numeric mt-0.5">
                       <AnimatedMoney amountNpr={tradeResult.netProfitLossNpr} currency={displayCurrency} nrbRate={usdToNprRate} showSign />
                     </div>
                   </div>
@@ -284,7 +340,7 @@ Calculated via: nepalai.tech Capital Terminal
                       isDark={isDark}
                       size="sm"
                     />
-                    <span className="text-lg font-bold font-mono tabular-nums">
+                    <span className="text-lg font-bold font-numeric">
                       <AnimatedNumber value={Number(tradeResult.returnOnInvestmentPercent)} decimals={2} suffix="%" showSign locale="en-US" />
                     </span>
                   </div>
@@ -294,13 +350,13 @@ Calculated via: nepalai.tech Capital Terminal
                 <div className="mt-5 space-y-2 text-xs">
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Total Purchase Value ({units} × रू {buyPrice}):</span>
-                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <span className={`font-numeric font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
                       <AnimatedMoney amountNpr={tradeResult.totalPurchaseAmount} currency={displayCurrency} nrbRate={usdToNprRate} />
                     </span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Total Sales Value ({units} × रू {sellPrice}):</span>
-                    <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <span className={`font-numeric font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
                       <AnimatedMoney amountNpr={tradeResult.totalSalesAmount} currency={displayCurrency} nrbRate={usdToNprRate} />
                     </span>
                   </div>
@@ -349,7 +405,19 @@ Calculated via: nepalai.tech Capital Terminal
                 <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   SEBON Directive 2081/82 Compliant
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openNepseShare}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      isDark
+                        ? 'border-blue-400/40 bg-blue-500/15 text-blue-200 hover:bg-blue-500/25'
+                        : 'border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>{isNe ? 'कार्ड सेयर' : 'Share Card'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -485,6 +553,14 @@ Calculated via: nepalai.tech Capital Terminal
           </ReactiveResultPanel>
         </div>
       )}
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </div>
   );
 };

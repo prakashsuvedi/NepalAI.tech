@@ -5,7 +5,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://nepalai.tech/</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/?lang=ne"/>
@@ -19,7 +19,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/learn</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.98</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/learn?lang=ne"/>
@@ -33,7 +33,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/daily-tools</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.97</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/daily-tools?lang=ne"/>
@@ -47,7 +47,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/command-center</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/command-center?lang=ne"/>
@@ -61,7 +61,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/directory</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.93</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/directory?lang=ne"/>
@@ -75,7 +75,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/free-ai</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.91</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/free-ai?lang=ne"/>
@@ -84,7 +84,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/consulting</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/consulting?lang=ne"/>
@@ -98,7 +98,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/commerce</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/commerce?lang=ne"/>
@@ -107,7 +107,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/compliance</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/compliance?lang=ne"/>
@@ -116,7 +116,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/ev-tax</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/ev-tax?lang=ne"/>
@@ -130,7 +130,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepse</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/nepse?lang=ne"/>
@@ -144,7 +144,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/it-export</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/it-export?lang=ne"/>
@@ -158,7 +158,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/bullion</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/bullion?lang=ne"/>
@@ -172,7 +172,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/forex</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/forex?lang=ne"/>
@@ -186,7 +186,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/ward-letter</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/ward-letter?lang=ne"/>
@@ -200,7 +200,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/income-tax</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/income-tax?lang=ne"/>
@@ -214,7 +214,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/land-kalimati</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/land-kalimati?lang=ne"/>
@@ -228,7 +228,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepali-ocr</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/nepali-ocr?lang=ne"/>
@@ -242,7 +242,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/nepali-voice</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/nepali-voice?lang=ne"/>
@@ -256,7 +256,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/khata-snap</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/khata-snap?lang=ne"/>
@@ -270,7 +270,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/contract-risk</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/contract-risk?lang=ne"/>
@@ -284,7 +284,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/health-translator</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/health-translator?lang=ne"/>
@@ -298,7 +298,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/tools/sarkari-guide</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/sarkari-guide?lang=ne"/>
@@ -311,8 +311,22 @@
     </image:image>
   </url>
   <url>
+    <loc>https://nepalai.tech/tools/nepali-date</loc>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.94</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/tools/nepali-date?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/tools/nepali-date?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/tools/nepali-date"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>Nepali Date Today (BS ↔ AD Converter) &amp; IRD Tax Deadlines</image:title>
+      <image:caption>Convert any Bikram Sambat and Gregorian date (2000–2090 BS), check Nepal Standard Time today, calculate exact age, and track IRD tax filing deadlines.</image:caption>
+    </image:image>
+  </url>
+  <url>
     <loc>https://nepalai.tech/trending/nepal</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.98</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal?lang=ne"/>
@@ -325,7 +339,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/diaspora</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.94</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/diaspora?lang=ne"/>
@@ -334,7 +348,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/seasonal</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.93</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/seasonal?lang=ne"/>
@@ -343,7 +357,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/api</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.88</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/api?lang=ne"/>
@@ -352,7 +366,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/keywords/nepal</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/keywords/nepal?lang=ne"/>
@@ -365,7 +379,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/keywords/nepal/business</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/keywords/nepal/business?lang=ne"/>
@@ -374,7 +388,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/sports-npl</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/sports-npl?lang=ne"/>
@@ -383,7 +397,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/politics-governance</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/politics-governance?lang=ne"/>
@@ -392,7 +406,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/business-finance</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/business-finance?lang=ne"/>
@@ -401,7 +415,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/technology-ai</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/technology-ai?lang=ne"/>
@@ -410,7 +424,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/weather-disasters</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/weather-disasters?lang=ne"/>
@@ -419,7 +433,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/travel-tourism</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/travel-tourism?lang=ne"/>
@@ -428,7 +442,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/jobs-education</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/jobs-education?lang=ne"/>
@@ -437,7 +451,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/entertainment-celebrities</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/entertainment-celebrities?lang=ne"/>
@@ -446,7 +460,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/health</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/health?lang=ne"/>
@@ -455,7 +469,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/festivals-culture</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/festivals-culture?lang=ne"/>
@@ -464,7 +478,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/trending/nepal/diaspora-remittance</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/trending/nepal/diaspora-remittance?lang=ne"/>
@@ -473,7 +487,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/guides</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.96</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides?lang=ne"/>
@@ -519,7 +533,7 @@
     <image:image>
       <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
       <image:title>Free AI Learning Roadmap: 9 Levels from Zero to AI Builder</image:title>
-      <image:caption>Follow a structured 9-level free AI learning path in Nepali and English — from basic prompts and cost savings to AI agents, automation, audio narration, and offline study packs.</image:caption>
+      <image:caption>Follow a free 9-level bilingual AI learning roadmap from prompt basics and token savings to AI agents, automation, studio narration, and offline packs.</image:caption>
     </image:image>
   </url>
   <url>
@@ -533,7 +547,7 @@
     <image:image>
       <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
       <image:title>Prompt Engineering Complete Guide (Copy-Paste Templates)</image:title>
-      <image:caption>Master reliable prompt engineering with the RTCO formula (Role, Task, Context, Output), few-shot examples, chain-of-thought checks, and bilingual Nepali/English templates.</image:caption>
+      <image:caption>Master prompt engineering with the RTCO formula (Role, Task, Context, Output), few-shot examples, verification checks, and Nepali/English templates.</image:caption>
     </image:image>
   </url>
   <url>
@@ -561,12 +575,82 @@
     <image:image>
       <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
       <image:title>Practical AI for Nepal: Tax, NEPSE, EV, Business &amp; Daily Life</image:title>
-      <image:caption>Discover practical AI tools tailored to Nepal: IRD income tax FY 2081/82, Section 95Ka 5% IT export TDS, NEPSE CGT, EV road tax, Udharo Khata OCR, contract review, and Sarkari checklists.</image:caption>
+      <image:caption>Explore Nepal AI tools for IRD tax FY 2081/82, Section 95Ka 5% IT export TDS, NEPSE CGT, EV road tax, Khata OCR, contract audit, and Sarkari checklists.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/guides/nepal-income-tax-slabs-salary-guide</loc>
+    <lastmod>2026-12-24T00:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides/nepal-income-tax-slabs-salary-guide?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/guides/nepal-income-tax-slabs-salary-guide?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/guides/nepal-income-tax-slabs-salary-guide"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>Nepal Income Tax Slabs FY 2081/82 &amp; Monthly Salary TDS Guide</image:title>
+      <image:caption>Calculate Nepal personal income tax for FY 2081/82, individual vs couple slabs, 1% SST vs SSF exemption, female 10% rebate, and monthly salary TDS.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/guides/nepal-it-export-section-95ka-tds-guide</loc>
+    <lastmod>2026-12-24T00:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides/nepal-it-export-section-95ka-tds-guide?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/guides/nepal-it-export-section-95ka-tds-guide?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/guides/nepal-it-export-section-95ka-tds-guide"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>Nepal 5% IT Export Tax (Section 95Ka) &amp; Remittance Guide</image:title>
+      <image:caption>Understand Section 95Ka final withholding tax on Nepal software and freelance export earnings, 5% resident vs 1% export-service TDS, and bank declarations.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/guides/nepse-broker-commission-cgt-guide</loc>
+    <lastmod>2026-12-24T00:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides/nepse-broker-commission-cgt-guide?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/guides/nepse-broker-commission-cgt-guide?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/guides/nepse-broker-commission-cgt-guide"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>NEPSE Broker Commission Slabs, SEBON Fee &amp; CGT Calculator Guide</image:title>
+      <image:caption>Complete NEPSE share trading fee breakdown: 5-tier broker commission slabs, 0.015% SEBON fee, Rs 25 DP charge, and 5% vs 7.5% Capital Gains Tax (CGT).</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/guides/nepal-ev-road-tax-charging-cost-guide</loc>
+    <lastmod>2026-12-24T00:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides/nepal-ev-road-tax-charging-cost-guide?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/guides/nepal-ev-road-tax-charging-cost-guide?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/guides/nepal-ev-road-tax-charging-cost-guide"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>Nepal EV Road Tax Rates, Delay Fines &amp; NEA Charging Cost Guide</image:title>
+      <image:caption>Compare Nepal Bagmati &amp; provincial EV annual road tax by motor kW, delay fine schedule, NEA home vs DC fast-charging rates, and EV vs petrol savings.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nepalai.tech/guides/nepali-date-bs-ad-tax-calendar-guide</loc>
+    <lastmod>2026-12-24T00:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/guides/nepali-date-bs-ad-tax-calendar-guide?lang=ne"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepalai.tech/guides/nepali-date-bs-ad-tax-calendar-guide?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepalai.tech/guides/nepali-date-bs-ad-tax-calendar-guide"/>
+    <image:image>
+      <image:loc>https://nepalai.tech/assets/nepal-ai-og-banner.jpg</image:loc>
+      <image:title>Nepali Date Converter (BS to AD) &amp; IRD Fiscal Calendar Guide</image:title>
+      <image:caption>Convert Bikram Sambat (BS) and Gregorian (AD) dates from 2000–2090 BS, calculate exact age, and track Nepal FY Shrawan–Ashadh IRD tax &amp; VAT deadlines.</image:caption>
     </image:image>
   </url>
   <url>
     <loc>https://nepalai.tech/about</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/about?lang=ne"/>
@@ -575,7 +659,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/privacy-policy</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/privacy-policy?lang=ne"/>
@@ -584,7 +668,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/terms</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.55</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/terms?lang=ne"/>
@@ -593,7 +677,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/editorial-policy</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/editorial-policy?lang=ne"/>
@@ -602,7 +686,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/disclaimer</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/disclaimer?lang=ne"/>
@@ -611,7 +695,7 @@
   </url>
   <url>
     <loc>https://nepalai.tech/contact</loc>
-    <lastmod>2026-12-23T03:40:48.369Z</lastmod>
+    <lastmod>2026-12-24T00:00:00+05:45</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.80</priority>
     <xhtml:link rel="alternate" hreflang="ne" href="https://nepalai.tech/contact?lang=ne"/>

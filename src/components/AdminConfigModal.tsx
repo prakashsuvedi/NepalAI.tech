@@ -4,6 +4,7 @@ import { AdminLeadsTab } from './AdminLeadsTab';
 import { AdminStudioTab } from './AdminStudioTab';
 import { AdminHealthTab } from './AdminHealthTab';
 import { AdminCurriculumTab } from './AdminCurriculumTab';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 import { useAdminData } from '../hooks/useAdminData';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -446,7 +447,13 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1.5 pt-4 pb-2 border-b border-white/10 text-xs overflow-x-auto scrollbar-none" role="tablist" aria-label="Admin panel sections">
+        <HorizontalScrollStrip
+          className="pt-4 pb-2 border-b border-white/10 text-xs"
+          contentClassName="gap-1.5"
+          role="tablist"
+          ariaLabel="Admin panel sections"
+          tone="dark"
+        >
           <button
             role="tab"
             aria-selected={activeTab === 'leads'}
@@ -552,7 +559,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Himalaya & Mandir Art</span>
           </button>
-        </div>
+        </HorizontalScrollStrip>
 
         {/* Content Tabs */}
         <div className="flex-1 overflow-y-auto py-4 pr-1 space-y-4 text-xs scrollbar-thin">

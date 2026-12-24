@@ -34,9 +34,17 @@ import {
   Home,
   LayoutGrid,
   Sparkles,
+  CalendarDays,
+  BookOpen,
+  FolderKanban,
+  Users,
+  Code2,
+  Globe2,
+  CheckSquare,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ThemeMode, Language, AppPage } from '../types';
+import { GrowthHubTab } from '../utils/learnerGrowthStore';
 import { NepalAILogo } from './NepalAILogo';
 import { HamroAIAvatar } from './HamroAIAvatar';
 import { TRANSLATIONS } from '../data/translations';
@@ -48,7 +56,9 @@ export interface NavbarProps {
   language: Language;
   currentPage: AppPage;
   onSelectPage: (page: AppPage) => void;
+  onNavigatePath?: (path: string) => void;
   onOpenDailyTab?: (tab: string) => void;
+  onOpenHubTab?: (tab: GrowthHubTab) => void;
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
   onSelectLanguage: (lang: Language) => void;
@@ -68,7 +78,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   language,
   currentPage,
   onSelectPage,
+  onNavigatePath,
   onOpenDailyTab,
+  onOpenHubTab,
   onToggleTheme,
   onSelectLanguage,
   onOpenConsultation,
@@ -122,6 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       headingEn: 'Gov, Mobility & Land',
       headingNe: 'सरकारी, सवारी र जग्गा',
       items: [
+        { tab: 'date', labelEn: 'Nepali Date (BS↔AD)', labelNe: 'नेपाली मिति र कर पात्रो', icon: CalendarDays },
         { tab: 'sarkari', labelEn: 'Sarkari Counter Guide', labelNe: 'सरकारी काम गाइड', icon: Building2 },
         { tab: 'ev', labelEn: 'EV Tax & NEA Charging', labelNe: 'ईभी कर र चार्जिङ हिसाब', icon: Zap },
         { tab: 'letter', labelEn: 'Roman Letter & Preeti PDF', labelNe: 'वडा निवेदन र प्रीति PDF', icon: FileEdit },
@@ -139,7 +152,28 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'compliance', labelEn: 'Compliance & FAQ', labelNe: 'नियम तथा मद्दत', icon: ShieldCheck },
   ];
 
-  const isSecondaryActive = secondaryPages.some((p) => p.id === currentPage);
+  const growthHubLinks: { tab: GrowthHubTab; labelEn: string; labelNe: string; icon: React.ElementType }[] = [
+    { tab: 'roadmap', labelEn: 'Skills & Roadmap', labelNe: 'सीप र रोडम्याप', icon: Compass },
+    { tab: 'practice', labelEn: 'Practice Playground', labelNe: 'प्र्याक्टिस प्लेग्राउन्ड', icon: Code2 },
+    { tab: 'projects', labelEn: 'Projects & Portfolio', labelNe: 'प्रोजेक्ट र पोर्टफोलियो', icon: FolderKanban },
+    { tab: 'career', labelEn: 'Career Centre', labelNe: 'करियर सेन्टर', icon: Briefcase },
+    { tab: 'language', labelEn: 'Language Lab', labelNe: 'ल्याङ्ग्वेज ल्याब', icon: Globe2 },
+    { tab: 'productivity', labelEn: 'Productivity Studio', labelNe: 'प्रोडक्टिभिटी स्टुडियो', icon: CheckSquare },
+    { tab: 'cyber', labelEn: 'Cybersecurity Lab', labelNe: 'साइबर सुरक्षा ल्याब', icon: ShieldCheck },
+    { tab: 'community', labelEn: 'Community & Resources', labelNe: 'समुदाय र स्रोत', icon: Users },
+  ];
+
+  const handleHubJump = (tab: GrowthHubTab) => {
+    setMoreOpen(false);
+    setMobileOpen(false);
+    if (onOpenHubTab) {
+      onOpenHubTab(tab);
+    } else {
+      onSelectPage('hub');
+    }
+  };
+
+  const isSecondaryActive = secondaryPages.some((p) => p.id === currentPage) || currentPage === 'hub';
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -252,7 +286,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>{isNe ? 'एआई एकेडेमी' : 'Academy'}</span>
           </button>
 
-          {/* Daily Services Mega Submenu (All 14 Utilities) */}
+          {/* Daily Services Mega Submenu (All 15 Utilities) */}
           <div className="relative" ref={toolsRef}>
             <button
               type="button"
@@ -318,14 +352,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-900/[0.07] dark:border-white/[0.08] flex items-center justify-between px-2">
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {isNe ? 'कुल १४ दैनिक नेपाली सेवा र क्याल्कुलेटर' : 'All 14 verified Nepal daily tools'}
+                      {isNe ? 'कुल १५ दैनिक नेपाली सेवा र क्याल्कुलेटर' : 'All 15 verified Nepal daily tools'}
                     </span>
                     <button
                       type="button"
                       onClick={() => handlePageSelect('daily')}
                       className="text-xs font-semibold text-[#0B5CAD] dark:text-[#7BB7F0] hover:underline cursor-pointer"
                     >
-                      {isNe ? 'सबै १४ उपकरण खोल्नुहोस् →' : 'Open All 14 Tools →'}
+                      {isNe ? 'सबै १५ उपकरण खोल्नुहोस् →' : 'Open All 15 Tools →'}
                     </button>
                   </div>
                 </motion.div>
@@ -416,7 +450,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-semibold truncate">
                         {isNe ? 'नेपालएआई स्टुडियो' : 'NepalAI Studio'}
                       </div>
-                      <div className="text-[11px] font-mono text-[#0B5CAD] dark:text-[#7BB7F0] truncate">
+                      <div className="text-[11px] font-medium text-[#0B5CAD] dark:text-[#7BB7F0] truncate">
                         studio.nepalai.tech
                       </div>
                     </div>
@@ -461,6 +495,52 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'bg-white border-slate-900/[0.09] text-slate-800'
                   }`}
                 >
+                  <div className="px-2.5 pt-1 pb-1 text-[10.5px] font-bold uppercase tracking-wider text-[#0E63E5] dark:text-[#60A5FA]">
+                    {isNe ? 'व्यक्तिगत ग्रोथ हब' : 'Personal Growth Hub'}
+                  </div>
+                  <div className="grid grid-cols-1 gap-0.5 mb-1.5">
+                    {growthHubLinks.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.tab}
+                          type="button"
+                          onClick={() => handleHubJump(item.tab)}
+                          className={`group w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
+                            isDark
+                              ? 'text-slate-200 hover:bg-white/[0.05] hover:text-white'
+                              : 'text-slate-700 hover:bg-[#F0F6FE] hover:text-[#0A254E]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                          <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="my-1.5 border-t border-slate-900/[0.07] dark:border-white/[0.08]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      if (onNavigatePath) {
+                        onNavigatePath('/guides');
+                      } else {
+                        window.location.assign('/guides');
+                      }
+                    }}
+                    className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors text-left cursor-pointer ${
+                      isDark
+                        ? 'text-slate-200 hover:bg-white/[0.05] hover:text-white'
+                        : 'text-slate-700 hover:bg-stone-100/80 hover:text-slate-950'
+                    }`}
+                  >
+                    <span className="h-6.5 w-6.5 rounded-md icon-tile-soft flex items-center justify-center shrink-0">
+                      <BookOpen className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
+                    </span>
+                    <span>{isNe ? 'निःशुल्क AI र कर गाइडहरू (११)' : 'Free AI, Tax & LLM Guides (11)'}</span>
+                  </button>
+
                   {secondaryPages.map((page) => {
                     const Icon = page.icon;
                     const isActive = currentPage === page.id;
@@ -562,7 +642,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span>{t.nav.stackCalculator}</span>
                     </span>
                     {selectedStackCount > 0 && (
-                      <span className="font-mono text-[11px] font-semibold text-[#0B5CAD] dark:text-[#7BB7F0]">
+                      <span className="font-numeric text-[11px] font-semibold text-[#0B5CAD] dark:text-[#7BB7F0]">
                         {selectedStackCount}
                       </span>
                     )}
@@ -683,7 +763,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                     {businesses.length > 0 && (
                       <div className="py-2 border-b border-[#E4E2DC] dark:border-white/10">
-                        <div className="text-[10px] font-mono text-slate-400 px-2.5 mb-1">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2.5 mb-1">
                           {isNe ? 'कार्यस्थल:' : 'Workspace:'}
                         </div>
                         {businesses.map((biz) => {
@@ -887,7 +967,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : 'border-sky-200 bg-sky-50 text-sky-900'
                 }`}
               >
-                <span className="truncate font-mono">studio.nepalai.tech</span>
+                <span className="truncate font-semibold">studio.nepalai.tech</span>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>
@@ -896,7 +976,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {[
                 { id: 'home' as const, labelEn: 'Home', labelNe: 'गृहपृष्ठ', icon: Compass },
                 { id: 'learn' as const, labelEn: 'AI Academy', labelNe: 'एआई एकेडेमी', icon: GraduationCap },
-                { id: 'daily' as const, labelEn: 'Daily Tools (14)', labelNe: 'दैनिक सेवा (१४)', icon: Calculator },
+                { id: 'daily' as const, labelEn: 'Daily Tools (15)', labelNe: 'दैनिक सेवा (१५)', icon: Calculator },
                 { id: 'free' as const, labelEn: 'Free AI Hub', labelNe: 'निःशुल्क एआई हब', icon: ScanText },
                 ...secondaryPages,
               ].map((page) => {
@@ -923,12 +1003,58 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  if (onNavigatePath) {
+                    onNavigatePath('/guides');
+                  } else {
+                    window.location.assign('/guides');
+                  }
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[44px] cursor-pointer ${
+                  isDark ? 'text-slate-200 hover:bg-white/[0.05]' : 'text-slate-800 hover:bg-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <BookOpen className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
+                  <span>{isNe ? 'AI र कर गाइडहरू (११)' : 'Free AI & Tax Guides (11)'}</span>
+                </span>
+              </button>
             </div>
 
-            {/* Direct 14 Daily Utilities Grid on Mobile */}
+            {/* Growth Hub Quick Links on Mobile */}
+            <div className="pt-2 border-t border-[#E4E2DC] dark:border-white/10 space-y-2">
+              <div className="px-1 text-[11px] font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
+                {isNe ? 'व्यक्तिगत ग्रोथ हब (रोडम्याप, करियर, ल्याब):' : 'Personal Growth Hub & Labs:'}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {growthHubLinks.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.tab}
+                      type="button"
+                      onClick={() => handleHubJump(item.tab)}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium text-left cursor-pointer ${
+                        isDark
+                          ? 'border-white/10 bg-[#0E1420] text-slate-300'
+                          : 'border-[#DCE9FB] bg-[#F4F9FF] text-[#0A254E]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{isNe ? item.labelNe : item.labelEn}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Direct 15 Daily Utilities Grid on Mobile */}
             <div className="pt-2 border-t border-[#E4E2DC] dark:border-white/10 space-y-2">
               <div className="px-1 text-[11px] font-semibold text-sky-700 dark:text-sky-400">
-                {isNe ? 'सिधै खोल्नुहोस् (१४ दैनिक सेवा):' : 'Quick Launch (14 Daily Tools):'}
+                {isNe ? 'सिधै खोल्नुहोस् (१५ दैनिक सेवा):' : 'Quick Launch (15 Daily Tools):'}
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {dailyToolGroups.flatMap((g) => g.items).map((item) => {

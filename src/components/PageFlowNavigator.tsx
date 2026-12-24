@@ -150,7 +150,7 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-sky-700 dark:text-sky-400 font-bold">
+                <span className="text-[11px] tabular-nums uppercase tracking-wider text-sky-700 dark:text-sky-400 font-bold">
                   {isNe
                     ? `खण्ड ${currentMeta.order} / ${PAGES_META.length}`
                     : `Page ${currentMeta.order} of ${PAGES_META.length}`}
@@ -200,7 +200,7 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
                   <span className="hidden md:inline">
                     {isNe ? p.labelNe : p.labelEn}
                   </span>
-                  <span className="md:hidden font-mono">{p.order}</span>
+                  <span className="md:hidden font-numeric">{p.order}</span>
                 </button>
               );
             })}
@@ -222,7 +222,7 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
             >
               <ArrowLeft className="h-4 w-4 text-sky-700 dark:text-sky-300" aria-hidden="true" />
               <div className="text-left">
-                <span className={`text-xs block font-mono uppercase ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <span className={`text-[11px] font-semibold block uppercase tracking-wide ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {isNe ? 'अघिल्लो खण्ड' : 'Previous Page'}
                 </span>
                 <span>{isNe ? prevPage.labelNe : prevPage.labelEn}</span>
@@ -244,7 +244,7 @@ export const PageFlowNavigator: React.FC<PageFlowNavigatorProps> = ({
               aria-label={`Go to next page: ${isNe ? nextPage.labelNe : nextPage.labelEn}`}
             >
               <div className="text-right">
-                <span className={`text-xs block font-mono uppercase ${isDark ? 'text-slate-800' : 'text-slate-300'}`}>
+                <span className={`text-[11px] font-semibold block uppercase tracking-wide ${isDark ? 'text-slate-800' : 'text-slate-300'}`}>
                   {isNe ? 'अर्को खण्ड' : 'Next Page'}
                 </span>
                 <span>{isNe ? nextPage.labelNe : nextPage.labelEn}</span>

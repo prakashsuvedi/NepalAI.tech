@@ -4462,7 +4462,7 @@ Open Studio Admin Dashboard: ${STUDIO_ADMIN_URL}
               ? "सदस्यता सक्रिय: नेपाल एआई + ट्रेन्ड्स दैनिक इन्साइट्स"
               : "Subscribed: Nepal AI + Trends Daily Insights",
             text: `You are subscribed to ${sub.cadence} Nepal trend insights (${preferredLanguage}) for: ${sub.categories.join(", ")}.\nUnsubscribe anytime: ${unsubscribeUrl}`,
-            html: `<div style="font-family:'Plus Jakarta Sans',sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
+            html: `<div style="font-family:'Manrope','Mukta',sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
               <h2 style="margin:0 0 8px;">${isNeLang ? "नेपाल एआई + ट्रेन्ड्स दैनिक इन्साइट्स सक्रिय भयो" : "Nepal AI + Trends Daily Insights Active"}</h2>
               <p style="font-size:14px;color:#334155;">You will receive <strong>${sub.cadence}</strong> AI-curated Nepal search alerts (${preferredLanguage}) for: <strong>${sub.categories.join(", ")}</strong>.</p>
               <p><a href="${origin}/trending/nepal" style="color:#0891b2;font-weight:600;">Browse Live Nepal Trends →</a></p>

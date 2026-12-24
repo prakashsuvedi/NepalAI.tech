@@ -38,7 +38,7 @@ function buildPortalNav(origin: string): string {
     `<nav aria-label="NepalAI portals, guides, and tools">` +
     `<h2>Explore NepalAI.tech Portals</h2><ul>${links}</ul>` +
     `<h2>Free LLM, AI Chat &amp; Learning Guides</h2><ul><li><a href="${esc(`${base}/guides`)}">All AI Guides</a></li>${guideLinks}</ul>` +
-    `<h2>14 Free Nepal Daily AI Utilities</h2><ul>${toolLinks}</ul>` +
+    `<h2>15 Free Nepal Daily AI Utilities</h2><ul>${toolLinks}</ul>` +
     `<h2>About, Editorial Policy &amp; Legal</h2><ul>${trustLinks}</ul>` +
     `</nav>`
   );
@@ -50,7 +50,7 @@ export function buildHomeSemanticBody(origin: string): string {
     `<div id="nepalai-ssr-shell">` +
     `<header>` +
     `<h1>nepalai.tech – Sovereign AI Hub, Free AI Academy &amp; Daily Utilities for Nepal</h1>` +
-    `<p>Learn AI in Nepali and English across 9 progressive levels with offline study packs and studio audio. Use 14 free daily Nepal utilities including EV Road Tax, NEPSE Broker Commission &amp; CGT, IRD Income Tax FY 2081/82, Section 95Ka IT Export 5% TDS, NRB Forex &amp; $500 Dollar Card Calculator, Gold &amp; Silver Bullion Tax, Devanagari OCR, Roman Nepali Letter Studio, Udharo Khata Scanner, Contract Risk Scanner, Lab Report Translator, and Sarkari Counter Navigator.</p>` +
+    `<p>Learn AI in Nepali and English across 9 progressive levels with offline study packs and studio audio. Use 15 free daily Nepal utilities including Nepali Date Converter (BS to AD) &amp; Tax Calendar, EV Road Tax, NEPSE Broker Commission &amp; CGT, IRD Income Tax FY 2081/82, Section 95Ka IT Export 5% TDS, NRB Forex &amp; $500 Dollar Card Calculator, Gold &amp; Silver Bullion Tax, Devanagari OCR, Roman Nepali Letter Studio, Udharo Khata Scanner, Contract Risk Scanner, Lab Report Translator, and Sarkari Counter Navigator.</p>` +
     `</header>` +
     `<main>` +
     `<section><h2>Frequently Asked Questions</h2>` +
@@ -82,9 +82,34 @@ export function buildPageSemanticBody(page: PageSeoConfig, origin: string): stri
   );
 }
 
+const TOOL_GUIDE_FALLBACK_SLUG: Record<string, string> = {
+  'income-tax': 'nepal-income-tax-slabs-salary-guide',
+  'it-export': 'nepal-it-export-section-95ka-tds-guide',
+  nepse: 'nepse-broker-commission-cgt-guide',
+  'ev-tax': 'nepal-ev-road-tax-charging-cost-guide',
+  'nepali-date': 'nepali-date-bs-ad-tax-calendar-guide',
+  forex: 'free-ai-chat-nepal-guide',
+  'ward-letter': 'prompt-engineering-playbook',
+  'nepali-ocr': 'what-is-llm-how-ai-works',
+};
+
+export function findPairedGuideForTool(toolSlug: string) {
+  const direct = SEO_PILLAR_GUIDES.find((g) => g.primaryTool?.slug === toolSlug);
+  if (direct) return direct;
+  const fallbackSlug = TOOL_GUIDE_FALLBACK_SLUG[toolSlug] || 'ai-for-nepal-business-tax-life';
+  return (
+    SEO_PILLAR_GUIDES.find((g) => g.slug === fallbackSlug) ||
+    SEO_PILLAR_GUIDES[SEO_PILLAR_GUIDES.length - 1]
+  );
+}
+
 export function buildToolSemanticBody(tool: ToolSeoMetadata, origin: string): string {
   const base = origin.replace(/\/+$/, '');
   const features = tool.featureList.map((f) => `<li>${esc(f)}</li>`).join('');
+  const pairedGuide = findPairedGuideForTool(tool.slug);
+  const guideHtml = pairedGuide
+    ? `<section><h2>In-Depth Bilingual Guide &amp; Methodology</h2><p>${esc(pairedGuide.summaryEn)}</p><p><a href="${esc(`${base}/guides/${pairedGuide.slug}`)}">Read the complete guide: ${esc(pairedGuide.titleEn)}</a></p></section>`
+    : '';
   return (
     `<div id="nepalai-ssr-shell">` +
     `<header>` +
@@ -94,7 +119,8 @@ export function buildToolSemanticBody(tool: ToolSeoMetadata, origin: string): st
     `</header>` +
     `<main>` +
     `<section><h2>Key Capabilities</h2><ul>${features}</ul></section>` +
-    `<p><a href="${esc(`${base}/daily-tools`)}">View all 14 free Nepal daily utilities</a></p>` +
+    guideHtml +
+    `<p><a href="${esc(`${base}/daily-tools`)}">View all 15 free Nepal daily utilities</a></p>` +
     buildPortalNav(base) +
     `</main>` +
     `</div>`

@@ -176,7 +176,7 @@ export const SeasonalNepalTrendsMap: React.FC<SeasonalNepalTrendsMapProps> = ({
         .attr('text-anchor', 'middle')
         .attr('fill', band.color)
         .attr('font-size', '10px')
-        .attr('font-family', '"JetBrains Mono", monospace')
+        .attr('font-family', '"IBM Plex Mono", monospace')
         .attr('font-weight', 700)
         .text(band.label);
     });
@@ -196,7 +196,7 @@ export const SeasonalNepalTrendsMap: React.FC<SeasonalNepalTrendsMapProps> = ({
       .attr('text-anchor', 'middle')
       .attr('fill', (m) => (m.idx === currentMonthIdx ? (isDark ? '#22d3ee' : '#0891b2') : axisText))
       .attr('font-size', '11px')
-      .attr('font-family', '"JetBrains Mono", monospace')
+      .attr('font-family', '"IBM Plex Mono", monospace')
       .attr('font-weight', (m) => (m.idx === currentMonthIdx ? 700 : 600))
       .text((m) => m.en);
 
@@ -206,7 +206,7 @@ export const SeasonalNepalTrendsMap: React.FC<SeasonalNepalTrendsMapProps> = ({
       .attr('text-anchor', 'middle')
       .attr('fill', subAxisText)
       .attr('font-size', '9.5px')
-      .attr('font-family', '"Plus Jakarta Sans", sans-serif')
+      .attr('font-family', '"Manrope", "Mukta", sans-serif')
       .text((m) => m.bs);
 
     // Current Month Column Highlight Frame
@@ -263,7 +263,7 @@ export const SeasonalNepalTrendsMap: React.FC<SeasonalNepalTrendsMapProps> = ({
       .attr('dy', '1.25em')
       .attr('fill', subAxisText)
       .attr('font-size', '9.5px')
-      .attr('font-family', '"JetBrains Mono", monospace')
+      .attr('font-family', '"IBM Plex Mono", monospace')
       .text((b) => b.bsMonthLabel);
 
     const hideTooltip = () => {
@@ -378,7 +378,7 @@ export const SeasonalNepalTrendsMap: React.FC<SeasonalNepalTrendsMapProps> = ({
       .attr('text-anchor', 'middle')
       .attr('pointer-events', 'none')
       .attr('font-size', '10px')
-      .attr('font-family', '"JetBrains Mono", monospace')
+      .attr('font-family', '"IBM Plex Mono", monospace')
       .attr('font-weight', 700)
       .attr('fill', (d) => textColorOnCell(d.score))
       .text((d) => String(d.score));

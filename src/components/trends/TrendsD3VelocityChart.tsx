@@ -194,7 +194,7 @@ export const TrendsD3VelocityChart: React.FC<TrendsD3VelocityChartProps> = ({
         .attr('transform', `translate(0,${innerHeight})`)
         .call(d3.axisBottom(xScale).ticks(5).tickFormat((d) => `${d}`))
         .call((axis) => axis.select('.domain').attr('stroke', gridStroke))
-        .call((axis) => axis.selectAll('text').attr('fill', axisText).attr('font-size', '11px').attr('font-family', 'JetBrains Mono, monospace'));
+        .call((axis) => axis.selectAll('text').attr('fill', axisText).attr('font-size', '11px').attr('font-family', '"IBM Plex Mono", monospace'));
 
       // Y Axis with truncated keyword labels
       const labelBySlug = new Map(items.map((it) => [it.slug, `#${it.rank} ${it.keyword}`]));
@@ -240,7 +240,7 @@ export const TrendsD3VelocityChart: React.FC<TrendsD3VelocityChartProps> = ({
         .attr('y', (d) => (yScale(d.slug) ?? 0) + yScale.bandwidth() / 2 + 4)
         .attr('fill', axisText)
         .attr('font-size', '10.5px')
-        .attr('font-family', 'JetBrains Mono, monospace')
+        .attr('font-family', '"IBM Plex Mono", monospace')
         .text((d) => `${d.velocityScore}`);
 
       bars
@@ -324,7 +324,7 @@ export const TrendsD3VelocityChart: React.FC<TrendsD3VelocityChartProps> = ({
           .selectAll('text')
           .attr('fill', axisText)
           .attr('font-size', '11px')
-          .attr('font-family', 'JetBrains Mono, monospace')
+          .attr('font-family', '"IBM Plex Mono", monospace')
       );
 
     // X Axis
@@ -337,7 +337,7 @@ export const TrendsD3VelocityChart: React.FC<TrendsD3VelocityChartProps> = ({
           .selectAll('text')
           .attr('fill', axisText)
           .attr('font-size', '10.5px')
-          .attr('font-family', 'JetBrains Mono, monospace')
+          .attr('font-family', '"IBM Plex Mono", monospace')
       );
 
     // Primary area & line

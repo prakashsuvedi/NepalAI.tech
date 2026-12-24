@@ -44,6 +44,8 @@ import {
   fetchPostgresVerification,
   fetchStudioDiagnostics,
   fetchAiCredentialsDiagnostic,
+  triggerIndexNowPing,
+  IndexNowPingResult,
   StudioUser,
   StudioUsersResponse,
   StudioSuiteVerification,
@@ -51,6 +53,7 @@ import {
   StudioDiagnostics,
   AiCredentialsDiagnostic
 } from '../services/studioAdminService';
+import { collectCanonicalUrls } from '../utils/sitemapBuilder';
 
 interface AdminStudioTabProps {
   leadsCount: number;
@@ -87,9 +90,12 @@ export const AdminStudioTab: React.FC<AdminStudioTabProps> = ({
   const [selectedTier, setSelectedTier] = useState<string>('pro_studio');
   const [userUpdateMsg, setUserUpdateMsg] = useState<string | null>(null);
 
-  // SEO & AI Agent Copy state
+  // SEO & AI Agent Copy + IndexNow state
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedLlmsTxt, setCopiedLlmsTxt] = useState(false);
+  const [isPingingIndexNow, setIsPingingIndexNow] = useState(false);
+  const [indexNowResult, setIndexNowResult] = useState<IndexNowPingResult | null>(null);
+  const canonicalSitemapUrls = collectCanonicalUrls('https://nepalai.tech');
 
   const connection = propConnection || internalConnection;
   const isSyncing = propIsSyncing !== undefined ? propIsSyncing : internalSyncing;
@@ -175,6 +181,14 @@ NepalAI provides:
     navigator.clipboard.writeText(sampleAiAgentPrompt);
     setCopiedPrompt(true);
     setTimeout(() => setCopiedPrompt(false), 3000);
+  };
+
+  const handleTriggerIndexNow = async () => {
+    setIsPingingIndexNow(true);
+    setIndexNowResult(null);
+    const result = await triggerIndexNowPing();
+    setIndexNowResult(result);
+    setIsPingingIndexNow(false);
   };
 
   return (
@@ -655,7 +669,21 @@ NepalAI provides:
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTriggerIndexNow}
+                disabled={isPingingIndexNow}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isPingingIndexNow ? 'animate-spin' : ''}`} />
+                <span>
+                  {isPingingIndexNow
+                    ? `Submitting ${canonicalSitemapUrls.length} URLs...`
+                    : `Ping IndexNow (${canonicalSitemapUrls.length} URLs)`}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleCopyAgentPrompt}
@@ -667,6 +695,37 @@ NepalAI provides:
             </div>
           </div>
 
+          {indexNowResult && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                indexNowResult.success
+                  ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-200'
+                  : 'border-rose-500/40 bg-rose-950/50 text-rose-200'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {indexNowResult.success ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+                )}
+                <span>
+                  {indexNowResult.success
+                    ? `IndexNow accepted ${indexNowResult.submittedCount} canonical URLs for ${indexNowResult.host || 'nepalai.tech'} (HTTP ${indexNowResult.status}). Bing, Copilot & DuckDuckGo crawlers notified.`
+                    : indexNowResult.error || `IndexNow submission returned HTTP ${indexNowResult.status}.`}
+                </span>
+              </div>
+              <a
+                href="/nepalai-tech-indexnow-2026-v1.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-mono underline shrink-0"
+              >
+                Verify Key File
+              </a>
+            </div>
+          )}
+
           {/* AI Search & Discovery Protocol Matrix */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             
@@ -674,7 +733,6 @@ NepalAI provides:
             <div className="p-4 rounded-xl border border-white/10 bg-black/40 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
                   <FileText className="h-4 w-4 text-purple-400" />
                   <span className="text-xs font-bold text-white font-mono">public/llms.txt</span>
                 </div>
@@ -726,7 +784,6 @@ NepalAI provides:
             <div className="p-4 rounded-xl border border-white/10 bg-black/40 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
                   <Globe className="h-4 w-4 text-emerald-400" />
                   <span className="text-xs font-bold text-white font-mono">public/sitemap.xml</span>
                 </div>
@@ -743,8 +800,8 @@ NepalAI provides:
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 Full XML sitemap indexing all canonical routes, English/Nepali hreflangs, image metadata, and priority tags up to 1.0.
               </p>
-              <div className="text-[10px] font-mono text-emerald-300 bg-white/5 p-2 rounded">
-                7 Canonical URLs • Daily Crawl Frequency • Priority 1.0
+              <div className="text-[10px] font-mono text-emerald-300 bg-white/5 p-2 rounded tabular-nums">
+                {canonicalSitemapUrls.length} Canonical URLs • Dynamic Guides + 15 Tools • Priority 1.0
               </div>
             </div>
 
@@ -752,7 +809,6 @@ NepalAI provides:
             <div className="p-4 rounded-xl border border-white/10 bg-black/40 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
                   <Search className="h-4 w-4 text-amber-400" />
                   <span className="text-xs font-bold text-white font-mono">Schema.org JSON-LD</span>
                 </div>

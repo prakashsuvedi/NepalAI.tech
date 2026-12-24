@@ -30,6 +30,9 @@ import {
   ChevronDown,
   ExternalLink,
   Link2,
+  Zap,
+  Languages,
+  XCircle,
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import {
@@ -41,6 +44,7 @@ import { ACADEMY_DEEP_CONTENT } from '../../data/academyDeepContent';
 import { ACADEMY_VISUAL_ASSETS } from '../academy/academyImages';
 import { AcademyInteractiveLab } from '../academy/InteractiveLabs';
 import { QuizVocabText } from './QuizVocabText';
+import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip';
 import {
   ACADEMY_COURSES,
   LmsCourseCatalogItem,
@@ -131,6 +135,9 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
   const [activeFlowIndex, setActiveFlowIndex] = useState<number>(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
+  const [quizInstantMode, setQuizInstantMode] = useState<boolean>(true);
+  const [quizLangOverride, setQuizLangOverride] = useState<'en' | 'ne' | 'both' | null>(null);
+  const [quizAutoSaved, setQuizAutoSaved] = useState<boolean>(false);
   const [noteDraft, setNoteDraft] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -229,6 +236,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
     setActiveFlowIndex(0);
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setQuizAutoSaved(false);
     setContestDraft('');
     setContestResult(null);
     setShowContestRefSolution(false);
@@ -908,7 +916,12 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
 
             {/* 6-Slide Navigation Tabs */}
             {!isChapterLockedForGuest && (
-              <div className="pt-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <HorizontalScrollStrip
+                className="pt-1 pb-1"
+                contentClassName="gap-1.5"
+                ariaLabel={isNe ? 'पाठ स्लाइडहरू' : 'Lesson slides'}
+                tone={isDark ? 'dark' : 'light'}
+              >
                 {masterclassSlides.map((slide, sIdx) => {
                   const SlideIcon = slide.icon;
                   const isActive = activeSlideIndex === sIdx;
@@ -930,7 +943,7 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollStrip>
             )}
           </div>
 
@@ -1479,102 +1492,327 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                 )}
 
                 {/* SLIDE 5: 4-QUESTION KNOWLEDGE CHECK + CAPSTONE NOTE */}
-                {activeSlideIndex === 5 && (
-                  <div className="space-y-6 animate-fadeIn">
-                    <div className={`flex items-center justify-between pb-3 border-b ${subtleDivider}`}>
-                      <h3 className="text-base font-bold font-display">
-                        {isNe ? 'अभ्यास क्विज (४ परिस्थितिजन्य प्रश्न)' : 'Module Knowledge Check (4 Applied Scenarios)'}
-                      </h3>
-                      {savedQuizScore !== undefined && (
-                        <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          {isNe ? `उत्कृष्ट स्कोर: ${savedQuizScore}%` : `Best Score: ${savedQuizScore}%`}
-                        </span>
-                      )}
-                    </div>
+                {activeSlideIndex === 5 && (() => {
+                  const effectiveQuizLang: 'en' | 'ne' | 'both' = quizLangOverride ?? (isNe ? 'ne' : 'en');
+                  const quizShowEn = effectiveQuizLang === 'en' || effectiveQuizLang === 'both';
+                  const quizShowNe = effectiveQuizLang === 'ne' || effectiveQuizLang === 'both';
+                  const answeredCount = allModuleQuizQuestions.filter((q) => quizAnswers[q.id] !== undefined).length;
+                  const correctCount = allModuleQuizQuestions.filter((q) => quizAnswers[q.id] === q.correctIndex).length;
+                  const liveAccuracyPct = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+                  const totalScorePct = allModuleQuizQuestions.length > 0 ? Math.round((correctCount / allModuleQuizQuestions.length) * 100) : 0;
+                  const showInstantResults = quizInstantMode || quizSubmitted;
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {allModuleQuizQuestions.map((q, qIdx) => {
-                        const chosen = quizAnswers[q.id];
-                        const isCorrect = chosen === q.correctIndex;
-                        return (
+                  const handleSelectOption = (questionId: string, optIdx: number) => {
+                    if (quizInstantMode && quizAnswers[questionId] !== undefined) return;
+                    const nextAnswers = { ...quizAnswers, [questionId]: optIdx };
+                    setQuizAnswers(nextAnswers);
+
+                    if (quizInstantMode) {
+                      const nextAnswered = allModuleQuizQuestions.filter((q) => nextAnswers[q.id] !== undefined).length;
+                      if (nextAnswered === allModuleQuizQuestions.length && !quizAutoSaved) {
+                        const nextCorrect = allModuleQuizQuestions.filter((q) => nextAnswers[q.id] === q.correctIndex).length;
+                        const nextPct = Math.round((nextCorrect / allModuleQuizQuestions.length) * 100);
+                        setQuizSubmitted(true);
+                        setQuizAutoSaved(true);
+                        onSaveQuizScore(activeChapter.id, nextPct, nextPct >= 50);
+                      }
+                    }
+                  };
+
+                  return (
+                    <div className="space-y-5 animate-fadeIn">
+                      {/* Header + Translation Switcher + Instant Score Toggle */}
+                      <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b ${subtleDivider}`}>
+                        <div className="space-y-0.5">
+                          <h3 className="text-base font-bold font-display">
+                            {effectiveQuizLang === 'ne'
+                              ? 'अभ्यास क्विज (४ परिस्थितिजन्य प्रश्न)'
+                              : effectiveQuizLang === 'both'
+                                ? 'Module Knowledge Check · अभ्यास क्विज'
+                                : 'Module Knowledge Check (4 Applied Scenarios)'}
+                          </h3>
+                          {savedQuizScore !== undefined && (
+                            <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              {effectiveQuizLang === 'ne' ? `उत्कृष्ट स्कोर: ${savedQuizScore}%` : `Best Saved Score: ${savedQuizScore}%`}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* Inline Translation Switcher */}
                           <div
-                            key={q.id}
-                            style={{ '--quiz-stagger': qIdx } as React.CSSProperties}
-                            className={`quiz-spring-enter p-5 rounded-2xl border space-y-3 ${subtlePanel}`}
+                            className={`inline-flex items-center rounded-xl border p-0.5 text-[11px] font-bold ${
+                              isDark ? 'border-blue-300/15 bg-[#071225]' : 'border-[#CFE1F9] bg-[#F3F8FE]'
+                            }`}
+                            role="group"
+                            aria-label="Quiz language"
                           >
-                            <div className="text-sm font-bold leading-snug">
-                              Q{qIdx + 1}.{' '}
-                              <QuizVocabText
-                                text={isNe ? q.questionNe : q.questionEn}
-                                language={language}
-                                theme={theme}
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              {(isNe ? q.optionsNe : q.optionsEn).map((opt, optIdx) => (
-                                <button
-                                  key={optIdx}
-                                  type="button"
-                                  onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                                  className={`quiz-option-spring w-full text-left p-3 rounded-xl border text-xs sm:text-sm cursor-pointer ${
-                                    chosen === optIdx
-                                      ? 'quiz-option-selected-pop bg-slate-950 border-slate-950 text-white dark:bg-white dark:border-white dark:text-slate-950 font-semibold'
-                                      : isDark
-                                        ? 'border-white/10 bg-[#0F2040] text-slate-200 hover:border-white/25'
-                                        : 'border-[#D9E6F7] bg-white text-slate-800 hover:border-slate-400'
-                                  }`}
-                                >
-                                  <QuizVocabText text={opt} language={language} theme={theme} />
-                                </button>
-                              ))}
-                            </div>
-                            {quizSubmitted && (
-                              <div
-                                className={`quiz-feedback-spring p-3 rounded-xl border text-xs leading-relaxed ${
-                                  isCorrect
-                                    ? isDark
-                                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                      : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            <span className="px-1.5 text-slate-400" aria-hidden="true">
+                              <Languages className="h-3.5 w-3.5" />
+                            </span>
+                            {([
+                              { id: 'en', label: 'EN' },
+                              { id: 'ne', label: 'नेपाली' },
+                              { id: 'both', label: 'EN + ने' },
+                            ] as const).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setQuizLangOverride(opt.id)}
+                                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                                  effectiveQuizLang === opt.id
+                                    ? 'bg-[#0E63E5] text-white shadow-xs'
                                     : isDark
-                                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                                      : 'border-rose-200 bg-rose-50 text-rose-900'
+                                      ? 'text-blue-100/80 hover:text-white'
+                                      : 'text-[#2D4F7C] hover:text-[#0A254E]'
                                 }`}
                               >
-                                <strong>{isCorrect ? (isNe ? 'सही!' : 'Correct!') : isNe ? 'व्याख्या:' : 'Explanation:'}</strong>{' '}
-                                <QuizVocabText
-                                  text={isNe ? q.explanationNe : q.explanationEn}
-                                  language={language}
-                                  theme={theme}
-                                />
-                              </div>
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Instant Score Mode Toggle */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuizInstantMode((prev) => !prev);
+                              if (!quizInstantMode && answeredCount === allModuleQuizQuestions.length) {
+                                setQuizSubmitted(true);
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer ${
+                              quizInstantMode
+                                ? isDark
+                                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                                  : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                : isDark
+                                  ? 'border-blue-300/15 bg-[#071225] text-blue-100/75'
+                                  : 'border-[#CFE1F9] bg-white text-[#2D4F7C]'
+                            }`}
+                          >
+                            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {quizInstantMode
+                                ? effectiveQuizLang === 'ne' ? 'तुरुन्त स्कोर: चालु' : 'Instant Score: ON'
+                                : effectiveQuizLang === 'ne' ? 'अन्त्यमा जाँच' : 'Classic Submit'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Live Accuracy & Progress Meter */}
+                      <div className={`rounded-2xl border p-3.5 sm:p-4 space-y-2 ${subtlePanel}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold">
+                            {effectiveQuizLang === 'ne'
+                              ? `प्रगति: ${answeredCount}/${allModuleQuizQuestions.length} उत्तर दिइएको`
+                              : `Progress: ${answeredCount}/${allModuleQuizQuestions.length} answered`}
+                          </span>
+                          <div className="flex items-center gap-3 font-numeric font-bold">
+                            {showInstantResults && answeredCount > 0 ? (
+                              <>
+                                <span className="text-emerald-600 dark:text-emerald-400">
+                                  {effectiveQuizLang === 'ne' ? `सही: ${correctCount}` : `Correct: ${correctCount}`}
+                                </span>
+                                <span className="text-sky-700 dark:text-sky-400">
+                                  {answeredCount === allModuleQuizQuestions.length
+                                    ? `${totalScorePct}% ${effectiveQuizLang === 'ne' ? 'अन्तिम स्कोर' : 'Final Score'}`
+                                    : `${liveAccuracyPct}% ${effectiveQuizLang === 'ne' ? 'सटीकता' : 'Accuracy'}`}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-slate-500 dark:text-slate-400">
+                                {effectiveQuizLang === 'ne' ? 'उत्तर छान्नुहोस्' : 'Select an answer to begin'}
+                              </span>
                             )}
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                        <div className={`h-2 w-full rounded-full overflow-hidden ${isDark ? 'bg-blue-950' : 'bg-[#DDE9F8]'}`}>
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              showInstantResults && answeredCount > 0
+                                ? (answeredCount === allModuleQuizQuestions.length ? totalScorePct : liveAccuracyPct) >= 75
+                                  ? 'bg-emerald-500'
+                                  : (answeredCount === allModuleQuizQuestions.length ? totalScorePct : liveAccuracyPct) >= 50
+                                    ? 'bg-[#0E63E5]'
+                                    : 'bg-amber-500'
+                                : 'bg-[#0E63E5]'
+                            }`}
+                            style={{ width: `${Math.round((answeredCount / Math.max(1, allModuleQuizQuestions.length)) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
 
-                    <div className={`flex items-center justify-between pt-3 border-t ${subtleDivider}`}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuizAnswers({});
-                          setQuizSubmitted(false);
-                        }}
-                        className="text-xs font-semibold text-slate-500 hover:underline flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        <span>{isNe ? 'रिसेट गर्नुहोस्' : 'Reset Quiz'}</span>
-                      </button>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {allModuleQuizQuestions.map((q, qIdx) => {
+                          const chosen = quizAnswers[q.id];
+                          const hasChosen = chosen !== undefined;
+                          const isCorrect = chosen === q.correctIndex;
+                          const revealThis = showInstantResults && (quizSubmitted || hasChosen);
+                          const optionsLength = Math.max(q.optionsEn.length, q.optionsNe.length);
 
-                      <button
-                        type="button"
-                        disabled={isCourseLocked}
-                        onClick={handleCheckQuiz}
-                        className="px-6 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-bold cursor-pointer transition-colors"
-                      >
-                        {isNe ? 'नतिजा जाँच गर्नुहोस्' : 'Check Answers'}
-                      </button>
-                    </div>
+                          return (
+                            <div
+                              key={q.id}
+                              style={{ '--quiz-stagger': qIdx } as React.CSSProperties}
+                              className={`quiz-spring-enter p-5 rounded-2xl border space-y-3 ${subtlePanel}`}
+                            >
+                              <div className="space-y-1">
+                                {quizShowEn && (
+                                  <div className="text-sm font-bold leading-snug">
+                                    Q{qIdx + 1}.{' '}
+                                    <QuizVocabText text={q.questionEn} language="en" theme={theme} />
+                                  </div>
+                                )}
+                                {quizShowNe && (
+                                  <div
+                                    className={`leading-snug ${
+                                      quizShowEn
+                                        ? isDark ? 'text-xs font-medium text-sky-200/90' : 'text-xs font-medium text-[#2D4F7C]'
+                                        : 'text-sm font-bold'
+                                    }`}
+                                  >
+                                    {!quizShowEn && `प्र${qIdx + 1}. `}
+                                    <QuizVocabText text={q.questionNe} language="ne" theme={theme} />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="space-y-2">
+                                {Array.from({ length: optionsLength }).map((_, optIdx) => {
+                                  const isSelected = chosen === optIdx;
+                                  const isRightOption = optIdx === q.correctIndex;
+                                  const optEn = q.optionsEn[optIdx] || '';
+                                  const optNe = q.optionsNe[optIdx] || optEn;
+
+                                  let optionClass = isDark
+                                    ? 'border-white/10 bg-[#0F2040] text-slate-200 hover:border-sky-400/50'
+                                    : 'border-[#D9E6F7] bg-white text-slate-800 hover:border-[#0E63E5]/50';
+
+                                  if (revealThis) {
+                                    if (isRightOption) {
+                                      optionClass = isDark
+                                        ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 font-semibold'
+                                        : 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                                    } else if (isSelected && !isRightOption) {
+                                      optionClass = isDark
+                                        ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 font-semibold'
+                                        : 'border-rose-500 bg-rose-50 text-rose-950 font-semibold';
+                                    } else {
+                                      optionClass = isDark
+                                        ? 'border-white/5 bg-[#0F2040]/50 text-slate-400 opacity-75'
+                                        : 'border-[#E6EFFA] bg-white/70 text-slate-500 opacity-75';
+                                    }
+                                  } else if (isSelected) {
+                                    optionClass = 'quiz-option-selected-pop bg-[#0E63E5] border-[#0E63E5] text-white font-semibold';
+                                  }
+
+                                  return (
+                                    <button
+                                      key={optIdx}
+                                      type="button"
+                                      disabled={quizInstantMode && hasChosen}
+                                      onClick={() => handleSelectOption(q.id, optIdx)}
+                                      className={`quiz-option-spring w-full text-left p-3 rounded-xl border text-xs sm:text-sm flex items-start justify-between gap-2.5 transition-all ${
+                                        quizInstantMode && hasChosen ? 'cursor-default' : 'cursor-pointer'
+                                      } ${optionClass}`}
+                                    >
+                                      <div className="space-y-0.5 min-w-0">
+                                        {quizShowEn && (
+                                          <div>
+                                            <QuizVocabText text={optEn} language="en" theme={theme} />
+                                          </div>
+                                        )}
+                                        {quizShowNe && (
+                                          <div className={quizShowEn ? 'text-[11px] opacity-85' : ''}>
+                                            <QuizVocabText text={optNe} language="ne" theme={theme} />
+                                          </div>
+                                        )}
+                                      </div>
+                                      {revealThis && isRightOption && (
+                                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" />
+                                      )}
+                                      {revealThis && isSelected && !isRightOption && (
+                                        <XCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {revealThis && (
+                                <div
+                                  className={`quiz-feedback-spring p-3 rounded-xl border text-xs leading-relaxed space-y-1 ${
+                                    isCorrect
+                                      ? isDark
+                                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                                        : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                                      : isDark
+                                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+                                        : 'border-rose-200 bg-rose-50 text-rose-900'
+                                  }`}
+                                >
+                                  {quizShowEn && (
+                                    <div>
+                                      <strong>{isCorrect ? 'Correct! ' : 'Explanation: '}</strong>
+                                      <QuizVocabText text={q.explanationEn} language="en" theme={theme} />
+                                    </div>
+                                  )}
+                                  {quizShowNe && (
+                                    <div className={quizShowEn ? 'opacity-90 border-t border-current/15 pt-1' : ''}>
+                                      <strong>{isCorrect ? 'सही! ' : 'व्याख्या: '}</strong>
+                                      <QuizVocabText text={q.explanationNe} language="ne" theme={theme} />
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className={`flex flex-wrap items-center justify-between gap-3 pt-3 border-t ${subtleDivider}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuizAnswers({});
+                            setQuizSubmitted(false);
+                            setQuizAutoSaved(false);
+                          }}
+                          className="text-xs font-semibold text-slate-500 hover:underline flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          <span>{effectiveQuizLang === 'ne' ? 'फेरि प्रयास गर्नुहोस्' : 'Reset Quiz'}</span>
+                        </button>
+
+                        {!quizInstantMode && (
+                          <button
+                            type="button"
+                            disabled={isCourseLocked}
+                            onClick={handleCheckQuiz}
+                            className="px-6 py-2.5 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white text-xs font-bold cursor-pointer transition-colors"
+                          >
+                            {effectiveQuizLang === 'ne' ? 'नतिजा जाँच गर्नुहोस्' : 'Check Answers'}
+                          </button>
+                        )}
+                        {quizInstantMode && answeredCount === allModuleQuizQuestions.length && (
+                          <div
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold ${
+                              totalScorePct >= 50
+                                ? isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-800'
+                                : isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            <span>
+                              {effectiveQuizLang === 'ne'
+                                ? `स्कोर सुरक्षित भयो: ${totalScorePct}% (${correctCount}/${allModuleQuizQuestions.length})`
+                                : `Score saved: ${totalScorePct}% (${correctCount}/${allModuleQuizQuestions.length})`}
+                            </span>
+                          </div>
+                        )}
+                      </div>
 
                     {/* Capstone Project Milestone Note */}
                     <div className={`p-5 rounded-2xl border space-y-3 ${isDark ? 'border-rose-500/30 bg-[#071225]' : 'border-[#D9E6F7] bg-[#F3F8FE]'}`}>
@@ -1620,8 +1858,9 @@ export const LearningCurriculum: React.FC<LearningCurriculumProps> = ({
                         </button>
                       </div>
                     </div>
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Slide Footer Navigation */}

@@ -356,7 +356,11 @@ export function parseFenegosidaDashboard(rows: any): {
 
   const chhapawal10g = Number(chhapawal10gRow?.todayBaseRatePerGram) || Math.round((chhapawalTola / 11.664) * 10);
   const silver10g = Number(silver10gRow?.todayBaseRatePerGram) || Math.round((silverTola / 11.664) * 10);
-  const tejabiTola = Number(tejabiTolaRow?.todayBaseRatePerGram) || Math.max(0, chhapawalTola - 700);
+  const rawTejabiTola = Number(tejabiTolaRow?.todayBaseRatePerGram) || 0;
+  const tejabiTola =
+    rawTejabiTola >= chhapawalTola * 0.5 && rawTejabiTola <= chhapawalTola * 1.1
+      ? rawTejabiTola
+      : Math.max(0, chhapawalTola - 700);
 
   const yesterdayChhapawal = Number(chhapawalTolaRow?.yestardayBaseRatePerGram ?? chhapawalTolaRow?.yesterdayBaseRatePerGram) || chhapawalTola;
   const yesterdaySilver = Number(silverTolaRow?.yestardayBaseRatePerGram ?? silverTolaRow?.yesterdayBaseRatePerGram) || silverTola;

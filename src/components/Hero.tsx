@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   Search,
   ScanText,
-  GraduationCap,
   Wand2,
   Cpu,
   Check,
@@ -13,9 +11,9 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HeroConfig, ThemeMode, Language, AppPage } from '../types';
-import { Button } from './ui/Button';
+import { GrowthHubTab } from '../utils/learnerGrowthStore';
 import { PWAInstallButton } from './pwa/PWAInstallButton';
-import heroStudioImg from '../assets/images/hero_himalayan_studio_1796201031703.jpg';
+import heroHimalayanDawnImg from '../assets/images/nepali_hero_kathmandu_dawn_1797841181421.jpg';
 
 interface HeroProps {
   config: HeroConfig;
@@ -24,9 +22,10 @@ interface HeroProps {
   onOpenConsultation: () => void;
   onExploreConsulting: () => void;
   onOpenAdminPanel: () => void;
-  onOpenSearch?: () => void;
+  onOpenSearch?: (initialQuery?: string) => void;
   onSelectPage?: (page: AppPage) => void;
   onOpenDailyTab?: (tab: string) => void;
+  onOpenHubTab?: (tab: GrowthHubTab) => void;
   onOpenTrendDetail?: (slug: string) => void;
 }
 
@@ -36,6 +35,222 @@ export const Hero: React.FC<HeroProps> = ({
   theme,
   language,
   onOpenSearch,
+  onSelectPage,
+  onOpenHubTab,
+}) => {
+  const isDark = theme === 'dark';
+  const isNe = language === 'ne';
+  const [searchText, setSearchText] = useState('');
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onOpenSearch?.(searchText.trim());
+  };
+
+  const popularTopics: {
+    labelEn: string;
+    labelNe: string;
+    action: () => void;
+  }[] = [
+    {
+      labelEn: 'Cybersecurity',
+      labelNe: 'साइबर सुरक्षा',
+      action: () => (onOpenHubTab ? onOpenHubTab('cyber') : onSelectPage?.('hub')),
+    },
+    {
+      labelEn: 'Python',
+      labelNe: 'पाइथन',
+      action: () => (onOpenHubTab ? onOpenHubTab('practice') : onSelectPage?.('hub')),
+    },
+    {
+      labelEn: 'AI Tools',
+      labelNe: 'एआई उपकरण',
+      action: () => onSelectPage?.('free'),
+    },
+    {
+      labelEn: 'Career Guidance',
+      labelNe: 'करियर मार्गदर्शन',
+      action: () => (onOpenHubTab ? onOpenHubTab('career') : onSelectPage?.('hub')),
+    },
+    {
+      labelEn: 'Data Science',
+      labelNe: 'डेटा साइन्स',
+      action: () => onSelectPage?.('learn'),
+    },
+  ];
+
+  return (
+    <section
+      className={`relative overflow-hidden border-b transition-colors duration-200 ${
+        isDark ? 'border-blue-300/[0.14] bg-[#071630]' : 'border-[#CFE1F9] bg-[#E8F2FF]'
+      }`}
+      aria-label="NepalAI Himalayan Platform Hero"
+    >
+      {/* Full-bleed Authentic Himalayan Sunrise Backdrop */}
+      <img
+        src={heroHimalayanDawnImg}
+        alt={
+          isNe
+            ? 'हिमालय र काठमाडौँ उपत्यकाको बिहानी दृश्य'
+            : 'Himalayan peaks and Kathmandu sunrise backdrop'
+        }
+        referrerPolicy="no-referrer"
+        fetchPriority="high"
+        decoding="async"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-right md:object-[72%_center]"
+      />
+
+      {/* Crisp Left Scrim for WCAG AA Headline Contrast */}
+      <div
+        className={`pointer-events-none absolute inset-0 ${
+          isDark
+            ? 'bg-gradient-to-r from-[#071225]/96 via-[#081B3B]/86 to-[#0B224A]/35'
+            : 'bg-gradient-to-r from-[#F4F9FF]/97 via-[#EBF4FF]/90 to-[#EBF4FF]/18'
+        }`}
+        aria-hidden="true"
+      />
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-20 ${
+          isDark
+            ? 'bg-gradient-to-t from-[#071225]/80 to-transparent'
+            : 'bg-gradient-to-t from-[#F3F8FE]/85 to-transparent'
+        }`}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          {/* Left 7 Columns: Headline, Value Proposition, Inline Search & Popular Chips */}
+          <motion.div
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
+            className="lg:col-span-7 space-y-5 text-center lg:text-left"
+          >
+            <h1 className="text-[2.2rem] sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-[-0.032em] font-display leading-[1.08] text-[#0A254E] dark:text-white">
+              {isNe ? (
+                <>
+                  तपाईंको भविष्य{' '}
+                  <span className="text-[#0E63E5] dark:text-[#60A5FA]">यहाँबाट सुरु हुन्छ</span>
+                </>
+              ) : (
+                <>
+                  Your Future{' '}
+                  <span className="text-[#0E63E5] dark:text-[#60A5FA]">Starts Here</span>
+                </>
+              )}
+            </h1>
+
+            <p
+              className={`text-base sm:text-[18px] leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium ${
+                isDark ? 'text-blue-100/90' : 'text-[#1E3B63]'
+              }`}
+            >
+              {isNe
+                ? 'नयाँ सीप सिक्नुहोस्। अवसरहरू पत्ता लगाउनुहोस्। नेपालएआई सँग उज्यालो भोलिको निर्माण गर्नुहोस्।'
+                : 'Learn new skills. Discover opportunities. Build a better tomorrow with NepalAI.'}
+            </p>
+
+            {/* Working Inline Search Bar */}
+            <form
+              onSubmit={handleSearchSubmit}
+              className={`w-full max-w-xl mx-auto lg:mx-0 flex items-center p-1.5 rounded-full border transition-colors ${
+                isDark
+                  ? 'bg-[#0F2040]/95 border-blue-300/25 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.65)]'
+                  : 'bg-white border-[#C8DCF7] shadow-[0_14px_32px_-16px_rgba(10,53,114,0.22)]'
+              }`}
+            >
+              <Search
+                className="h-4.5 w-4.5 ml-3 mr-2 text-[#0E63E5] dark:text-[#60A5FA] shrink-0"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={
+                  isNe
+                    ? 'तपाईं के सिक्न वा हासिल गर्न चाहनुहुन्छ?'
+                    : 'What do you want to learn or achieve?'
+                }
+                aria-label={
+                  isNe
+                    ? 'तपाईं के सिक्न वा हासिल गर्न चाहनुहुन्छ?'
+                    : 'What do you want to learn or achieve?'
+                }
+                className={`flex-1 min-w-0 h-10 bg-transparent text-sm outline-none ${
+                  isDark
+                    ? 'text-white placeholder:text-blue-200/60'
+                    : 'text-[#0A254E] placeholder:text-[#5B7599]'
+                }`}
+              />
+              <button
+                type="submit"
+                className="h-10 px-5 sm:px-6 rounded-full bg-[#0E63E5] hover:bg-[#0B54C4] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                {isNe ? 'खोज्नुहोस्' : 'Search'}
+              </button>
+            </form>
+
+            {/* 5 Working Popular Chips */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-0.5">
+              <span
+                className={`text-xs font-semibold mr-1 ${
+                  isDark ? 'text-blue-200/80' : 'text-[#2D4F7C]'
+                }`}
+              >
+                {isNe ? 'लोकप्रिय:' : 'Popular:'}
+              </span>
+              {popularTopics.map((topic) => (
+                <button
+                  key={topic.labelEn}
+                  type="button"
+                  onClick={topic.action}
+                  className={`px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
+                    isDark
+                      ? 'bg-[#0F2040]/80 border-blue-300/25 text-blue-100 hover:bg-[#163161] hover:border-[#60A5FA]'
+                      : 'bg-white/85 border-[#C3D8F5] text-[#0A3572] hover:bg-white hover:border-[#0E63E5]'
+                  }`}
+                >
+                  {isNe ? topic.labelNe : topic.labelEn}
+                </button>
+              ))}
+            </div>
+
+            <div className="sm:hidden pt-1 flex justify-center">
+              <PWAInstallButton variant="inline" language={language} theme={theme} />
+            </div>
+          </motion.div>
+
+          {/* Right 5 Columns: Calm Editorial Himalayan Tagline */}
+          <div className="hidden lg:flex lg:col-span-5 justify-end items-end pb-1">
+            <div className="text-right drop-shadow-[0_2px_14px_rgba(7,18,37,0.72)]">
+              <p className="font-serif italic text-2xl xl:text-[28px] font-semibold leading-snug text-white">
+                {isNe ? 'आजको सीप,' : 'Skill for Today,'}
+                <br />
+                {isNe ? 'भोलिको अवसर' : 'Opportunity for Tomorrow'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+interface HeroCapabilityWorkbenchProps {
+  theme: ThemeMode;
+  language: Language;
+  onSelectPage?: (page: AppPage) => void;
+  onOpenDailyTab?: (tab: string) => void;
+}
+
+/**
+ * Preserved interactive OCR / Prompt Studio / $0 AI Router workbench preview
+ * so no existing homepage functionality is lost after the Himalayan hero upgrade.
+ */
+export const HeroCapabilityWorkbench: React.FC<HeroCapabilityWorkbenchProps> = ({
+  theme,
+  language,
   onSelectPage,
   onOpenDailyTab,
 }) => {
@@ -66,242 +281,10 @@ export const Hero: React.FC<HeroProps> = ({
 
   return (
     <section
-      className={`relative overflow-hidden py-8 sm:py-14 lg:py-20 transition-colors duration-200 border-b ${
-        isDark
-          ? 'bg-gradient-to-br from-[#071225] via-[#0B224A] to-[#0D2E63] text-slate-100 border-blue-300/[0.12]'
-          : 'bg-gradient-to-br from-[#EBF4FF] via-[#F4F9FF] to-[#DFEEFF] text-[#0A254E] border-[#CFE1F9]'
-      }`}
-      aria-label="NepalAI Sovereign Platform Hero"
+      className={`py-4 sm:py-6 ${isDark ? 'bg-[#071225]' : 'bg-[#F3F8FE]'}`}
+      aria-label={isNe ? 'प्रत्यक्ष एआई कार्यशाला पूर्वावलोकन' : 'Live AI capability preview'}
     >
-      {/* Delicate Transparent Neural Synaptic Background Mesh (single clean layer, zero image soup) */}
-      <div
-        className="pointer-events-none select-none absolute inset-0 overflow-hidden"
-        aria-hidden="true"
-      >
-        <svg
-          viewBox="0 0 1440 680"
-          fill="none"
-          preserveAspectRatio="xMidYMid slice"
-          className={`w-full h-full ${isDark ? 'opacity-[0.14]' : 'opacity-[0.09]'}`}
-        >
-          <defs>
-            <radialGradient id="hero-neural-fade" cx="62%" cy="42%" r="64%">
-              <stop offset="0%" stopColor="white" stopOpacity="1" />
-              <stop offset="65%" stopColor="white" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="white" stopOpacity="0" />
-            </radialGradient>
-            <mask id="hero-neural-mask">
-              <rect width="1440" height="680" fill="url(#hero-neural-fade)" />
-            </mask>
-          </defs>
-
-          <g
-            mask="url(#hero-neural-mask)"
-            stroke={isDark ? '#60A5FA' : '#0E63E5'}
-            fill={isDark ? '#60A5FA' : '#0E63E5'}
-          >
-            <g strokeWidth="0.9" strokeOpacity="0.5">
-              <path d="M120 130 L300 190 L480 120 L660 215 L860 140 L1070 210 L1270 115" />
-              <path d="M180 360 L350 285 L540 385 L720 290 L910 385 L1110 295 L1310 375" />
-              <path d="M300 190 L350 285 L440 465" />
-              <path d="M660 215 L720 290 L820 460" />
-              <path d="M1070 210 L1110 295 L1210 465" />
-              <path d="M660 215 L910 385" />
-              <path d="M860 140 L1110 295" />
-            </g>
-
-            <g fill="none" strokeWidth="1.4" strokeLinecap="round">
-              <path
-                d="M120 130 L300 190 L480 120 L660 215 L860 140 L1070 210 L1270 115"
-                className="hero-neural-pulse"
-              />
-              <path
-                d="M180 360 L350 285 L540 385 L720 290 L910 385 L1110 295 L1310 375"
-                className="hero-neural-pulse-slow"
-              />
-            </g>
-
-            {[
-              { x: 300, y: 190, r: 2.8, delay: '0s' },
-              { x: 660, y: 215, r: 3.2, delay: '1.2s' },
-              { x: 860, y: 140, r: 3.2, delay: '0.5s' },
-              { x: 1070, y: 210, r: 3, delay: '1.8s' },
-              { x: 720, y: 290, r: 3.4, delay: '1.0s' },
-              { x: 1110, y: 295, r: 3.2, delay: '2.1s' },
-            ].map((node, idx) => (
-              <g key={idx} className="hero-neural-node" style={{ animationDelay: node.delay }}>
-                <circle cx={node.x} cy={node.y} r={node.r * 2.2} fillOpacity="0.14" stroke="none" />
-                <circle cx={node.x} cy={node.y} r={node.r} fillOpacity="0.85" stroke="none" />
-              </g>
-            ))}
-          </g>
-        </svg>
-      </div>
-
-      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12 lg:space-y-14">
-        {/* Top Split: Spacious Editorial Headline + Uncropped 16:10 Authentic Nepali Photograph */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left 6 Columns */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-6 space-y-6 text-center lg:text-left"
-          >
-            <div className="text-xs font-semibold tracking-[0.06em] uppercase text-[#0E63E5] dark:text-[#60A5FA]">
-              {isNe ? 'नेपालएआई · एकेडेमी, मोडल र दैनिक कार्यशाला' : 'NepalAI · Academy, Models & Daily Suite'}
-            </div>
-
-            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-[-0.032em] font-display leading-[1.1] text-[#0A3572] dark:text-white max-w-2xl mx-auto lg:mx-0">
-              {isNe ? (
-                <>
-                  नेपालको भाषामा आधुनिक{' '}
-                  <span className="text-[#0E63E5] dark:text-[#60A5FA]">एआई कार्यशाला</span>।
-                </>
-              ) : (
-                <>
-                  Modern AI Engineering,{' '}
-                  <span className="text-[#0E63E5] dark:text-[#60A5FA]">Built for Nepal</span>.
-                </>
-              )}
-            </h1>
-
-            <p
-              className={`text-base sm:text-[17px] leading-relaxed max-w-xl mx-auto lg:mx-0 ${
-                isDark ? 'text-blue-100/85' : 'text-[#2D4F7C]'
-              }`}
-            >
-              {isNe
-                ? 'डलर कार्ड बिना चल्ने एआई मोडल, देवनागरी कागजात स्क्यानर, ९-लेभल (२३० अध्याय) द्विभाषिक एआई र LLM एकेडेमी तथा नेपाली दैनिक हिसाब एउटै मञ्चमा।'
-                : 'Card-free AI model routing, Devanagari document OCR, a complete 9-level (230-chapter) bilingual AI & LLM academy, and verified Nepali financial utilities.'}
-            </p>
-
-            {/* Clean Command Search Bar */}
-            <div className="w-full max-w-xl mx-auto lg:mx-0 pt-0.5">
-              <button
-                type="button"
-                onClick={onOpenSearch}
-                className={`group w-full flex items-center justify-between px-4 h-12 rounded-xl border transition-colors cursor-pointer text-left ${
-                  isDark
-                    ? 'border-blue-300/[0.18] bg-[#0F2040]/90 hover:border-[#60A5FA]/50 text-blue-50'
-                    : 'border-[#CFE1F9] bg-white hover:border-[#0E63E5]/45 text-[#0A254E] shadow-soft'
-                }`}
-              >
-                <span className="flex items-center gap-3 text-sm min-w-0">
-                  <Search className="h-4 w-4 text-[#0E63E5] dark:text-[#60A5FA] shrink-0 transition-colors" aria-hidden="true" />
-                  <span className="truncate text-[#4B6A94] dark:text-blue-200/70">
-                    {isNe
-                      ? 'खोज्नुहोस्: लेभल ४, RAG, खाता OCR, दफा ९५(क)...'
-                      : 'Search Level 4, RAG, Khata OCR, Section 95Ka, or NRB forex...'}
-                  </span>
-                </span>
-                <kbd
-                  className={`hidden sm:inline-flex text-[11px] font-mono px-2 py-0.5 rounded-md border shrink-0 ${
-                    isDark
-                      ? 'border-blue-300/20 bg-white/[0.06] text-blue-200'
-                      : 'border-[#CFE1F9] bg-[#F3F8FE] text-[#0A3572]'
-                  }`}
-                >
-                  ⌘K
-                </kbd>
-              </button>
-            </div>
-
-            {/* Clean Authoritative Actions */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => onSelectPage?.('learn')}
-                leftIcon={<GraduationCap className="h-4 w-4" />}
-              >
-                {isNe ? 'निःशुल्क पाठ १ हेर्नुहोस्' : 'Start Free Lesson 01'}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => onSelectPage?.('daily')}
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-              >
-                {isNe ? 'दैनिक सेवा र उपकरण' : 'Explore Daily Tools'}
-              </Button>
-            </div>
-
-            <div className="sm:hidden -mt-2 flex justify-center">
-              <PWAInstallButton variant="inline" language={language} theme={theme} />
-            </div>
-
-            {/* Calm Unboxed Proof Row */}
-            <div
-              className={`pt-4 border-t flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-1.5 text-xs font-medium ${
-                isDark ? 'border-blue-300/[0.14] text-blue-200/80' : 'border-[#CFE1F9] text-[#2D4F7C]'
-              }`}
-            >
-              <span>{isNe ? '९ लेभल · २३० अध्याय' : '9 Levels · 230 Chapters'}</span>
-              <span aria-hidden="true" className="text-[#0E63E5]">·</span>
-              <span>{isNe ? '१२ अन्तर्क्रियात्मक ल्याब' : '12 Interactive Labs'}</span>
-              <span aria-hidden="true" className="text-[#0E63E5]">·</span>
-              <span>{isNe ? 'नेपाली अडियो र प्रमाणपत्र' : 'Voiceover & Verified Certs'}</span>
-            </div>
-          </motion.div>
-
-          {/* Right 6 Columns: Clean Full Aspect-Ratio Photographic Frame (No Cropped Box Soup) */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-6"
-          >
-            <div
-              className={`rounded-2xl overflow-hidden border ${
-                isDark
-                  ? 'border-blue-300/[0.16] bg-[#0F2040] shadow-[0_24px_56px_-20px_rgba(0,0,0,0.68)]'
-                  : 'border-[#CFE1F9] bg-white shadow-[0_20px_48px_-18px_rgba(10,53,114,0.18)]'
-              }`}
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
-                <img
-                  src={heroStudioImg}
-                  alt={
-                    isNe
-                      ? 'हिमाली दृश्य सहितको आधुनिक नेपाली एआई इन्जिनियरिङ स्टुडियो'
-                      : 'Nepali software engineer working calmly in a sunlit studio overlooking Himalayan peaks'
-                  }
-                  referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  decoding="async"
-                  width={1280}
-                  height={714}
-                  className="w-full h-full object-cover object-center"
-                />
-              </div>
-
-              <div
-                className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-t text-xs ${
-                  isDark
-                    ? 'border-blue-300/[0.12] bg-[#0F2040] text-blue-100'
-                    : 'border-[#E3ECF8] bg-white text-[#2D4F7C]'
-                }`}
-              >
-                <span className="font-semibold text-[#0A3572] dark:text-blue-100">
-                  {isNe
-                    ? 'नेपालमै बनेको, देवनागरी र हिमाली सन्दर्भका लागि'
-                    : 'Crafted in Nepal for Devanagari & local workflows'}
-                </span>
-                <a
-                  href="https://studio.nepalai.tech"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono font-semibold text-[#0E63E5] dark:text-[#60A5FA] hover:underline whitespace-nowrap shrink-0"
-                >
-                  <span>studio.nepalai.tech</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Sleek Full-Width Interactive Capability Workbench (Balanced Horizontal Frame) */}
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
         <div
           className={`rounded-2xl border overflow-hidden ${
             isDark
@@ -511,7 +494,7 @@ export const Hero: React.FC<HeroProps> = ({
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{row.use}</div>
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[11px] font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
+                      <span className="font-numeric text-xs font-semibold text-[#0E63E5] dark:text-[#60A5FA]">
                         {row.cost}
                       </span>
                       <button

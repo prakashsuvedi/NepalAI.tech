@@ -31,6 +31,7 @@ import {
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { CollapsibleSection } from './ui/CollapsibleSection';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch } from '../utils/apiClient';
 import { buildStudioUrl } from '../utils/studioLink';
@@ -1025,7 +1026,13 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
             </div>
 
             <MotionConfig reducedMotion="user">
-              <div className="flex items-center gap-1 border-b border-[#E4E2DC] dark:border-white/[0.08] overflow-x-auto no-scrollbar" role="tablist">
+              <HorizontalScrollStrip
+                className="border-b border-[#E4E2DC] dark:border-white/[0.08]"
+                contentClassName="gap-1"
+                role="tablist"
+                ariaLabel={isNepali ? 'समाचार वर्ग' : 'News categories'}
+                tone={isDark ? 'dark' : 'light'}
+              >
                 {(
                   [
                     { id: 'all', labelEn: 'All AI News', labelNe: 'सबै समाचार' },
@@ -1068,7 +1075,7 @@ export const FreeAIToolsSection: React.FC<FreeAIToolsSectionProps> = ({
                     </motion.button>
                   );
                 })}
-              </div>
+              </HorizontalScrollStrip>
             </MotionConfig>
           </div>
 

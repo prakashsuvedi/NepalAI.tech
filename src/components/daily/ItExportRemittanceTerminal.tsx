@@ -10,7 +10,8 @@ import {
   ShieldCheck, 
   ExternalLink,
   Info,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Share2
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import { calculateItExportRemittance } from '../../utils/nepalItExportEngine';
@@ -19,6 +20,14 @@ import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
 import { AnimatedMoney } from '../ui/AnimatedNumber';
 import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 import { apiFetch } from '../../utils/apiClient';
+import { ShareResultModal } from '../ui/ShareResultModal';
+import {
+  buildToolShareUrl,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+  ViralSharePayload,
+} from '../../utils/shareResultCards';
 
 export interface ItExportRemittanceTerminalProps {
   theme?: ThemeMode;
@@ -33,9 +42,22 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
   const isNe = language === 'ne';
   const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
-  const [inwardAmountUsd, setInwardAmountUsd] = useState<number>(1500);
-  const [nrbBuyRateNpr, setNrbBuyRateNpr] = useState<number>(135.30);
-  const [entityType, setEntityType] = useState<'individual_freelancer' | 'registered_company'>('individual_freelancer');
+  const initialParams = readShareSearchParams();
+
+  const [inwardAmountUsd, setInwardAmountUsd] = useState<number>(() =>
+    readNumberParam(initialParams, 'usd', 1500, 1, 10000000)
+  );
+  const [nrbBuyRateNpr, setNrbBuyRateNpr] = useState<number>(() =>
+    readNumberParam(initialParams, 'rate', 135.30, 50, 500)
+  );
+  const [entityType, setEntityType] = useState<'individual_freelancer' | 'registered_company'>(() =>
+    readEnumParam(
+      initialParams,
+      'entity',
+      ['individual_freelancer', 'registered_company'] as const,
+      'individual_freelancer'
+    )
+  );
   const [freelancerName, setFreelancerName] = useState('Prakash Suvedi');
   const [panNumber, setPanNumber] = useState('609812453');
   const [bankName, setBankName] = useState('Nabil Bank Ltd.');
@@ -47,6 +69,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
   const [copiedLetter, setCopiedLetter] = useState(false);
   const [letterLang, setLetterLang] = useState<'ne' | 'en'>('ne');
   const [rateSyncGen, setRateSyncGen] = useState(0);
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +122,37 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
       tdsAmountNpr: result.tdsAmountNpr,
       netDepositedNpr: result.netDepositedNpr,
       letterText: activeLetter,
+    });
+  };
+
+  const openItExportShare = () => {
+    // Public share URL omits private PAN/bank details for privacy.
+    const shareUrl = buildToolShareUrl('it-export', {
+      usd: inwardAmountUsd,
+      rate: Number(nrbBuyRateNpr.toFixed(2)),
+      entity: entityType,
+    });
+    const entityLabel = entityType === 'individual_freelancer' ? 'Individual Freelancer (5% Final TDS)' : 'Registered IT Company (1% Advance TDS)';
+    setActiveSharePayload({
+      toolSlug: 'it-export',
+      kicker: 'Nepal Income Tax Act · Section 95Ka',
+      title: `$${inwardAmountUsd.toLocaleString()} IT Export Remittance Tax`,
+      subtitle: `${entityLabel} · NRB Rate रू ${nrbBuyRateNpr.toFixed(2)}`,
+      heroLabel: 'NET CREDITED TO NEPAL BANK',
+      heroValue: `NPR ${Math.round(result.netDepositedNpr).toLocaleString('en-IN')}`,
+      heroBadge: `Final TDS (${result.tdsRatePercent}%): रू ${Math.round(result.tdsAmountNpr).toLocaleString('en-IN')}`,
+      metrics: [
+        { label: 'Inward Foreign Wire', value: `$${inwardAmountUsd.toLocaleString()} USD` },
+        { label: 'Gross Equivalent', value: `रू ${Math.round(result.grossAmountNpr).toLocaleString('en-IN')}` },
+        { label: `Section 95Ka TDS (${result.tdsRatePercent}%)`, value: `रू ${Math.round(result.tdsAmountNpr).toLocaleString('en-IN')}`, accent: 'warning' },
+        { label: 'Net Take-Home in Bank', value: `रू ${Math.round(result.netDepositedNpr).toLocaleString('en-IN')}`, accent: 'positive' },
+      ],
+      footnote: 'Section 95Ka Final Withholding Tax · Free Bank Self-Declaration Generator',
+      shareUrl,
+      fileNameBase: `nepalai-it-export-${inwardAmountUsd}usd`,
+      embedTitle: 'Nepal IT Export 5% Final TDS & Bank Letter Calculator',
+      captionEn: `On $${inwardAmountUsd.toLocaleString()} IT export inward remittance in Nepal (Section 95Ka ${result.tdsRatePercent}% final TDS), you receive NPR ${Math.round(result.netDepositedNpr).toLocaleString('en-IN')} net in bank!\n\nGenerate your Nepali/English bank declaration letter free:\n${shareUrl}\n\n#NepalFreelancer #Section95Ka #ITExportNepal #NepalAI`,
+      captionNe: `नेपालमा $${inwardAmountUsd.toLocaleString()} IT Export आम्दानी भित्र्याउँदा दफा ९५(क) अनुसार ${result.tdsRatePercent}% अन्तिम कर कट्टी भई खातामा रू ${Math.round(result.netDepositedNpr).toLocaleString('en-IN')} जम्मा हुन्छ!\n\nबैंक स्वघोषणा पत्र नि:शुल्क बनाउनुहोस्:\n${shareUrl}\n\n#NepalFreelancer #Section95Ka #NepalAI`,
     });
   };
 
@@ -185,7 +239,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
                 min={1}
                 value={inwardAmountUsd}
                 onChange={e => setInwardAmountUsd(Math.max(1, parseFloat(e.target.value) || 0))}
-                className={`w-full rounded-xl px-3 py-2 border outline-none font-mono font-bold tabular-nums ${
+                className={`w-full rounded-xl px-3 py-2 border outline-none font-numeric font-bold ${
                   isDark ? 'border-slate-700 bg-slate-900 text-cyan-300' : 'border-slate-300 bg-slate-50 text-cyan-700'
                 }`}
               />
@@ -200,7 +254,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
                 step={0.01}
                 value={nrbBuyRateNpr}
                 onChange={e => setNrbBuyRateNpr(parseFloat(e.target.value) || 135)}
-                className={`w-full rounded-xl px-3 py-2 border outline-none font-mono tabular-nums ${
+                className={`w-full rounded-xl px-3 py-2 border outline-none font-numeric font-semibold ${
                   isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-slate-50 text-slate-950'
                 }`}
               />
@@ -296,7 +350,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
               isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-300'
             }`}>
               <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Gross Wire ({displayCurrency})</span>
-              <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <div className={`text-lg font-bold font-numeric mt-1 ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 <AnimatedMoney amountNpr={result.grossAmountNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
@@ -304,7 +358,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
               isDark ? 'bg-cyan-950/40 border-cyan-800/40' : 'bg-cyan-50 border-cyan-300'
             }`}>
               <span className={`text-xs font-medium ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>Section 95Ka TDS ({result.tdsRatePercent}%)</span>
-              <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
+              <div className={`text-lg font-bold font-numeric mt-1 ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
                 <AnimatedMoney amountNpr={result.tdsAmountNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
@@ -312,7 +366,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
               isDark ? 'bg-sky-950/40 border-sky-800/40' : 'bg-sky-50 border-sky-300'
             }`}>
               <span className={`text-xs font-medium ${isDark ? 'text-sky-300' : 'text-sky-800'}`}>Net Deposited ({displayCurrency})</span>
-              <div className={`text-lg font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>
+              <div className={`text-lg font-bold font-numeric mt-1 ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>
                 <AnimatedMoney amountNpr={result.netDepositedNpr} currency={displayCurrency} nrbRate={nrbBuyRateNpr} />
               </div>
             </div>
@@ -330,7 +384,7 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
                 <span>{isNe ? 'बैंक स्वघोषणा पत्र (Official Declaration)' : 'Official Bank Declaration Letter'}</span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className={`flex rounded-lg p-0.5 text-xs ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
                   <button
                     type="button"
@@ -351,6 +405,19 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
                     English
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={openItExportShare}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isDark
+                      ? 'border-blue-400/40 bg-blue-500/15 text-blue-200 hover:bg-blue-500/25'
+                      : 'border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                  }`}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{isNe ? 'कार्ड सेयर' : 'Share Card'}</span>
+                </button>
 
                 <button
                   type="button"
@@ -391,6 +458,14 @@ export const ItExportRemittanceTerminal: React.FC<ItExportRemittanceTerminalProp
           </div>
         </ReactiveResultPanel>
       </div>
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </div>
   );
 };

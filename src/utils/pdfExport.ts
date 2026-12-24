@@ -85,14 +85,15 @@ export function exportBrandedPdfDocument(options: BrandedPdfOptions): void {
   <title>${escapeHtml(options.documentTitle)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     @page { size: A4; margin: 16mm 14mm; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 20px;
-      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      font-family: 'Manrope', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums lining-nums;
       color: #0f172a;
       background: #ffffff;
       font-size: 12px;
@@ -100,6 +101,7 @@ export function exportBrandedPdfDocument(options: BrandedPdfOptions): void {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    h1, h2, h3, .brand-name { font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif; }
     .sheet {
       max-width: 780px;
       margin: 0 auto;

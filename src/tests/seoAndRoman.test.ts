@@ -22,6 +22,17 @@ import {
   VOICE_SAMPLE_SCENARIOS,
 } from '../utils/letterDrafter';
 import { buildSitemapXml, escapeXml } from '../utils/sitemapBuilder';
+import {
+  buildEmbedBacklinkHtml,
+  buildToolShareUrl,
+  readBoolParam,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+} from '../utils/shareResultCards';
+import { SEO_PILLAR_GUIDES, buildGuideJsonLd, getGuideBySlug } from '../data/seoPillarGuides';
+import { buildToolSemanticBody } from '../utils/seoPreRenderer';
+import { buildGuideArticleSemanticBody } from '../utils/trustSeo';
 
 console.log('Running Tool SEO & Romanized Nepali Transliteration unit tests...');
 
@@ -35,6 +46,7 @@ const requiredSlugs = [
   'contract-risk',
   'health-translator',
   'sarkari-guide',
+  'nepali-date',
 ];
 for (const slug of requiredSlugs) {
   const meta = getToolSeoBySlug(slug);
@@ -61,9 +73,11 @@ assert.equal(resolveToolFromUrl('/tools/khata-snap', '')?.tab, 'khata');
 assert.equal(resolveToolFromUrl('/tools/contract-risk', '')?.tab, 'contract');
 assert.equal(resolveToolFromUrl('/tools/health-translator', '')?.tab, 'health');
 assert.equal(resolveToolFromUrl('/tools/sarkari-guide', '')?.tab, 'sarkari');
+assert.equal(resolveToolFromUrl('/tools/nepali-date', '')?.tab, 'date');
 assert.equal(resolveToolFromUrl('/', '?tool=ward-letter')?.tab, 'letter');
 assert.equal(getToolSeoByTab('bullion')?.slug, 'bullion');
-assert.equal(TOOL_SEO_REGISTRY.length, 14);
+assert.equal(getToolSeoByTab('date')?.slug, 'nepali-date');
+assert.equal(TOOL_SEO_REGISTRY.length, 15);
 
 // 2b. Ensure centralized bilingual clean URL page SEO registry passes SEO & schema rules
 assert.ok(PAGE_SEO_REGISTRY.length >= 9);
@@ -201,6 +215,7 @@ assert.ok(staticSitemap.includes('hreflang="x-default"'), 'public/sitemap.xml mi
 assert.ok(staticSitemap.includes('<image:image>'), 'public/sitemap.xml missing <image:image>');
 assert.ok(staticSitemap.includes('/tools/income-tax'), 'public/sitemap.xml missing /tools/income-tax');
 assert.ok(staticSitemap.includes('/tools/forex'), 'public/sitemap.xml missing /tools/forex');
+assert.ok(staticSitemap.includes('/tools/nepali-date'), 'public/sitemap.xml missing /tools/nepali-date');
 assert.ok(staticSitemap.includes('/trending/nepal'), 'public/sitemap.xml missing /trending/nepal');
 assert.ok(staticSitemap.includes('/keywords/nepal'), 'public/sitemap.xml missing /keywords/nepal');
 assert.ok(!staticSitemap.includes('/llms.txt</loc>'), 'public/sitemap.xml should not list non-HTML llms.txt');
@@ -216,4 +231,90 @@ assert.ok(staticSitemap.includes('/about'), 'Missing /about in sitemap');
 assert.ok(staticSitemap.includes('/editorial-policy'), 'Missing /editorial-policy in sitemap');
 assert.ok(staticSitemap.includes('/disclaimer'), 'Missing /disclaimer in sitemap');
 
-console.log('✅ All Tool SEO, Sitemap XML, XSL, AI Discovery, Guides, AdSense Trust, Romanized Nepali & Voice-to-PDF tests passed cleanly!');
+// 6. Shareable calculator URLs, param hydration & HTML embed snippet tests
+const evUrl = buildToolShareUrl('ev-tax', { sub: 'tax', cat: 'car', kw: 70, late: 0 }, 'https://nepalai.tech');
+assert.equal(evUrl, 'https://nepalai.tech/tools/ev-tax?sub=tax&cat=car&kw=70&late=0');
+
+const nepseUrl = buildToolShareUrl('nepse', { scrip: 'NABIL', units: 250, buy: 420, sell: 550 }, 'https://nepalai.tech');
+assert.ok(nepseUrl.startsWith('https://nepalai.tech/tools/nepse?scrip=NABIL'));
+
+const parsed = readShareSearchParams('?kw=110&luxury=1&cat=car&invalid=999');
+assert.equal(readNumberParam(parsed, 'kw', 70, 0.5, 250), 110);
+assert.equal(readNumberParam(parsed, 'missing', 70), 70);
+assert.equal(readBoolParam(parsed, 'luxury', false), true);
+assert.equal(readEnumParam(parsed, 'cat', ['2wheeler', 'car'] as const, '2wheeler'), 'car');
+assert.equal(readEnumParam(parsed, 'invalid', ['2wheeler', 'car'] as const, 'car'), 'car');
+
+const embedHtml = buildEmbedBacklinkHtml({
+  toolSlug: 'ev-tax',
+  kicker: 'EV Tax',
+  title: '70 kW EV',
+  subtitle: 'Test',
+  heroLabel: 'Total',
+  heroValue: 'NPR 4,000',
+  metrics: [],
+  footnote: 'NepalAI',
+  shareUrl: evUrl,
+  fileNameBase: 'ev',
+  captionEn: 'Test',
+  captionNe: 'Test',
+  embedTitle: 'Nepal EV Road Tax Calculator',
+});
+assert.ok(embedHtml.includes('href="https://nepalai.tech/tools/ev-tax?sub=tax&cat=car&kw=70&late=0"'));
+assert.ok(embedHtml.includes('Calculate on NepalAI: Nepal EV Road Tax Calculator'));
+
+// 7. Plan 3: 11 Bilingual Pillar Guides, JSON-LD schemas, share links, sitemap coverage & reciprocal tool cross-links
+assert.equal(SEO_PILLAR_GUIDES.length, 11, 'Expected 11 pillar guides');
+for (const guide of SEO_PILLAR_GUIDES) {
+  assert.ok(
+    guide.seoTitleEn.length >= 30 && guide.seoTitleEn.length <= 68,
+    `Guide ${guide.slug} seoTitleEn out of bounds (${guide.seoTitleEn.length}): ${guide.seoTitleEn}`
+  );
+  assert.ok(
+    guide.descriptionEn.length >= 115 && guide.descriptionEn.length <= 165,
+    `Guide ${guide.slug} descriptionEn out of bounds (${guide.descriptionEn.length}): ${guide.descriptionEn}`
+  );
+  assert.ok(
+    staticSitemap.includes(`/guides/${guide.slug}`),
+    `public/sitemap.xml missing /guides/${guide.slug}`
+  );
+
+  const jsonLd = buildGuideJsonLd(guide, 'https://nepalai.tech');
+  const graph = (jsonLd['@graph'] as Array<Record<string, unknown>>) || [];
+  assert.ok(graph.some((node) => node['@type'] === 'Article'), `Missing Article JSON-LD for ${guide.slug}`);
+  assert.ok(graph.some((node) => node['@type'] === 'FAQPage'), `Missing FAQPage JSON-LD for ${guide.slug}`);
+  assert.ok(graph.some((node) => node['@type'] === 'BreadcrumbList'), `Missing BreadcrumbList JSON-LD for ${guide.slug}`);
+
+  const guideShareUrl = buildToolShareUrl(`guides/${guide.slug}`, {}, 'https://nepalai.tech');
+  assert.equal(guideShareUrl, `https://nepalai.tech/guides/${guide.slug}`);
+
+  if (guide.primaryTool) {
+    const ssrArticleHtml = buildGuideArticleSemanticBody(guide, 'https://nepalai.tech');
+    assert.ok(
+      ssrArticleHtml.includes(guide.primaryTool.href),
+      `SSR guide body for ${guide.slug} missing primary tool link ${guide.primaryTool.href}`
+    );
+  }
+}
+
+assert.ok(getGuideBySlug('nepal-income-tax-slabs-salary-guide'));
+assert.ok(getGuideBySlug('nepali-date-bs-ad-tax-calendar-guide'));
+
+const pairedToolChecks: Array<[string, string]> = [
+  ['income-tax', '/guides/nepal-income-tax-slabs-salary-guide'],
+  ['it-export', '/guides/nepal-it-export-section-95ka-tds-guide'],
+  ['nepse', '/guides/nepse-broker-commission-cgt-guide'],
+  ['ev-tax', '/guides/nepal-ev-road-tax-charging-cost-guide'],
+  ['nepali-date', '/guides/nepali-date-bs-ad-tax-calendar-guide'],
+];
+for (const [toolSlug, expectedGuidePath] of pairedToolChecks) {
+  const toolMeta = getToolSeoBySlug(toolSlug);
+  assert.ok(toolMeta, `Missing toolMeta for ${toolSlug}`);
+  const ssrToolHtml = buildToolSemanticBody(toolMeta, 'https://nepalai.tech');
+  assert.ok(
+    ssrToolHtml.includes(expectedGuidePath),
+    `Tool ${toolSlug} SSR body missing reciprocal link to ${expectedGuidePath}`
+  );
+}
+
+console.log('✅ All Tool SEO, Sitemap XML, XSL, AI Discovery, 10 Bilingual Guides, Reciprocal Links, Share Card URLs, AdSense Trust, Romanized Nepali & Voice-to-PDF tests passed cleanly!');

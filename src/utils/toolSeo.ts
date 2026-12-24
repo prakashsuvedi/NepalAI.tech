@@ -21,7 +21,8 @@ export type ToolTabId =
   | 'khata'
   | 'contract'
   | 'health'
-  | 'sarkari';
+  | 'sarkari'
+  | 'date';
 
 export interface ToolSeoMetadata {
   slug: string;
@@ -357,6 +358,29 @@ export const TOOL_SEO_REGISTRY: ToolSeoMetadata[] = [
       'Exact counter-by-counter steps, official government fees & printable A4 PDF checklist',
     ],
     audience: ['All Citizens', 'Students', 'Entrepreneurs', 'Homebuyers'],
+  },
+  {
+    slug: 'nepali-date',
+    tab: 'date',
+    idFragment: '#nepali-date-converter',
+    name: 'Nepali Date Converter Today (BS ↔ AD) & IRD Tax Calendar',
+    title: 'Nepali Date Converter BS to AD & IRD Calendar | NepalAI',
+    description:
+      'Exact Bikram Sambat (BS to AD) Nepali date converter from 2000–2090 BS with Today in Nepal NRB forex, gold rate, age calculator & IRD tax deadlines.',
+    ogTitle: 'Nepali Date Today (BS ↔ AD Converter) & IRD Tax Deadlines',
+    ogDescription:
+      'Convert any Bikram Sambat and Gregorian date (2000–2090 BS), check Nepal Standard Time today, calculate exact age, and track IRD tax filing deadlines.',
+    keywords:
+      'Nepali date today, BS to AD converter, AD to BS Nepali date converter, Bikram Sambat calendar 2083, Nepal fiscal year calendar, IRD tax deadline Nepal',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'All',
+    featureList: [
+      'Exact Bikram Sambat <-> Gregorian date conversion (2000–2090 BS)',
+      'Today in Nepal live morning snapshot (BS date, NRB USD rate, 24K Gold, Kalimati)',
+      'Exact chronological age & Nepali birthday calculator',
+      'Upcoming Nepal IRD VAT, e-TDS, and advance tax installment countdowns',
+    ],
+    audience: ['All Citizens', 'Accountants', 'Students', 'Taxpayers'],
   },
 ];
 

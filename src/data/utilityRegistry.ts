@@ -11,7 +11,7 @@ export interface UtilityItem {
   category: UtilityCategory;
   keywords: string;
   targetPage: AppPage;
-  targetTab?: 'fx' | 'letter' | 'voice' | 'ocr' | 'tax' | 'market' | 'ev' | 'nepse' | 'it_export' | 'bullion' | 'khata' | 'contract' | 'health' | 'sarkari';
+  targetTab?: 'fx' | 'letter' | 'voice' | 'ocr' | 'tax' | 'market' | 'ev' | 'nepse' | 'it_export' | 'bullion' | 'khata' | 'contract' | 'health' | 'sarkari' | 'date';
   modalTrigger?: 'stack_calculator' | 'hamro_ai' | 'consultation';
   icon: string;
   badgeEn?: string;
@@ -336,6 +336,27 @@ export const UTILITY_REGISTRY: UtilityItem[] = [
     sourceMetadata: {
       source: 'Nepal Citizen Service Portals (DoP, DoTM, IRD, OCR, DoLMA, Nepal Police)',
       verifiedYear: '2081/82 BS',
+      isRealTime: true,
+    },
+    status: 'active',
+    quickAction: true,
+  },
+  {
+    id: 'nepali-date-calendar',
+    nameEn: 'Nepali Date Converter (BS ↔ AD) & Tax Calendar',
+    nameNe: 'नेपाली मिति रूपान्तरक (वि.सं. ↔ ई.सं.) र कर पात्रो',
+    descEn: 'Exact Bikram Sambat ↔ Gregorian conversion (2000–2090 BS), Today in Nepal NRB/Gold/Kalimati snapshot, exact age calculator, and IRD tax deadlines.',
+    descNe: 'वि.सं. २०००–२०९० सम्म सटीक नेपाली–अंग्रेजी मिति रूपान्तरक, आजको डलर/सुन/तरकारी दर संक्षेप, उमेर हिसाब र आन्तरिक राजस्व कर म्याद पात्रो।',
+    category: 'financial',
+    keywords: 'nepali date today bs ad converter bikram sambat calendar 2083 tax deadline ird age मिति पात्रो वि सं आजको मिति',
+    targetPage: 'daily',
+    targetTab: 'date',
+    icon: 'CalendarDays',
+    badgeEn: 'Exact 2000–2090 BS',
+    badgeNe: 'सटीक वि.सं. पात्रो',
+    sourceMetadata: {
+      source: 'Nepal Panchanga Nirnayak Committee & IRD Fiscal Schedule',
+      verifiedYear: '2083/84 BS',
       isRealTime: true,
     },
     status: 'active',

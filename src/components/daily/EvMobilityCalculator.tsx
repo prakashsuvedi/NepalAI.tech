@@ -12,7 +12,8 @@ import {
   Check,
   Fuel,
   Info,
-  Printer
+  Printer,
+  Share2
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import { 
@@ -24,6 +25,14 @@ import { exportEvTaxPdf } from '../../utils/pdfExport';
 import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
 import { AnimatedMoney, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
 import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
+import { ShareResultModal } from '../ui/ShareResultModal';
+import {
+  buildToolShareUrl,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+  ViralSharePayload,
+} from '../../utils/shareResultCards';
 
 export interface EvMobilityCalculatorProps {
   theme?: ThemeMode;
@@ -40,22 +49,39 @@ export const EvMobilityCalculator: React.FC<EvMobilityCalculatorProps> = ({
   const isDark = theme === 'dark';
   const isNe = language === 'ne';
 
+  const initialParams = readShareSearchParams();
+
   // Sub-tabs: 'tax' | 'charging' | 'routes'
-  const [subTab, setSubTab] = useState<'tax' | 'charging' | 'routes'>('tax');
+  const [subTab, setSubTab] = useState<'tax' | 'charging' | 'routes'>(() =>
+    readEnumParam(initialParams, 'sub', ['tax', 'charging', 'routes'] as const, 'tax')
+  );
 
   // Road Tax State
-  const [vehicleCategory, setVehicleCategory] = useState<'2wheeler' | 'car' | 'microbus' | 'bus'>('car');
-  const [motorKw, setMotorKw] = useState<number>(70); // Default 70kW
-  const [expiryMonthsLate, setExpiryMonthsLate] = useState<number>(0);
+  const [vehicleCategory, setVehicleCategory] = useState<'2wheeler' | 'car' | 'microbus' | 'bus'>(() =>
+    readEnumParam(initialParams, 'cat', ['2wheeler', 'car', 'microbus', 'bus'] as const, 'car')
+  );
+  const [motorKw, setMotorKw] = useState<number>(() =>
+    readNumberParam(initialParams, 'kw', 70, 0.5, 300)
+  );
+  const [expiryMonthsLate, setExpiryMonthsLate] = useState<number>(() =>
+    readNumberParam(initialParams, 'late', 0, 0, 120)
+  );
   const [copiedTax, setCopiedTax] = useState(false);
 
   // Charging & Energy State
-  const [batteryKwh, setBatteryKwh] = useState<number>(40); // 40 kWh
-  const [timeOfDay, setTimeOfDay] = useState<'peak' | 'normal' | 'off_peak'>('off_peak');
-  const [dailyCommuteKm, setDailyCommuteKm] = useState<number>(35);
+  const [batteryKwh, setBatteryKwh] = useState<number>(() =>
+    readNumberParam(initialParams, 'kwh', 40, 10, 150)
+  );
+  const [timeOfDay, setTimeOfDay] = useState<'peak' | 'normal' | 'off_peak'>(() =>
+    readEnumParam(initialParams, 'tod', ['peak', 'normal', 'off_peak'] as const, 'off_peak')
+  );
+  const [dailyCommuteKm, setDailyCommuteKm] = useState<number>(() =>
+    readNumberParam(initialParams, 'km', 35, 5, 300)
+  );
 
   // Highway Route State
   const [selectedRoute, setSelectedRoute] = useState<'ktm_pkr' | 'ktm_cht' | 'ktm_sindhuli'>('ktm_pkr');
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
 
   const taxResult = calculateEvRoadTax({
     category: vehicleCategory,
@@ -86,6 +112,77 @@ Verified via: nepalai.tech
     navigator.clipboard.writeText(text);
     setCopiedTax(true);
     setTimeout(() => setCopiedTax(false), 2000);
+  };
+
+  const openEvTaxShare = () => {
+    const shareUrl = buildToolShareUrl('ev-tax', {
+      sub: 'tax',
+      cat: vehicleCategory,
+      kw: motorKw,
+      late: expiryMonthsLate,
+    });
+    setActiveSharePayload({
+      toolSlug: 'ev-tax',
+      kicker: 'Nepal EV Road Tax · FY 2081/82',
+      title: `${motorKw} kW Electric ${vehicleCategory.toUpperCase()} Road Tax`,
+      subtitle: taxResult.bracketDescription,
+      heroLabel: 'TOTAL ANNUAL TAX DUE',
+      heroValue: `NPR ${taxResult.totalTaxDueNpr.toLocaleString('en-IN')}`,
+      heroBadge:
+        taxResult.fineAmountNpr > 0
+          ? `Includes ${taxResult.finePercent}% late renewal fine`
+          : 'On-time Bluebook renewal · 0% penalty',
+      metrics: [
+        { label: 'Motor Power Capacity', value: `${motorKw} kW` },
+        { label: 'Annual Base Road Tax', value: `रू ${taxResult.baseTaxNpr.toLocaleString('en-IN')}` },
+        {
+          label: `Late Renewal Fine (${taxResult.finePercent}%)`,
+          value: `रू ${taxResult.fineAmountNpr.toLocaleString('en-IN')}`,
+          accent: taxResult.fineAmountNpr > 0 ? 'warning' : 'positive',
+        },
+        {
+          label: 'Total Payable',
+          value: `रू ${taxResult.totalTaxDueNpr.toLocaleString('en-IN')}`,
+          accent: 'positive',
+        },
+      ],
+      footnote: 'Provincial Motor Vehicle & Transport Management Act · Bagmati & Gandaki',
+      shareUrl,
+      fileNameBase: `nepalai-ev-tax-${motorKw}kw`,
+      embedTitle: 'Nepal EV Road Tax & Bluebook Calculator',
+      captionEn: `My ${motorKw} kW EV annual road tax in Nepal comes to NPR ${taxResult.totalTaxDueNpr.toLocaleString('en-IN')} (${taxResult.finePercent}% late fine).\n\nCheck your EV motor kW slab & Bluebook renewal fees free:\n${shareUrl}\n\n#NepalEV #EVNepal #NepalAI #RoadTaxNepal`,
+      captionNe: `मेरो ${motorKw} kW ईभीको वार्षिक सवारी कर रू ${taxResult.totalTaxDueNpr.toLocaleString('en-IN')} लाग्ने रहेछ (${taxResult.finePercent}% जरिवाना सहित)।\n\nतपाईंको EV को कर र ब्लुबुक शुल्क नि:शुल्क हेर्नुहोस्:\n${shareUrl}\n\n#NepalEV #NepalAI #EVTaxNepal`,
+    });
+  };
+
+  const openEvChargingShare = () => {
+    const shareUrl = buildToolShareUrl('ev-tax', {
+      sub: 'charging',
+      kwh: batteryKwh,
+      tod: timeOfDay,
+      km: dailyCommuteKm,
+    });
+    setActiveSharePayload({
+      toolSlug: 'ev-tax',
+      kicker: 'Nepal EV vs Petrol Cost Engine',
+      title: `EV Running Cost: रू ${chargingResult.costPerKmEvNpr}/km vs Petrol रू ${chargingResult.costPerKmPetrolNpr}/km`,
+      subtitle: `${batteryKwh} kWh battery · ${dailyCommuteKm} km daily commute (${timeOfDay.replace('_', ' ')})`,
+      heroLabel: 'ANNUAL FUEL SAVINGS VS PETROL',
+      heroValue: `NPR ${chargingResult.annualSavingsNpr.toLocaleString('en-IN')}/yr`,
+      heroBadge: `Monthly savings: NPR ${chargingResult.monthlySavingsNpr.toLocaleString('en-IN')}`,
+      metrics: [
+        { label: 'EV Cost per km (NEA)', value: `रू ${chargingResult.costPerKmEvNpr}/km`, accent: 'positive' },
+        { label: 'Petrol Car Cost per km', value: `रू ${chargingResult.costPerKmPetrolNpr}/km`, accent: 'warning' },
+        { label: 'Full Charge Cost', value: `रू ${chargingResult.costPerFullChargeNpr}` },
+        { label: 'Monthly Savings', value: `रू ${chargingResult.monthlySavingsNpr.toLocaleString('en-IN')}`, accent: 'positive' },
+      ],
+      footnote: 'Based on NEA Official Time-of-Day EV Charging Tariff',
+      shareUrl,
+      fileNameBase: `nepalai-ev-savings-${batteryKwh}kwh`,
+      embedTitle: 'Nepal EV vs Petrol Charging Savings Calculator',
+      captionEn: `Driving an EV in Nepal costs just NPR ${chargingResult.costPerKmEvNpr}/km vs NPR ${chargingResult.costPerKmPetrolNpr}/km for petrol — saving NPR ${chargingResult.annualSavingsNpr.toLocaleString('en-IN')}/year!\n\nCompare your commute savings:\n${shareUrl}\n\n#NepalEV #NEACharging #NepalAI`,
+      captionNe: `नेपालमा ईभी चलाउँदा प्रति किमी जम्मा रू ${chargingResult.costPerKmEvNpr} पर्छ (पेट्रोल रू ${chargingResult.costPerKmPetrolNpr}/किमी) — वर्षको रू ${chargingResult.annualSavingsNpr.toLocaleString('en-IN')} बचत!\n\nआफ्नो बचत हिसाब गर्नुहोस्:\n${shareUrl}\n\n#NepalEV #NepalAI`,
+    });
   };
 
   return (
@@ -200,7 +297,7 @@ Verified via: nepalai.tech
                 <label className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                   {isNe ? 'मोटर क्षमता (Electric Motor kW)' : 'Motor Power Rating (kW)'}
                 </label>
-                <span className={`font-mono font-bold text-sm tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{motorKw} kW</span>
+                <span className={`font-numeric font-bold text-sm ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{motorKw} kW</span>
               </div>
               <input
                 type="range"
@@ -271,7 +368,7 @@ Verified via: nepalai.tech
                 <div className="mt-6 space-y-2.5 text-xs">
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>{isNe ? 'वार्षिक सवारी कर (Base Road Tax):' : 'Annual Base Road Tax:'}</span>
-                    <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                    <span className={`font-numeric font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>
                       <AnimatedMoney amountNpr={taxResult.baseTaxNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
                     </span>
                   </div>
@@ -279,7 +376,7 @@ Verified via: nepalai.tech
                   {taxResult.fineAmountNpr > 0 && (
                     <div className={`flex justify-between ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
                       <span>{isNe ? `ढिलाइ जरिवाना (${taxResult.finePercent}% Fine):` : `Late Renewal Penalty (${taxResult.finePercent}%):`}</span>
-                      <span className="font-mono font-bold tabular-nums">
+                      <span className="font-numeric font-bold">
                         + <AnimatedMoney amountNpr={taxResult.fineAmountNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
                       </span>
                     </div>
@@ -289,7 +386,7 @@ Verified via: nepalai.tech
                     isDark ? 'border-slate-800 text-cyan-300' : 'border-slate-300 text-cyan-700'
                   }`}>
                     <span>{isNe ? 'जम्मा तिर्नुपर्ने रकम (Total Due):' : 'Total Payable Amount:'}</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-numeric">
                       <AnimatedMoney amountNpr={taxResult.totalTaxDueNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
                     </span>
                   </div>
@@ -302,7 +399,19 @@ Verified via: nepalai.tech
                 <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {isNe ? 'यातायात व्यवस्था कार्यालय प्रमाणीकरण' : 'Applicable across Bagmati & Gandaki'}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openEvTaxShare}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      isDark
+                        ? 'border-blue-400/40 bg-blue-500/15 text-blue-200 hover:bg-blue-500/25'
+                        : 'border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>{isNe ? 'कार्ड सेयर' : 'Share Card'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -345,7 +454,7 @@ Verified via: nepalai.tech
                 <label className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                   {isNe ? 'ब्याट्री क्षमता (Battery Size kWh)' : 'Battery Capacity (kWh)'}
                 </label>
-                <span className={`font-mono font-bold text-sm tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{batteryKwh} kWh</span>
+                <span className={`font-numeric font-bold text-sm ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{batteryKwh} kWh</span>
               </div>
               <input
                 type="range"
@@ -385,7 +494,7 @@ Verified via: nepalai.tech
                     }`}
                   >
                     <div>{b.label}</div>
-                    <div className="text-xs font-mono mt-0.5">{b.rate}/unit</div>
+                    <div className="text-xs font-numeric font-semibold mt-0.5">{b.rate}/unit</div>
                   </button>
                 ))}
               </div>
@@ -396,7 +505,7 @@ Verified via: nepalai.tech
                 <label className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                   {isNe ? 'दैनिक यात्रा दूरी (Daily Commute Km)' : 'Daily Commute Distance (KM)'}
                 </label>
-                <span className={`font-mono font-bold text-sm tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{dailyCommuteKm} km</span>
+                <span className={`font-numeric font-bold text-sm ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{dailyCommuteKm} km</span>
               </div>
               <input
                 type="range"
@@ -427,7 +536,7 @@ Verified via: nepalai.tech
                     isDark ? 'bg-cyan-950/30 border-cyan-800/40' : 'bg-cyan-50 border-cyan-300'
                   }`}>
                     <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>EV Running Cost</span>
-                    <div className={`text-xl font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
+                    <div className={`text-xl font-bold font-numeric mt-1 ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
                       रू {chargingResult.costPerKmEvNpr} / km
                     </div>
                   </div>
@@ -435,7 +544,7 @@ Verified via: nepalai.tech
                     isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300'
                   }`}>
                     <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Petrol Car Cost</span>
-                    <div className={`text-xl font-bold font-mono mt-1 tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                    <div className={`text-xl font-bold font-numeric mt-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                       रू {chargingResult.costPerKmPetrolNpr} / km
                     </div>
                   </div>
@@ -444,26 +553,36 @@ Verified via: nepalai.tech
                 <div className="mt-6 space-y-2 text-xs">
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Full Battery Charge Cost ({chargingResult.fullChargeUnitsKwh} units):</span>
-                    <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {chargingResult.costPerFullChargeNpr}</span>
+                    <span className={`font-numeric font-bold ${isDark ? 'text-white' : 'text-slate-950'}`}>रू {chargingResult.costPerFullChargeNpr}</span>
                   </div>
                   <div className={`flex justify-between ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                     <span>Monthly Fuel/Energy Savings:</span>
-                    <span className={`font-mono font-bold tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>रू {chargingResult.monthlySavingsNpr.toLocaleString('en-IN')}</span>
+                    <span className={`font-numeric font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>रू {chargingResult.monthlySavingsNpr.toLocaleString('en-IN')}</span>
                   </div>
                   <div className={`pt-2 border-t flex justify-between text-sm font-bold ${
                     isDark ? 'border-slate-800 text-cyan-300' : 'border-slate-300 text-cyan-700'
                   }`}>
                     <span>Annual Net Savings vs Petrol:</span>
-                    <span className="font-mono tabular-nums">रू {chargingResult.annualSavingsNpr.toLocaleString('en-IN')} / year</span>
+                    <span className="font-numeric">रू {chargingResult.annualSavingsNpr.toLocaleString('en-IN')} / year</span>
                   </div>
                 </div>
               </div>
 
-              <div className={`mt-6 p-3 rounded-xl border text-xs flex items-center gap-2 ${
+              <div className={`mt-6 p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-3 ${
                 isDark ? 'bg-slate-900/60 border-slate-800 text-slate-300' : 'bg-white border-slate-300 text-slate-700'
               }`}>
-                <Info className={`h-4 w-4 shrink-0 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                <span>NEA off-peak night charging reduces your running cost to under रू १.८० per kilometer.</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Info className={`h-4 w-4 shrink-0 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
+                  <span>NEA off-peak night charging reduces your running cost to under रू १.८० per kilometer.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={openEvChargingShare}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{isNe ? 'बचत कार्ड सेयर' : 'Share Savings Card'}</span>
+                </button>
               </div>
             </div>
           </ReactiveResultPanel>
@@ -511,11 +630,11 @@ Verified via: nepalai.tech
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-xs">
               <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300'}`}>
                 <div className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Highway Distance</div>
-                <div className={`font-bold text-base font-mono mt-1 tabular-nums ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{routeResult.distanceKm} km</div>
+                <div className={`font-bold text-base font-numeric mt-1 ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>{routeResult.distanceKm} km</div>
               </div>
               <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300'}`}>
                 <div className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Estimated Energy</div>
-                <div className={`font-bold text-base font-mono mt-1 tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>{routeResult.estimatedKwhNeeded} kWh</div>
+                <div className={`font-bold text-base font-numeric mt-1 ${isDark ? 'text-white' : 'text-slate-950'}`}>{routeResult.estimatedKwhNeeded} kWh</div>
               </div>
               <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300'}`}>
                 <div className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Single-Charge Feasible</div>
@@ -525,7 +644,7 @@ Verified via: nepalai.tech
               </div>
               <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300'}`}>
                 <div className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Battery at Destination</div>
-                <div className={`font-bold text-base font-mono mt-1 tabular-nums ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>~{routeResult.batteryRemainingPercent}%</div>
+                <div className={`font-bold text-base font-numeric mt-1 ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>~{routeResult.batteryRemainingPercent}%</div>
               </div>
             </div>
 
@@ -544,6 +663,14 @@ Verified via: nepalai.tech
           </ReactiveResultPanel>
         </div>
       )}
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </div>
   );
 };

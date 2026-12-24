@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { CollapsibleSection } from './ui/CollapsibleSection';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 
 interface ConsultingSectionProps {
   theme?: ThemeMode;
@@ -283,10 +284,12 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
             defaultOpen={false}
             isDark={isDark}
           >
-            <div
-              className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none"
+            <HorizontalScrollStrip
+              className="pb-3"
+              contentClassName="gap-2"
               role="tablist"
-              aria-label="Filter recommended architectures by industry"
+              ariaLabel="Filter recommended architectures by industry"
+              tone={isDark ? 'dark' : 'light'}
             >
               {industries.map((ind) => (
                 <button
@@ -310,7 +313,7 @@ export const ConsultingSection: React.FC<ConsultingSectionProps> = ({
                   {isNepali ? (industryLabelsNe[ind] || ind) : ind}
                 </button>
               ))}
-            </div>
+            </HorizontalScrollStrip>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {objectivesByIndustry[selectedIndustry]?.map((item, i) => (

@@ -8,6 +8,7 @@ import { BentoGridSkeleton } from './BentoGridSkeleton';
 import { AppleTooltip } from './AppleTooltip';
 import { Breadcrumbs } from './ui/Breadcrumbs';
 import { CollapsibleSection } from './ui/CollapsibleSection';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 
 interface NepalToolsDirectoryProps {
   theme?: ThemeMode;
@@ -256,10 +257,12 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
           </div>
 
           {/* Categories */}
-          <div
-            className="mt-4 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs"
+          <HorizontalScrollStrip
+            className="mt-4 pb-2"
+            contentClassName="gap-2 text-xs"
             role="tablist"
-            aria-label="Tool categories filter"
+            ariaLabel="Tool categories filter"
+            tone={isDark ? 'dark' : 'light'}
           >
             {CATEGORIES.map((c) => {
               const isSelected = category === c;
@@ -296,7 +299,7 @@ export const NepalToolsDirectory: React.FC<NepalToolsDirectoryProps> = ({
                 </motion.button>
               );
             })}
-          </div>
+          </HorizontalScrollStrip>
         </MotionConfig>
 
         {/* Nepal Police Cyber Bureau (CIB) Safety Advisory (Collapsible) */}

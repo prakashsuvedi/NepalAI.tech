@@ -18,9 +18,19 @@ export interface GuideFaq {
   answerNe: string;
 }
 
+export type GuideCategory =
+  | 'LLM Basics'
+  | 'Free AI'
+  | 'Learning'
+  | 'Prompting'
+  | 'Developers'
+  | 'Nepal AI'
+  | 'Nepal Tax'
+  | 'Markets & EV';
+
 export interface SeoPillarGuide {
   slug: string;
-  category: 'LLM Basics' | 'Free AI' | 'Learning' | 'Prompting' | 'Developers' | 'Nepal AI';
+  category: GuideCategory;
   titleEn: string;
   titleNe: string;
   seoTitleEn: string;
@@ -36,6 +46,12 @@ export interface SeoPillarGuide {
   summaryEn: string;
   summaryNe: string;
   takeawaysEn: string[];
+  primaryTool?: {
+    slug: string;
+    href: string;
+    labelEn: string;
+    labelNe: string;
+  };
   sections: GuideSection[];
   faqs: GuideFaq[];
   relatedLinks: Array<{ labelEn: string; labelNe: string; href: string }>;
@@ -248,7 +264,7 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
     titleNe: 'निःशुल्क AI सिकाइ रोडम्याप: शून्यदेखि AI बिल्डरसम्म (९ तह)',
     seoTitleEn: 'Free AI Learning Roadmap: Zero to AI Builder | NepalAI',
     descriptionEn:
-      'Follow a structured 9-level free AI learning path in Nepali and English — from basic prompts and cost savings to AI agents, automation, audio narration, and offline study packs.',
+      'Follow a free 9-level bilingual AI learning roadmap from prompt basics and token savings to AI agents, automation, studio narration, and offline packs.',
     descriptionNe:
       'नेपाली र अंग्रेजीमा ९ तहको निःशुल्क AI सिकाइ रोडम्याप — आधारभूत प्रम्प्टदेखि AI एजेन्ट र अटोमेसनसम्म।',
     keywords:
@@ -330,7 +346,7 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
     titleNe: 'प्रम्प्ट इन्जिनियरिङ पूरा गाइड (कपी-पेस्ट टेम्पलेट सहित)',
     seoTitleEn: 'Prompt Engineering Guide & Templates (EN/NE) | NepalAI',
     descriptionEn:
-      'Master reliable prompt engineering with the RTCO formula (Role, Task, Context, Output), few-shot examples, chain-of-thought checks, and bilingual Nepali/English templates.',
+      'Master prompt engineering with the RTCO formula (Role, Task, Context, Output), few-shot examples, verification checks, and Nepali/English templates.',
     descriptionNe:
       'RTCO सूत्र (Role, Task, Context, Output) सहित प्रभावकारी प्रम्प्ट लेख्ने तरिका र नेपाली-अंग्रेजी टेम्पलेटहरू।',
     keywords:
@@ -476,7 +492,7 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
     titleNe: 'नेपालमा व्यावहारिक AI: कर, NEPSE, EV, व्यवसाय र दैनिक जीवन',
     seoTitleEn: 'AI in Nepal: Tax, NEPSE, EV & Business Guide | NepalAI',
     descriptionEn:
-      'Discover practical AI tools tailored to Nepal: IRD income tax FY 2081/82, Section 95Ka 5% IT export TDS, NEPSE CGT, EV road tax, Udharo Khata OCR, contract review, and Sarkari checklists.',
+      'Explore Nepal AI tools for IRD tax FY 2081/82, Section 95Ka 5% IT export TDS, NEPSE CGT, EV road tax, Khata OCR, contract audit, and Sarkari checklists.',
     descriptionNe:
       'नेपालका लागि उपयोगी AI औजारहरू: IRD आयकर, ५% IT निर्यात TDS, NEPSE CGT, EV कर, उधारो खाता OCR र सरकारी काम गाइड।',
     keywords:
@@ -496,6 +512,12 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
       'Combine Devanagari OCR and Romanized Nepali typing to save hours on ward letters, invoices, and credit ledgers.',
       'Switch totals effortlessly between NPR and USD across tax, forex, bullion, EV, and NEPSE tools.',
     ],
+    primaryTool: {
+      slug: 'daily-tools',
+      href: '/daily-tools',
+      labelEn: 'Launch All 15 Daily Tools',
+      labelNe: 'सबै १५ दैनिक उपकरण खोल्नुहोस्',
+    },
     sections: [
       {
         headingEn: 'Top Daily Nepal Workflows Powered by NepalAI',
@@ -513,6 +535,7 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
             ['Remote IT Remittance', '/tools/it-export', '5% / 1% final TDS + bank declaration letter'],
             ['Stock Market Trading', '/tools/nepse', 'SEBON 5-tier commission, CGT & break-even'],
             ['Electric Vehicles', '/tools/ev-tax', 'Provincial kW road tax, delay fine & NEA TOD'],
+            ['Nepali Date & Tax Calendar', '/tools/nepali-date', 'Exact BS↔AD 2000–2090 BS, age & IRD deadlines'],
             ['Gold & Silver Audit', '/tools/bullion', 'Tola/gram, wastage, 2% luxury tax & 13% VAT'],
             ['Shop Credit Ledger', '/tools/khata-snap', 'Handwritten Udharo Khata OCR + reminders'],
             ['Rent & Loan Agreements', '/tools/contract-risk', 'Muluki Civil Code clause risk scan'],
@@ -533,9 +556,419 @@ export const SEO_PILLAR_GUIDES: SeoPillarGuide[] = [
       },
     ],
     relatedLinks: [
-      { labelEn: 'Open All 14 Daily Tools', labelNe: 'सबै १४ दैनिक उपकरण', href: '/daily-tools' },
+      { labelEn: 'Open All 15 Daily Tools', labelNe: 'सबै १५ दैनिक उपकरण', href: '/daily-tools' },
       { labelEn: 'Explore Live Nepal Trends', labelNe: 'लाइभ नेपाल ट्रेन्ड्स', href: '/trending/nepal' },
       { labelEn: 'Read Our Editorial & Verification Policy', labelNe: 'हाम्रो सम्पादकीय नीति', href: '/editorial-policy' },
+    ],
+  },
+  {
+    slug: 'nepal-income-tax-slabs-salary-guide',
+    category: 'Nepal Tax',
+    titleEn: 'Nepal Income Tax Slabs FY 2081/82 & Monthly Salary TDS Guide',
+    titleNe: 'नेपाल आयकर स्ल्याब आ.व. २०८१/८२ र मासिक तलब TDS गाइड',
+    seoTitleEn: 'Nepal Income Tax Slabs FY 2081/82 & Salary TDS | NepalAI',
+    descriptionEn:
+      'Calculate Nepal personal income tax for FY 2081/82, individual vs couple slabs, 1% SST vs SSF exemption, female 10% rebate, and monthly salary TDS.',
+    descriptionNe:
+      'आ.व. २०८१/८२ को एकल र दम्पती आयकर स्ल्याब, १% SST vs SSF छुट, १०% महिला कर छुट र मासिक तलब TDS गणना विधि।',
+    keywords:
+      'Nepal income tax slab 2081/82, Nepal salary TDS calculator, individual vs couple tax Nepal, SSF 1% SST exemption Nepal, female tax rebate Nepal',
+    readingTimeMin: 8,
+    publishedDate: '2026-12-16',
+    updatedDate: '2026-12-24',
+    authorName: 'Prakash Suvedi',
+    authorRole: 'Founder & Lead AI Architect, NepalAI.tech',
+    authorUrl: 'https://prakashsuvedi.com.np',
+    summaryEn:
+      'Under Nepal Income Tax Act and Finance Act 2081/82, resident individuals get NPR 500,000 basic exemption (NPR 600,000 for couples), followed by 10%, 20%, 30%, 36%, and 39% progressive slabs. Enrolled Social Security Fund (SSF) contributors are exempt from the 1% Social Security Tax on the first slab and can deduct up to NPR 500,000 in approved retirement contributions.',
+    summaryNe:
+      'नेपालको आ.व. २०८१/८२ अनुसार अविवाहितले रू. ५ लाख र दम्पतीले रू. ६ लाखसम्म १% सामाजिक सुरक्षा कर तिर्नुपर्छ (SSF मा आवद्ध भए १% लाग्दैन)। त्यसपछि क्रमशः १०%, २०%, ३०%, ३६% र ३९% कर स्ल्याब लागू हुन्छ।',
+    takeawaysEn: [
+      'Individual 1% bracket is NPR 0–500,000; Couple 1% bracket is NPR 0–600,000 (waived when enrolled in SSF).',
+      'Deduct CIT / EPF / SSF (capped at 1/3rd of assessable income or NPR 300k/500k) and life/health insurance premiums before applying tax brackets.',
+      'Female employees earning solely from employment receive an automatic 10% rebate on total computed income tax.',
+    ],
+    primaryTool: {
+      slug: 'income-tax',
+      href: '/tools/income-tax',
+      labelEn: 'Open Nepal Salary & Income Tax Calculator',
+      labelNe: 'नेपाल आयकर क्याल्कुलेटर खोल्नुहोस्',
+    },
+    sections: [
+      {
+        headingEn: '1. FY 2081/82 Progressive Tax Brackets (Individual vs Couple)',
+        headingNe: '१. आ.व. २०८१/८२ आयकर स्ल्याब तालिका (अविवाहित र दम्पती)',
+        paragraphsEn: [
+          'Tax is always calculated on net taxable income after subtracting allowed retirement fund contributions (EPF/CIT up to NPR 300,000 or SSF up to NPR 500,000), life insurance (up to NPR 40,000), health insurance (up to NPR 20,000), and remote area allowances where applicable.',
+        ],
+        paragraphsNe: [
+          'सञ्चय कोष/CIT (रू. ३ लाखसम्म) वा SSF (रू. ५ लाखसम्म), जीवन बीमा (रू. ४० हजार), स्वास्थ्य बीमा (रू. २० हजार) घटाएपछि बचेको करयोग्य आम्दानीमा मात्र स्ल्याब अनुसार कर लाग्छ।',
+        ],
+        table: {
+          headers: ['Tax Band', 'Single Threshold', 'Couple Threshold', 'Tax Rate'],
+          rows: [
+            ['Band 1 (Base)', 'Up to NPR 500,000', 'Up to NPR 600,000', '1% (0% with SSF)'],
+            ['Band 2', 'Next NPR 200,000', 'Next NPR 200,000', '10%'],
+            ['Band 3', 'Next NPR 300,000', 'Next NPR 300,000', '20%'],
+            ['Band 4', 'Next NPR 1,000,000', 'Next NPR 900,000', '30%'],
+            ['Band 5 (Surcharge)', 'NPR 2M to 5M total', 'NPR 2M to 5M total', '36% (30% + 20% addl.)'],
+            ['Band 6 (Top)', 'Above NPR 5,000,000', 'Above NPR 5,000,000', '39% (30% + 30% addl.)'],
+          ],
+        },
+      },
+      {
+        headingEn: '2. Female Tax Rebate, Insurance Deductions & SSF Advantage',
+        headingNe: '२. महिला कर छुट, बीमा कटौती र SSF को फाइदा',
+        paragraphsEn: [
+          'If a female taxpayer’s taxable income consists solely of employment remuneration and she files as an individual, Section 1(11) of Schedule-1 grants a 10% rebate on the resulting income tax (not applicable if electing couple status).',
+        ],
+        paragraphsNe: [
+          'अविवाहित वा एकल करदाताको रूपमा रोजगारीबाट मात्र आम्दानी गर्ने महिला कर्मचारीले कुल आयकरमा १०% छुट पाउनुहुन्छ (दम्पती छनोट गर्दा यो छुट पाइँदैन)।',
+        ],
+        bulletsEn: [
+          'Employee contribution of 11% + Employer 20% (total 31% of basic salary) in SSF saves 1% SST and raises retirement deduction ceiling to NPR 500,000.',
+          'Dashain festival bonus (usually 1 month basic salary) counts inside annual assessable income — factor 13 months when checking year-end TDS.',
+          'Exporting software or IT services? Check Section 95Ka flat 5% TDS before choosing progressive salary slabs.',
+        ],
+        bulletsNe: [
+          'SSF मा आवद्ध हुँदा १% SST छुट र रू. ५ लाखसम्मको अवकाश कोष कटौती सीमा पाइन्छ।',
+          'दशैं बोनस (१३ औं महिना) लाई पनि वार्षिक आम्दानीमा जोडेर TDS योजना बनाउनुहोस्।',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        questionEn: 'How do I estimate my exact monthly take-home salary in Nepal?',
+        answerEn:
+          'Enter your monthly basic salary, allowances, bonus, marital status, and EPF/SSF/CIT deductions in our /tools/income-tax calculator to view annual tax, monthly TDS, SSF savings, and net in-hand pay.',
+        questionNe: 'मेरो मासिक हातमा आउने तलब कसरी हिसाब गर्ने?',
+        answerNe:
+          '/tools/income-tax मा मासिक तलब, भत्ता, बोनस र SSF/EPF विवरण राख्नेबित्तिकै मासिक TDS र हातमा आउने खुद तलब देख्न सकिन्छ।',
+      },
+      {
+        questionEn: 'When should a married couple file as Couple vs two Singles?',
+        answerEn:
+          'If only one spouse earns an income, filing as a Couple raises the 1% band to NPR 600,000. If both spouses earn taxable salaries, filing separately gives each spouse a full NPR 500,000 base band plus separate insurance deductions.',
+        questionNe: 'दम्पती र एकल मध्ये कुन रोज्दा कर कम लाग्छ?',
+        answerNe:
+          'एक जनाको मात्र आम्दानी छ भने दम्पती रोज्दा रू. ६ लाख बेस स्ल्याब पाइन्छ; दुवै जनाले कमाउनुहुन्छ भने छुट्टाछुट्टै एकल फाइल गर्दा धेरै बचत हुन्छ।',
+      },
+    ],
+    relatedLinks: [
+      { labelEn: 'Run Income Tax Calculator', labelNe: 'आयकर क्याल्कुलेटर चलाउनुहोस्', href: '/tools/income-tax' },
+      { labelEn: 'Compare 5% IT Export Section 95Ka', labelNe: '५% IT निर्यात कर गाइड', href: '/guides/nepal-it-export-section-95ka-tds-guide' },
+      { labelEn: 'Check IRD Tax Deadlines Calendar', labelNe: 'नेपाली कर पात्रो हेर्नुहोस्', href: '/tools/nepali-date' },
+    ],
+  },
+  {
+    slug: 'nepal-it-export-section-95ka-tds-guide',
+    category: 'Nepal Tax',
+    titleEn: 'Nepal 5% IT Export Tax (Section 95Ka) & Remittance Guide',
+    titleNe: 'नेपाल ५% IT निर्यात कर (दफा ९५क) र विदेशी मुद्रा गाइड',
+    seoTitleEn: 'Nepal 5% IT Export Tax Section 95Ka & Remittance | NepalAI',
+    descriptionEn:
+      'Understand Section 95Ka final withholding tax on Nepal software and freelance export earnings, 5% resident vs 1% export-service TDS, and bank declarations.',
+    descriptionNe:
+      'दफा ९५(क) अन्तर्गत सफ्टवेयर, रिमोट जब र फ्रिल्यान्स विदेशी आम्दानीमा लाग्ने ५% कर, बैंक घोषणा पत्र र भ्याट नियम गाइड।',
+    keywords:
+      'Section 95Ka Nepal tax, 5% IT export TDS Nepal, freelance tax Nepal USD, Upwork remote developer tax Nepal, foreign currency remittance bank letter',
+    readingTimeMin: 7,
+    publishedDate: '2026-12-17',
+    updatedDate: '2026-12-24',
+    authorName: 'Prakash Suvedi',
+    authorRole: 'Founder & Lead AI Architect, NepalAI.tech',
+    authorUrl: 'https://prakashsuvedi.com.np',
+    summaryEn:
+      'Resident individuals in Nepal receiving foreign currency for software development, consulting, design, or digital freelance services face a flat final 5% TDS withheld automatically by the Nepali bank upon inward remittance (reduced 1% / 2.5% brackets apply to registered specific BPO/export categories as amended). With Section 95Ka final withholding, remote earners avoid climbing into 20%–36% progressive brackets on those remittances.',
+    summaryNe:
+      'नेपालका बासिन्दा व्यक्तिले विदेशबाट सफ्टवेयर, डिजाइन वा फ्रिल्यान्स कामबापत बैंकमार्फत विदेशी मुद्रा भित्र्याउँदा बैंकले नै दफा ९५(क) अनुसार ५% अन्तिम कर कट्टी (TDS) गर्छ, जसले गर्दा उच्च आयकर स्ल्याबबाट जोगिन सकिन्छ।',
+    takeawaysEn: [
+      'Banks in Nepal withhold 5% (or applicable Section 95Ka rate) directly when converting USD/EUR freelance/IT inward wires into NPR.',
+      'Exported digital services consumed outside Nepal are zero-rated (0% VAT), even when total volume exceeds normal thresholds.',
+      'Keep clear client invoices, SWIFT receipts, and bank inward remittance certificates for PAN/IRD audit readiness.',
+    ],
+    primaryTool: {
+      slug: 'it-export',
+      href: '/tools/it-export',
+      labelEn: 'Open Section 95Ka IT Export & Remittance Calculator',
+      labelNe: 'दफा ९५(क) IT निर्यात कर क्याल्कुलेटर खोल्नुहोस्',
+    },
+    sections: [
+      {
+        headingEn: '1. Progressive Salary Tax vs Section 95Ka Final TDS',
+        headingNe: '१. सामान्य आयकर स्ल्याब vs दफा ९५(क) अन्तिम कर',
+        paragraphsEn: [
+          'For a Nepali remote software engineer earning $2,500/month (~NPR 335,000/month, ~NPR 4.02M/year), regular progressive slabs would charge over NPR 950,000 in annual tax. Under Section 95Ka final withholding at 5%, total tax is roughly NPR 201,000 — saving hundreds of thousands in legal after-tax income.',
+        ],
+        paragraphsNe: [
+          'मासिक $२,५०० (वार्षिक रू. ४० लाख+) कमाउने रिमोट डेभलपरले सामान्य आयकर स्ल्याबमा कर तिर्दा रू. ९.५ लाखभन्दा बढी तिर्नुपर्थ्यो भने दफा ९५(क) को ५% अन्तिम TDS ले कर मात्र रू. २ लाख वरिपरि सीमित हुन्छ।',
+        ],
+        table: {
+          headers: ['Compliance Item', 'Requirement in Nepal', 'Practical Tip'],
+          rows: [
+            ['Bank TDS Deduction', '5% on inward IT / consulting remittance', 'Confirm PAN is linked to your bank account'],
+            ['VAT Status on Exports', '0% Zero-Rated if consumed outside Nepal', 'Keep foreign client contract & SWIFT proof'],
+            ['Bank Declaration Letter', 'Source-of-funds + Section 95Ka note', 'Generate ready letter inside /tools/it-export'],
+            ['Local Nepali Clients', 'Taxed under standard 1%–39% / 15% rules', 'Track domestic vs export revenue separately'],
+          ],
+        },
+      },
+      {
+        headingEn: '2. Avoiding Bank Compliance Holds on Foreign Wires',
+        headingNe: '२. विदेशी मुद्रा आउँदा बैंक होल्ड कसरी रोक्ने?',
+        paragraphsEn: [
+          'Nepali commercial banks must verify the purpose of inward remittances under NRB anti-money-laundering circulars. Submitting a clean English/Nepali service agreement, monthly invoice, and Section 95Ka tax-purpose declaration letter clears wires within hours.',
+        ],
+        paragraphsNe: [
+          'नेपाल राष्ट्र बैंकको नियमअनुसार बैंकलाई आम्दानीको स्रोत खुलाउनुपर्छ। सम्झौता पत्र, मासिक बिल र दफा ९५(क) घोषणा पत्र पठाएमा रकम छिटो खातामा आउँछ।',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        questionEn: 'Does Section 95Ka 5% TDS count as final tax for freelancers?',
+        answerEn:
+          'Yes — for resident natural persons receiving foreign exchange for prescribed software/consultancy/digital services through Nepali banking channels, Section 95Ka withholding acts as final tax on that remittance income.',
+        questionNe: 'के दफा ९५(क) को ५% TDS अन्तिम कर हो?',
+        answerNe:
+          'हो, नेपाली बैंकमार्फत सफ्टवेयर, परामर्श वा डिजिटल सेवा निर्यातबापत आउने विदेशी मुद्रामा काटिने ५% कर व्यक्तिगत बासिन्दाका लागि अन्तिम कर मानिन्छ।',
+      },
+    ],
+    relatedLinks: [
+      { labelEn: 'Calculate Net Export Pay & Letter', labelNe: 'निर्यात आम्दानी र बैंक पत्र बनाउनुहोस्', href: '/tools/it-export' },
+      { labelEn: 'Compare NRB USD/NPR Rates', labelNe: 'NRB विनिमय दर हेर्नुहोस्', href: '/tools/forex' },
+      { labelEn: 'Read Salary Tax Slab Guide', labelNe: 'नेपाल आयकर स्ल्याब गाइड', href: '/guides/nepal-income-tax-slabs-salary-guide' },
+    ],
+  },
+  {
+    slug: 'nepse-broker-commission-cgt-guide',
+    category: 'Markets & EV',
+    titleEn: 'NEPSE Broker Commission Slabs, SEBON Fee & CGT Calculator Guide',
+    titleNe: 'NEPSE ब्रोकर कमिसन, SEBON शुल्क र पुँजीगत लाभकर (CGT) गाइड',
+    seoTitleEn: 'NEPSE Broker Commission, SEBON Fee & CGT Rates | NepalAI',
+    descriptionEn:
+      'Complete NEPSE share trading fee breakdown: 5-tier broker commission slabs, 0.015% SEBON fee, Rs 25 DP charge, and 5% vs 7.5% Capital Gains Tax (CGT).',
+    descriptionNe:
+      'NEPSE शेयर किनबेच शुल्क: ब्रोकर कमिसन स्ल्याब, ०.०१५% SEBON शुल्क, रू. २५ DP शुल्क र ५% वा ७.५% पुँजीगत लाभकर (CGT) पूरा विवरण।',
+    keywords:
+      'NEPSE broker commission rate, NEPSE CGT 5% vs 7.5%, SEBON fee 0.015%, MeroShare WACC DP charge, NEPSE break even calculator',
+    readingTimeMin: 7,
+    publishedDate: '2026-12-18',
+    updatedDate: '2026-12-24',
+    authorName: 'Prakash Suvedi',
+    authorRole: 'Founder & Lead AI Architect, NepalAI.tech',
+    authorUrl: 'https://prakashsuvedi.com.np',
+    summaryEn:
+      'Every NEPSE buy and sell transaction includes three fixed costs: tiered broker commission (0.36% down to 0.27%, minimum NPR 10), SEBON regulatory fee (0.015%), and CDS/MeroShare DP charge (NPR 25 per scrip per transaction). On profitable sales, individuals pay 7.5% Capital Gains Tax (CGT) for shares held under 365 days or 5% CGT for long-term holdings over 365 days.',
+    summaryNe:
+      'NEPSE मा शेयर किन्दा वा बेच्दा ब्रोकर कमिसन (०.३६% देखि ०.२७% सम्म), ०.०१५% SEBON शुल्क र रू. २५ DP शुल्क लाग्छ। नाफामा ३६५ दिनभन्दा कम राखेमा ७.५% र ३६५ दिनभन्दा बढी राखेमा ५% पुँजीगत लाभकर (CGT) लाग्छ।',
+    takeawaysEn: [
+      'Always calculate your true break-even price including both buy-side fees and sell-side fees (~0.8%–1.1% total round-trip drag).',
+      'Holding shares for 366+ days drops individual CGT from 7.5% to 5% (saving a third of your tax bill).',
+      'Update MeroShare My Purchase Source / WACC accurately after bonus or right shares so TMS/broker does not over-deduct CGT.',
+    ],
+    primaryTool: {
+      slug: 'nepse',
+      href: '/tools/nepse',
+      labelEn: 'Open NEPSE Commission, WACC & CGT Calculator',
+      labelNe: 'NEPSE कमिसन र CGT क्याल्कुलेटर खोल्नुहोस्',
+    },
+    sections: [
+      {
+        headingEn: '1. SEBON 5-Tier Equity Broker Commission & Taxes',
+        headingNe: '१. SEBON ब्रोकर कमिसन स्ल्याब र शुल्क तालिका',
+        paragraphsEn: [
+          'SEBON revised equity brokerage rates downward across five turnover tiers. Institutional investors pay 10% CGT on realized gains, whereas retail individuals pay 5% (>365 days) or 7.5% (≤365 days).',
+        ],
+        paragraphsNe: [
+          'कारोबार रकमअनुसार ब्रोकर कमिसन पाँच तहमा घट्दै जान्छ। संस्थागत लगानीकर्तालाई १०% CGT लाग्छ भने व्यक्तिगत लगानीकर्तालाई अवधिअनुसार ५% वा ७.५% लाग्छ।',
+        ],
+        table: {
+          headers: ['Transaction Amount (NPR)', 'Broker Commission Rate', 'Extra Fixed Fees'],
+          rows: [
+            ['Up to NPR 50,000', '0.36% (min NPR 10)', '+ 0.015% SEBON + NPR 25 DP'],
+            ['NPR 50,001 to 500,000', '0.33%', '+ 0.015% SEBON + NPR 25 DP'],
+            ['NPR 500,001 to 2,000,000', '0.31%', '+ 0.015% SEBON + NPR 25 DP'],
+            ['NPR 2,000,001 to 10,000,000', '0.27%', '+ 0.015% SEBON + NPR 25 DP'],
+            ['Above NPR 10,000,000', '0.24%', '+ 0.015% SEBON + NPR 25 DP'],
+          ],
+        },
+      },
+      {
+        headingEn: '2. Understanding Break-Even & WACC Averaging',
+        headingNe: '२. ब्रेक-इभन मूल्य र WACC औसत गणना',
+        paragraphsEn: [
+          'Because DP fee (NPR 25 + NPR 25 = NPR 50 round-trip) hits small lots proportionally harder, selling a tiny 10-unit IPO lot right above NPR 100 needs a noticeable margin just to cover NPR 70+ combined buy/sell expenses.',
+        ],
+        paragraphsNe: [
+          'सानो कित्ता (जस्तै १० कित्ता IPO) बेच्दा रू. २५-२५ दुवैतर्फ DP शुल्क लाग्ने भएकाले थोरै रकममा बिक्री गर्दा कुल शुल्क प्रतिशत अलि बढी देखिन्छ।',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        questionEn: 'How much profit tax (CGT) applies on NEPSE IPO shares?',
+        answerEn:
+          'Individual investors pay 7.5% CGT if sold within 365 days of allotment/credit date, and 5% CGT if held longer than 365 days. Losses cannot automatically offset gains across brokers for individuals.',
+        questionNe: 'IPO शेयर बेच्दा कति प्रतिशत लाभकर (CGT) लाग्छ?',
+        answerNe:
+          'बाँडफाँट भएको ३६५ दिनभित्र बेचेमा नाफाको ७.५% र ३६५ दिन कटेपछि बेचेमा ५% पुँजीगत लाभकर लाग्छ।',
+      },
+    ],
+    relatedLinks: [
+      { labelEn: 'Run Live NEPSE CGT Calculator', labelNe: 'NEPSE CGT क्याल्कुलेटर', href: '/tools/nepse' },
+      { labelEn: 'Check Bullion & Gold Tola Rates', labelNe: 'सुनचाँदी तोला दर जाँच', href: '/tools/bullion' },
+      { labelEn: 'Track Nepal Market Trends', labelNe: 'नेपाल बजार ट्रेन्ड्स', href: '/trending/nepal' },
+    ],
+  },
+  {
+    slug: 'nepal-ev-road-tax-charging-cost-guide',
+    category: 'Markets & EV',
+    titleEn: 'Nepal EV Road Tax Rates, Delay Fines & NEA Charging Cost Guide',
+    titleNe: 'नेपाल EV सवारी कर, जरिवाना र NEA चार्जिङ खर्च गाइड',
+    seoTitleEn: 'Nepal EV Road Tax Rates & NEA Charging Cost Guide | NepalAI',
+    descriptionEn:
+      'Compare Nepal Bagmati & provincial EV annual road tax by motor kW, delay fine schedule, NEA home vs DC fast-charging rates, and EV vs petrol savings.',
+    descriptionNe:
+      'बागमती र अन्य प्रदेशको मोटर kW अनुसारको EV सवारी कर, नवीकरण विलम्ब जरिवाना, NEA चार्जिङ खर्च र पेट्रोल गाडीसँग तुलना।',
+    keywords:
+      'Nepal EV road tax 2081/82, Bagmati province EV tax kW, NEA EV charging rate per kWh, BYD Atto 3 Tata Nexon road tax Nepal, EV vs petrol savings Nepal',
+    readingTimeMin: 7,
+    publishedDate: '2026-12-19',
+    updatedDate: '2026-12-24',
+    authorName: 'Prakash Suvedi',
+    authorRole: 'Founder & Lead AI Architect, NepalAI.tech',
+    authorUrl: 'https://prakashsuvedi.com.np',
+    summaryEn:
+      'Electric vehicle annual road tax in Nepal is structured by peak motor kilowatt (kW) rating across provincial Transport Management Offices (DotM). While Bagmati Province charges NPR 3,000–5,500 for most private 50–125 kW EVs, running electricity via NEA’s off-peak home tariff (~NPR 5.10/kWh) costs around NPR 0.90 per km — over 10× cheaper per kilometer than petrol cars.',
+    summaryNe:
+      'नेपालमा विद्युतीय सवारी (EV) को वार्षिक कर मोटर क्षमता (kW) अनुसार तोकिएको हुन्छ। घरको अफ-पिक NEA बिजुलीबाट चार्ज गर्दा प्रति किमी खर्च करिब रू. १ भन्दा कम पर्छ, जुन पेट्रोल गाडीभन्दा १० गुणा सस्तो हो।',
+    takeawaysEn: [
+      'Private electric cars pay annual kW road tax across brackets (≤50 kW, 51–125 kW, 126–200 kW, >200 kW) plus Bluebook renewal.',
+      'Renewing within the fiscal grace window avoids progressive 5% → 10% → 20% → 32% late fines.',
+      'Home charging on Time-of-Day (TOD) off-peak night tariff cuts charging cost to roughly NPR 0.85–1.20/km compared to NPR 12–16/km on petrol.',
+    ],
+    primaryTool: {
+      slug: 'ev-tax',
+      href: '/tools/ev-tax',
+      labelEn: 'Open Nepal EV Road Tax & Charging Calculator',
+      labelNe: 'नेपाल EV कर र चार्जिङ क्याल्कुलेटर खोल्नुहोस्',
+    },
+    sections: [
+      {
+        headingEn: '1. Private EV Annual Road Tax Tiers (Representative Bagmati Schedule)',
+        headingNe: '१. निजी EV वार्षिक सवारी कर दर (मोटर kW अनुसार)',
+        paragraphsEn: [
+          'Check your Bluebook’s exact kW rating and province before visiting Yatayat Karyalaya. Electric 2-wheelers (scooters) have even lower wattage tiers.',
+        ],
+        paragraphsNe: [
+          'ब्लूबुकमा उल्लेखित मोटर क्षमता (kW) र प्रदेशअनुसार वार्षिक कर र नवीकरण शुल्क फरक पर्छ।',
+        ],
+        table: {
+          headers: ['EV Motor Capacity (Private Car)', 'Indicative Annual Road Tax', 'Late Fine Escalation'],
+          rows: [
+            ['Up to 50 kW (Compact EVs)', 'NPR 3,000', '5% (30 days) → 32% (after FY)'],
+            ['51 kW to 125 kW (Most SUVs / Sedans)', 'NPR 4,000 – 5,000', 'Progressive DOTM delay penalty'],
+            ['126 kW to 200 kW', 'NPR 5,500 – 10,000', 'Includes Bluebook renewal stamp'],
+            ['Above 200 kW', 'NPR 15,000+', 'Higher luxury motor bracket'],
+          ],
+        },
+      },
+      {
+        headingEn: '2. NEA Charging Cost vs Petrol Fuel Per Kilometer',
+        headingNe: '२. NEA चार्जिङ र पेट्रोल खर्च तुलना (प्रति किमी)',
+        paragraphsEn: [
+          'A typical 15 kWh/100 km EV charged overnight at home spends ~NPR 150 for 150–180 km of city driving in Kathmandu Valley, while highway DC fast chargers run NPR 9–14/kWh depending on time slot.',
+        ],
+        paragraphsNe: [
+          'घरमा राति चार्ज गर्दा करिब रू. १५० को बिजुलीले १५०–१८० किमी गुड्न सकिन्छ, जुन दैनिक कार्यालय जाने परिवारका लागि ठूलो बचत हो।',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        questionEn: 'How much are EV delay fines if Bluebook renewal is overdue?',
+        answerEn:
+          'Transport offices apply progressive fines after expiration — 5% within the initial 30-day window, rising to 10%, 20%, and 32% beyond fiscal cutoff. Use /tools/ev-tax to compute exact principal + penalty before going to Yatayat.',
+        questionNe: 'ब्लूबुक नवीकरण म्याद नाघे कति जरिवाना लाग्छ?',
+        answerNe:
+          'म्याद नाघेको अवधिअनुसार ५%, १०%, २०% हुँदै ३२% सम्म विलम्ब शुल्क लाग्न सक्छ। यातायात जानुअघि /tools/ev-tax मा हिसाब जाँच्नुहोस्।',
+      },
+    ],
+    relatedLinks: [
+      { labelEn: 'Calculate EV Tax & Savings', labelNe: 'EV कर र बचत हिसाब गर्नुहोस्', href: '/tools/ev-tax' },
+      { labelEn: 'Check Sarkari Renewal Checklist', labelNe: 'सरकारी नवीकरण गाइड', href: '/tools/sarkari-guide' },
+      { labelEn: 'Verify BS/AD Expiry Date', labelNe: 'नेपाली मिति रूपान्तरण', href: '/tools/nepali-date' },
+    ],
+  },
+  {
+    slug: 'nepali-date-bs-ad-tax-calendar-guide',
+    category: 'Nepal AI',
+    titleEn: 'Nepali Date Converter (BS to AD) & IRD Fiscal Calendar Guide',
+    titleNe: 'नेपाली मिति रूपान्तरण (BS↔AD) र आ.व. कर पात्रो गाइड',
+    seoTitleEn: 'Nepali Date Converter (BS to AD) & IRD Calendar | NepalAI',
+    descriptionEn:
+      'Convert Bikram Sambat (BS) and Gregorian (AD) dates from 2000–2090 BS, calculate exact age, and track Nepal FY Shrawan–Ashadh IRD tax & VAT deadlines.',
+    descriptionNe:
+      'वि.सं. २००० देखि २०९० सम्म BS↔AD मिति रूपान्तरण, सटीक उमेर गणना र नेपाल सरकार तथा IRD को मासिक कर/VAT म्याद पात्रो गाइड।',
+    keywords:
+      'Nepali date converter BS to AD, today Nepali date Bikram Sambat, age calculator BS date, Nepal fiscal year calendar IRD VAT deadline 25th',
+    readingTimeMin: 6,
+    publishedDate: '2026-12-23',
+    updatedDate: '2026-12-24',
+    authorName: 'Prakash Suvedi',
+    authorRole: 'Founder & Lead AI Architect, NepalAI.tech',
+    authorUrl: 'https://prakashsuvedi.com.np',
+    summaryEn:
+      'Nepal’s official Bikram Sambat (BS) calendar runs roughly 56 years and 8.5 months ahead of the Gregorian (AD) calendar, with month lengths between 29 and 32 days that shift every year. Converting BS birthdates, Lalpurja registrations, and Shrawan–Ashadh fiscal tax deadlines accurately requires verified lunar-solar month tables for 2000–2090 BS.',
+    summaryNe:
+      'नेपालको आधिकारिक विक्रम संवत् (वि.सं.) पात्रो अंग्रेजी (AD) भन्दा करिब ५६ वर्ष ८.५ महिना अगाडि हुन्छ र प्रत्येक महिनाको दिन २९ देखि ३२ बीच बदलिन्छ। नागरिकता, लालपुर्जा र श्रावण–असारको कर म्याद मिलाउन प्रमाणित वि.सं. २०००–२०९० तालिका आवश्यक पर्छ।',
+    takeawaysEn: [
+      'Convert any date between 2000 BS (1943 AD) and 2090 BS (2034 AD) using Nepal Standard Time (UTC+05:45).',
+      'Nepal’s fiscal year runs Shrawan 1 to Ashadh End — VAT & withholding TDS returns are normally due by the 25th of the following BS month.',
+      'Calculate exact BS & AD chronological age in years, months, days, and days remaining until your next birthday for Loksewa or passport forms.',
+    ],
+    primaryTool: {
+      slug: 'nepali-date',
+      href: '/tools/nepali-date',
+      labelEn: 'Open Nepali Date (BS↔AD) & Tax Calendar Tool',
+      labelNe: 'नेपाली मिति र कर पात्रो खोल्नुहोस्',
+    },
+    sections: [
+      {
+        headingEn: '1. Why BS↔AD Date Conversion Cannot Use a Fixed Offset',
+        headingNe: '१. वि.सं. बाट ई.सं. रूपान्तरण किन साधारण जोड-घटाउ होइन?',
+        paragraphsEn: [
+          'Unlike Gregorian months where only February shifts between 28 and 29 days, Bikram Sambat month lengths (29, 30, 31, or 32 days) change every single year based on solar sankranti calculations. Subtracting 56 years and 8 months works only approximately — official passport, Loksewa, and IRD filings must use an exact calendar table.',
+        ],
+        paragraphsNe: [
+          'वि.सं. का वैशाखदेखि चैतसम्मका महिना २९ देखि ३२ दिनका हुन्छन् र प्रत्येक वर्ष फरक पर्छन्। नागरिकता, राहदानी र लोकसेवा फारममा अनुमानित ५६ वर्ष घटाउँदा मिति बिग्रन सक्छ।',
+        ],
+        table: {
+          headers: ['Nepal Fiscal Milestone', 'BS Month Window', 'Key Compliance Action'],
+          rows: [
+            ['Monthly VAT & TDS Return', '25th of Next BS Month', 'Submit IRD e-TDS & VAT return by the 25th'],
+            ['Q1 / Poush Installment', 'End of Poush', '40% estimated corporate/business tax installment'],
+            ['Q2 / Chaitra Installment', 'End of Chaitra', '70% cumulative estimated tax installment'],
+            ['Q3 / Fiscal Close', 'End of Ashadh', '100% installment & annual salary TDS reconciliation'],
+          ],
+        },
+      },
+    ],
+    faqs: [
+      {
+        questionEn: 'Can I convert a BS date of birth to AD and compute Loksewa age?',
+        answerEn:
+          'Yes. Switch to the BS→AD or Age tab inside /tools/nepali-date to get the exact AD date plus years, months, days, and next birthday countdown.',
+        questionNe: 'के नागरिकताको वि.सं. जन्ममितिबाट ई.सं. र सटीक उमेर निकाल्न मिल्छ?',
+        answerNe:
+          'मिल्छ। /tools/nepali-date भित्र वि.सं. जन्ममिति राखेर ई.सं. मिति र लोकसेवा/राहदानीका लागि वर्ष, महिना, दिन सहितको उमेर तुरुन्तै हेर्न सकिन्छ।',
+      },
+    ],
+    relatedLinks: [
+      { labelEn: 'Open BS↔AD & Age Converter', labelNe: 'BS↔AD र उमेर क्याल्कुलेटर', href: '/tools/nepali-date' },
+      { labelEn: 'Draft Ward Letters in Unicode', labelNe: 'नेपाली वडा निवेदन स्टुडियो', href: '/tools/ward-letter' },
+      { labelEn: 'Read Salary Income Tax Guide', labelNe: 'नेपाल आयकर स्ल्याब गाइड', href: '/guides/nepal-income-tax-slabs-salary-guide' },
     ],
   },
 ];

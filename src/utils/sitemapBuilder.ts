@@ -129,7 +129,7 @@ export function buildSitemapXml(options: BuildSitemapOptions): string {
     );
   }
 
-  // 2. All 14 Individual Utility Tool Pages with bilingual hreflang & image metadata
+  // 2. All Individual Utility Tool Pages with bilingual hreflang & image metadata
   for (const tool of TOOL_SEO_REGISTRY) {
     const loc = `${cleanOrigin}/tools/${tool.slug}`;
     const langLinks = buildHreflangBlock(loc);

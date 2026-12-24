@@ -8,6 +8,7 @@ import {
   Printer,
   RotateCcw,
   ShieldCheck,
+  Share2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -18,6 +19,8 @@ import { AcademyCertificateCard } from './AcademyCertificateCard';
 import { QuizVocabText } from './QuizVocabText';
 import { getAuthHeaders } from '../../services/studioAdminService';
 import { safeFetchJson } from '../../utils/apiClient';
+import { ShareResultModal } from '../ui/ShareResultModal';
+import { getPublicOrigin, ViralSharePayload } from '../../utils/shareResultCards';
 
 export interface LevelExamResult {
   level: number;
@@ -87,6 +90,7 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
   const [result, setResult] = useState<LevelExamResult | null>(existingResult || null);
   const [registering, setRegistering] = useState(false);
   const [registerStatus, setRegisterStatus] = useState<string | null>(null);
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
 
   const examQuestions: ExamQuestionItem[] = useMemo(() => {
     const collected: ExamQuestionItem[] = [];
@@ -558,7 +562,45 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
                           : `Verified Pass Score: ${result.scorePct}%`)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const certId = result.certificateId || `NAI-L${levelInfo.level}-PREVIEW`;
+                      const holder = learnerName || (isNe ? 'नेपालएआई विद्यार्थी' : 'NepalAI Graduate');
+                      const credential = isNe ? levelInfo.credentialNe : levelInfo.credentialEn;
+                      const verifyUrl = `${getPublicOrigin()}/learn?cert=${encodeURIComponent(certId)}`;
+                      setActiveSharePayload({
+                        toolSlug: 'learn',
+                        kicker: `NepalAI Academy · Level ${levelInfo.level} Credential`,
+                        title: credential,
+                        subtitle: `Awarded to ${holder} · Level ${levelInfo.level}: ${levelInfo.titleEn}`,
+                        heroLabel: 'VERIFIED LEVEL GRADUATE',
+                        heroValue: holder,
+                        heroBadge: `Final Exam Score ${result.scorePct}% · ${lessons.length} Chapters`,
+                        metrics: [
+                          { label: 'Certificate ID', value: certId, accent: 'positive' },
+                          { label: 'Exam Score', value: `${result.scorePct}%` },
+                          { label: 'Chapters Mastered', value: `${lessons.length}` },
+                          { label: 'Level Completed', value: `Level ${levelInfo.level}` },
+                        ],
+                        footnote: 'Verified by NepalAI Academy · Scan QR to inspect record',
+                        shareUrl: verifyUrl,
+                        fileNameBase: `nepalai-level-${levelInfo.level}-certificate`,
+                        embedTitle: `${holder} — NepalAI Level ${levelInfo.level} Certificate`,
+                        captionEn: `I just passed Level ${levelInfo.level} (${credential}) on NepalAI Academy with a ${result.scorePct}% score!\n\nVerify certificate (${certId}):\n${verifyUrl}\n\n#NepalAI #AIEducation #LLMEngineering #NepalTech`,
+                        captionNe: `नेपालएआई एकेडेमीको लेभल ${levelInfo.level} (${credential}) परीक्षामा ${result.scorePct}% अंक ल्याई उत्तीर्ण भएकोमा खुशी लागेको छ!\n\nप्रमाणपत्र (${certId}):\n${verifyUrl}\n\n#NepalAI #AILearning`,
+                      });
+                    }}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                      isDark
+                        ? 'border-blue-400/40 bg-blue-500/15 text-blue-200 hover:bg-blue-500/25'
+                        : 'border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>{isNe ? 'कार्ड सेयर' : 'Share PNG'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
@@ -622,6 +664,14 @@ export const LevelExamModal: React.FC<LevelExamModalProps> = ({
           )}
         </div>
       </div>
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </div>
   );
 };

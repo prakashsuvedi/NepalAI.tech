@@ -29,6 +29,7 @@ import { fetchLiveNepalTrendsWithOpenFallback } from '../utils/openTrendsApi';
 import { TOOL_SEO_REGISTRY } from '../utils/toolSeo';
 import { ACADEMY_CHAPTERS } from '../data/aiAcademyCurriculum';
 import { HamroAIAvatar } from './HamroAIAvatar';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 
 export type SearchCategory = 'all' | 'trends' | 'tools' | 'consulting' | 'sections' | 'faqs';
 
@@ -52,6 +53,7 @@ interface SearchResultItem {
 interface GlobalSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialQuery?: string;
   theme?: ThemeMode;
   language?: Language;
   onSelectPage?: (page: any) => void;
@@ -67,6 +69,7 @@ interface GlobalSearchModalProps {
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
   onClose,
+  initialQuery,
   theme = 'dark',
   language = 'en',
   onSelectPage,
@@ -78,7 +81,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onOpenAdminPanel,
   onSelectLanguage,
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState<SearchCategory>('all');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [liveTrends, setLiveTrends] = useState<Array<{ slug: string; keyword: string; category: string; trafficBand: string; aiWhyTrending?: string }>>([]);
@@ -481,14 +484,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   // Focus input when opened
   useEffect(() => {
     if (isOpen) {
-      setQuery('');
+      setQuery(initialQuery || '');
       setSelectedIndex(0);
       const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   // Handle Keyboard navigation inside modal
   useEffect(() => {
@@ -610,7 +613,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 sm:pt-16 bg-black/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 sm:pt-14 bg-[#060E1E]/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
       onClick={onClose}
       role="presentation"
     >
@@ -618,22 +621,22 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Global Search and Quick Navigation"
-        initial={{ opacity: 0, scale: 0.96, y: -10 }}
+        initial={{ opacity: 0, scale: 0.97, y: -8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: -10 }}
-        transition={{ duration: 0.2 }}
-        className={`relative w-full max-w-3xl rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] ${
+        exit={{ opacity: 0, scale: 0.97, y: -8 }}
+        transition={{ duration: 0.18 }}
+        className={`relative w-full max-w-3xl rounded-2xl border overflow-hidden flex flex-col max-h-[86vh] ${
           isDark
-            ? 'border-white/15 bg-[#080b11] text-slate-100 shadow-black/90'
-            : 'border-slate-300 bg-white text-slate-900 shadow-xl'
+            ? 'border-blue-200/15 bg-[#0B1528] text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
+            : 'border-[#D5E0EE] bg-white text-slate-900 shadow-[0_24px_70px_rgba(11,29,58,0.22)]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className={`relative flex items-center px-4 sm:px-6 py-4 border-b gap-3 ${
-          isDark ? 'border-white/10' : 'border-slate-200'
+        <div className={`relative flex items-center px-4 sm:px-6 py-3.5 border-b gap-3 ${
+          isDark ? 'border-white/10' : 'border-[#E6EDF5]'
         }`}>
-          <Search className="h-5 w-5 text-cyan-500 shrink-0" aria-hidden="true" />
+          <Search className="h-[18px] w-[18px] text-[#0E63E5] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -642,11 +645,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             placeholder={
               isNepali
                 ? 'एआई टुल्स, परामर्श, FAQ वा पृष्ठ खोज्नुहोस्... (उदा. eSewa, OCR, HamroAI)'
-                : 'Search verified AI tools, consulting services, FAQs, and sections... (e.g. eSewa, OCR, Sora)'
+                : 'Search AI tools, consulting, FAQs, or guides... (e.g. eSewa, OCR, Sora)'
             }
-            className={`w-full bg-transparent text-sm sm:text-base font-medium focus:outline-hidden ${
+            className={`w-full min-w-0 bg-transparent text-sm sm:text-[15px] font-medium focus:outline-hidden ${
               isDark ? 'text-white placeholder-slate-400' : 'text-slate-950 placeholder-slate-500'
-            } ${isNepali ? "font-['Noto_Sans_Devanagari']" : ''}`}
+            }`}
             aria-label="Global search input"
           />
 
@@ -654,8 +657,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             <button
               type="button"
               onClick={() => setQuery('')}
-              className={`p-1 rounded-full transition-colors cursor-pointer ${
-                isDark ? 'text-slate-200 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                isDark ? 'text-slate-300 hover:text-white hover:bg-white/10' : 'text-slate-500 hover:text-slate-950 hover:bg-slate-100'
               }`}
               aria-label="Clear search query"
             >
@@ -663,17 +666,23 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             </button>
           )}
 
-          <div className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-mono ${
-            isDark ? 'bg-white/[0.06] border-white/15 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-800'
-          }`}>
-            <kbd className="font-sans">ESC</kbd>
-            <span>to close</span>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`hidden sm:inline-flex items-center justify-center px-2.5 py-1 rounded-lg border text-[11px] font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              isDark
+                ? 'bg-white/[0.06] border-white/15 text-slate-300 hover:text-white hover:bg-white/[0.12]'
+                : 'bg-[#F5F8FC] border-[#D5E0EE] text-slate-600 hover:text-slate-950 hover:bg-[#EAF1FA]'
+            }`}
+            aria-label="Close search"
+          >
+            ESC
+          </button>
 
           <button
             type="button"
             onClick={onClose}
-            className={`sm:hidden p-1.5 rounded-lg cursor-pointer ${
+            className={`sm:hidden p-1.5 rounded-lg cursor-pointer shrink-0 ${
               isDark ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-950'
             }`}
             aria-label="Close search"
@@ -682,201 +691,232 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           </button>
         </div>
 
-        {/* Category Filter Tabs & Popular Queries */}
-        <div className={`px-4 sm:px-6 py-2.5 border-b flex items-center justify-between gap-3 overflow-x-auto scrollbar-none text-xs ${
-          isDark ? 'border-white/10' : 'border-slate-200'
+        {/* Category Filter Tabs (Underline style + pinned language toggle) */}
+        <div className={`px-4 sm:px-6 border-b ${
+          isDark ? 'border-white/10 bg-[#0B1528]' : 'border-[#E6EDF5] bg-white'
         }`}>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === cat.id
-                    ? isDark
-                      ? 'bg-cyan-500 text-slate-950 font-bold shadow-xs'
-                      : 'bg-cyan-600 text-white font-bold shadow-xs'
-                    : isDark
-                    ? 'bg-white/[0.05] text-slate-200 hover:bg-white/[0.1] hover:text-white'
-                    : 'bg-slate-100 text-slate-800 hover:bg-slate-200 hover:text-slate-950'
-                }`}
-              >
-                <span>{isNepali ? cat.labelNe : cat.labelEn}</span>
-                <span className={`text-xs font-mono px-1 rounded ${
-                  selectedCategory === cat.id
-                    ? isDark ? 'bg-slate-950/20 text-slate-950 font-bold' : 'bg-cyan-700/30 text-white font-bold'
-                    : isDark ? 'text-slate-300' : 'text-slate-700'
+          <HorizontalScrollStrip
+            ariaLabel={isNepali ? 'खोज वर्गहरू' : 'Search categories'}
+            fadeColor={isDark ? '#0B1528' : '#FFFFFF'}
+            tone={isDark ? 'dark' : 'light'}
+            contentClassName="gap-4 sm:gap-5 pr-2"
+            trailing={
+              onSelectLanguage ? (
+                <div className={`flex items-center pl-3 ml-2 border-l shrink-0 ${
+                  isDark ? 'border-white/10' : 'border-[#E6EDF5]'
                 }`}>
-                  {cat.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Quick Language Toggle inside Search */}
-          {onSelectLanguage && (
-            <div className={`hidden md:flex items-center gap-1 text-xs font-mono shrink-0 ${
-              isDark ? 'text-slate-200' : 'text-slate-700'
-            }`}>
-              <Globe2 className="h-3.5 w-3.5 text-cyan-500" />
-              <button
-                type="button"
-                onClick={() => onSelectLanguage(language === 'en' ? 'ne' : 'en')}
-                className={`hover:underline cursor-pointer ${
-                  isDark ? 'hover:text-white' : 'hover:text-slate-950'
-                }`}
-              >
-                {language === 'en' ? 'नेपालीमा खोज्नुहोस्' : 'Search in EN'}
-              </button>
-            </div>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectLanguage(language === 'en' ? 'ne' : 'en')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      isDark
+                        ? 'text-slate-200 hover:text-white hover:bg-white/[0.08]'
+                        : 'text-[#0A3572] hover:bg-[#EEF4FC]'
+                    }`}
+                    aria-label={language === 'en' ? 'Switch search language to Nepali' : 'Switch search language to English'}
+                  >
+                    <Globe2 className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                    <span>{language === 'en' ? 'नेपाली' : 'EN'}</span>
+                  </button>
+                </div>
+              ) : undefined
+            }
+          >
+            {categories.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`relative py-2.5 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 -mb-px ${
+                    isActive
+                      ? isDark
+                        ? 'border-[#60A5FA] text-white'
+                        : 'border-[#0E63E5] text-[#0A3572]'
+                      : isDark
+                        ? 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <span>{isNepali ? cat.labelNe : cat.labelEn}</span>
+                  <span className={`text-[11px] tabular-nums font-medium ${
+                    isActive
+                      ? isDark ? 'text-[#60A5FA]' : 'text-[#0E63E5]'
+                      : isDark ? 'text-slate-500' : 'text-slate-400'
+                  }`}>
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </HorizontalScrollStrip>
         </div>
 
-        {/* Popular Tags Strip when query is empty */}
+        {/* Popular Queries Strip when query is empty */}
         {!query && (
-          <div className={`px-4 sm:px-6 py-2 border-b flex items-center gap-2 overflow-x-auto scrollbar-none text-xs ${
-            isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
+          <div className={`px-4 sm:px-6 py-2 border-b text-xs ${
+            isDark ? 'bg-[#0E1A31] border-white/10' : 'bg-[#F8FAFD] border-[#E6EDF5]'
           }`}>
-            <span className={`shrink-0 font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {isNepali ? 'लोकप्रिय खोज:' : 'Trending in Nepal:'}
-            </span>
-            {popularPills.map((pill, pIdx) => (
-              <button
-                key={pIdx}
-                type="button"
-                onClick={() => setQuery(pill.query)}
-                className={`px-2.5 py-0.5 rounded-full border whitespace-nowrap transition-colors cursor-pointer ${
-                  isDark
-                    ? 'bg-white/[0.05] hover:bg-cyan-500/20 hover:text-cyan-200 border-white/15 text-slate-200'
-                    : 'bg-white hover:bg-cyan-50 hover:text-cyan-900 border-slate-300 text-slate-800 shadow-2xs'
-                }`}
-              >
-                {isNepali ? pill.labelNe : pill.labelEn}
-              </button>
-            ))}
+            <HorizontalScrollStrip
+              ariaLabel={isNepali ? 'लोकप्रिय खोज' : 'Trending searches'}
+              fadeColor={isDark ? '#0E1A31' : '#F8FAFD'}
+              tone={isDark ? 'dark' : 'light'}
+              contentClassName="gap-1.5 pr-2"
+              leading={
+                <span className={`shrink-0 pr-2.5 text-xs font-medium whitespace-nowrap ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}>
+                  {isNepali ? 'लोकप्रिय खोज:' : 'Trending:'}
+                </span>
+              }
+            >
+              {popularPills.map((pill, pIdx) => (
+                <button
+                  key={pIdx}
+                  type="button"
+                  onClick={() => setQuery(pill.query)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+                    isDark
+                      ? 'bg-white/[0.04] hover:bg-[#17305E] hover:text-white hover:border-blue-400/35 border-white/10 text-slate-200'
+                      : 'bg-white hover:bg-[#EEF4FC] hover:text-[#0A3572] hover:border-[#BFD6F6] border-[#DCE5F1] text-slate-700'
+                  }`}
+                >
+                  {isNepali ? pill.labelNe : pill.labelEn}
+                </button>
+              ))}
+            </HorizontalScrollStrip>
           </div>
         )}
 
-        {/* Unified AI Engine Query Bridges: Hamro AI, Perplexity, ChatGPT, Claude, DeepSeek */}
-        <div className={`px-4 sm:px-6 py-2 border-b flex items-center gap-2 overflow-x-auto scrollbar-none text-xs ${
-          isDark ? 'bg-cyan-500/[0.05] border-cyan-500/20' : 'bg-cyan-50/70 border-cyan-200'
+        {/* Unified AI Engine Query Bridges: Hamro AI, Studio, Perplexity, ChatGPT, Claude, DeepSeek */}
+        <div className={`px-4 sm:px-6 py-2 border-b text-xs ${
+          isDark ? 'bg-[#0D1E3B]/75 border-blue-300/12' : 'bg-[#F1F6FD] border-[#DCE7F6]'
         }`}>
-          <span className={`shrink-0 font-mono font-bold flex items-center gap-1 ${
-            isDark ? 'text-cyan-300' : 'text-cyan-800'
-          }`}>
-            <Sparkles className="h-3.5 w-3.5" /> AI Engines:
-          </span>
+          <HorizontalScrollStrip
+            ariaLabel={isNepali ? 'एआई इन्जिनहरू' : 'AI Engines'}
+            fadeColor={isDark ? '#0D1E3B' : '#F1F6FD'}
+            tone={isDark ? 'dark' : 'light'}
+            contentClassName="gap-1.5 pr-2"
+            leading={
+              <span className={`shrink-0 pr-2.5 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
+                isDark ? 'text-[#93C5FD]' : 'text-[#0A3572]'
+              }`}>
+                <Sparkles className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>{isNepali ? 'एआई इन्जिन:' : 'AI Engines:'}</span>
+              </span>
+            }
+          >
+            {onOpenHamroAI && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenHamroAI();
+                }}
+                className={`px-2.5 py-1 rounded-md border transition-colors font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+                  isDark
+                    ? 'bg-[#0E63E5] border-[#3B82F6] text-white hover:bg-[#1D72F3]'
+                    : 'bg-[#0A3572] border-[#0A3572] text-white hover:bg-[#0E4A9E]'
+                }`}
+              >
+                <HamroAIAvatar size="xs" />
+                <span>{isNepali ? 'हाम्रो एआई च्याट' : 'Hamro AI Chat'}</span>
+              </button>
+            )}
 
-          {onOpenHamroAI && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenHamroAI();
-              }}
-              className={`px-2.5 py-1 rounded-lg border transition-colors font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs ${
+            <a
+              href="https://studio.nepalai.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-2.5 py-1 rounded-md border transition-colors font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
                 isDark
-                  ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/30'
-                  : 'bg-cyan-600 border-cyan-700 text-white hover:bg-cyan-700'
+                  ? 'bg-white/[0.05] border-blue-200/15 text-[#93C5FD] hover:text-white hover:bg-white/[0.1]'
+                  : 'bg-white border-[#CBD8EA] text-[#0A3572] hover:bg-[#EBF4FF] hover:border-[#9EC0EE]'
               }`}
             >
-              <HamroAIAvatar size="xs" />
-              <span>{isNepali ? 'हाम्रो एआई च्याट' : 'Hamro AI Chat'}</span>
-            </button>
-          )}
+              <span>studio.nepalai.tech</span>
+              <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+            </a>
 
-          <a
-            href="https://studio.nepalai.tech"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-2.5 py-1 rounded-lg border transition-colors font-mono font-semibold flex items-center gap-1 shrink-0 ${
-              isDark
-                ? 'bg-white/[0.05] border-white/15 text-sky-300 hover:text-white hover:bg-white/[0.1]'
-                : 'bg-white border-slate-300 text-sky-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
-            }`}
-          >
-            <span>studio.nepalai.tech</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
+            <a
+              href={`https://www.perplexity.ai/search?q=${encodeURIComponent(query ? query + ' in Nepal context' : 'Nepal AI sovereign tools NRB compliance')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-2.5 py-1 rounded-md border transition-colors font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                isDark
+                  ? 'bg-white/[0.04] border-white/12 text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                  : 'bg-white border-[#D5E0EE] text-slate-700 hover:text-[#0A3572] hover:bg-[#EEF4FC]'
+              }`}
+            >
+              <span>Perplexity Pro</span>
+              <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </a>
 
-          <a
-            href={`https://www.perplexity.ai/search?q=${encodeURIComponent(query ? query + ' in Nepal context' : 'Nepal AI sovereign tools NRB compliance')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 shrink-0 ${
-              isDark
-                ? 'bg-white/[0.05] border-white/15 text-slate-200 hover:text-white hover:bg-white/[0.1]'
-                : 'bg-white border-slate-300 text-slate-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
-            }`}
-          >
-            <span>Perplexity Pro</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
+            <a
+              href={`https://chatgpt.com/?q=${encodeURIComponent(query ? query : 'Nepal AI enterprise consulting')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-2.5 py-1 rounded-md border transition-colors font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                isDark
+                  ? 'bg-white/[0.04] border-white/12 text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                  : 'bg-white border-[#D5E0EE] text-slate-700 hover:text-[#0A3572] hover:bg-[#EEF4FC]'
+              }`}
+            >
+              <span>ChatGPT</span>
+              <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </a>
 
-          <a
-            href={`https://chatgpt.com/?q=${encodeURIComponent(query ? query : 'Nepal AI enterprise consulting')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 shrink-0 ${
-              isDark
-                ? 'bg-white/[0.05] border-white/15 text-slate-200 hover:text-white hover:bg-white/[0.1]'
-                : 'bg-white border-slate-300 text-slate-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
-            }`}
-          >
-            <span>ChatGPT</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
+            <a
+              href={`https://claude.ai/new?q=${encodeURIComponent(query ? query : 'Architecture for sovereign LLM in Nepal')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-2.5 py-1 rounded-md border transition-colors font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                isDark
+                  ? 'bg-white/[0.04] border-white/12 text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                  : 'bg-white border-[#D5E0EE] text-slate-700 hover:text-[#0A3572] hover:bg-[#EEF4FC]'
+              }`}
+            >
+              <span>Claude 3.7</span>
+              <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </a>
 
-          <a
-            href={`https://claude.ai/new?q=${encodeURIComponent(query ? query : 'Architecture for sovereign LLM in Nepal')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 shrink-0 ${
-              isDark
-                ? 'bg-white/[0.05] border-white/15 text-slate-200 hover:text-white hover:bg-white/[0.1]'
-                : 'bg-white border-slate-300 text-slate-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
-            }`}
-          >
-            <span>Claude 3.7</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-
-          <a
-            href={`https://chat.deepseek.com/?q=${encodeURIComponent(query ? query : 'DeepSeek R1 reasoning')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 shrink-0 ${
-              isDark
-                ? 'bg-white/[0.05] border-white/15 text-slate-200 hover:text-white hover:bg-white/[0.1]'
-                : 'bg-white border-slate-300 text-slate-800 hover:text-slate-950 hover:bg-slate-100 shadow-2xs'
-            }`}
-          >
-            <span>DeepSeek R1</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
+            <a
+              href={`https://chat.deepseek.com/?q=${encodeURIComponent(query ? query : 'DeepSeek R1 reasoning')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-2.5 py-1 rounded-md border transition-colors font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                isDark
+                  ? 'bg-white/[0.04] border-white/12 text-slate-200 hover:text-white hover:bg-white/[0.1]'
+                  : 'bg-white border-[#D5E0EE] text-slate-700 hover:text-[#0A3572] hover:bg-[#EEF4FC]'
+              }`}
+            >
+              <span>DeepSeek R1</span>
+              <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </a>
+          </HorizontalScrollStrip>
         </div>
 
         {/* Results List */}
         <div
           ref={listRef}
-          className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-1.5 max-h-[50vh] divide-y divide-white/5"
+          className="flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-3 space-y-1 max-h-[50vh]"
           role="listbox"
         >
           {filteredResults.length === 0 ? (
-            <div className="py-12 text-center space-y-3">
-              <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border ${
-                isDark ? 'bg-white/[0.04] border-white/15 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-700'
+            <div className="py-12 px-4 text-center space-y-2.5">
+              <div className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${
+                isDark ? 'bg-white/[0.04] border-white/12 text-slate-300' : 'bg-[#F5F8FC] border-[#DCE5F1] text-slate-600'
               }`}>
-                <Search className="h-6 w-6" />
+                <Search className="h-5 w-5" />
               </div>
               <p className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
                 {isNepali ? `"${query}" को लागि कुनै नतिजा फेला परेन` : `No matches found for "${query}"`}
               </p>
-              <p className={`text-xs max-w-sm mx-auto ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <p className={`text-xs max-w-sm mx-auto ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 {isNepali
                   ? 'कृपया अन्य नेपाली वा अंग्रेजी शब्दहरू (उदा: eSewa, OCR, HamroAI, Consulting) प्रयोग गर्नुहोस्।'
-                  : 'Try searching for general keywords like eSewa, Devanagari, Cloud, NRB, or Consulting.'}
+                  : 'Try searching for keywords like eSewa, Devanagari, Cloud, NRB, or Consulting.'}
               </p>
             </div>
           ) : (
@@ -892,77 +932,79 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   aria-selected={isSelected}
                   onClick={() => handleSelectItem(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
-                  className={`p-3 rounded-2xl transition-colors cursor-pointer flex items-start justify-between gap-3 group ${
+                  className={`px-3 py-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 group border ${
                     isSelected
                       ? isDark
-                        ? 'bg-cyan-500/15 border border-cyan-500/50 text-white'
-                        : 'bg-cyan-50 border border-cyan-400 text-slate-950'
+                        ? 'bg-[#12264A]/85 border-blue-400/35 text-white'
+                        : 'bg-[#F0F6FF] border-[#C5DAF5] text-slate-950'
                       : isDark
-                      ? 'hover:bg-white/[0.05] border border-transparent text-slate-100'
-                      : 'hover:bg-slate-50 border border-transparent text-slate-900'
+                        ? 'hover:bg-white/[0.04] border-transparent text-slate-100'
+                        : 'hover:bg-[#F7FAFE] border-transparent text-slate-900'
                   }`}
                 >
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className={`p-2 rounded-xl mt-0.5 shrink-0 ${
+                    <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-cyan-600 text-white font-bold'
+                        ? isDark
+                          ? 'bg-[#0E63E5] text-white'
+                          : 'bg-[#0E63E5] text-white'
                         : isDark
-                        ? 'bg-white/[0.06] text-cyan-300 border border-white/15'
-                        : 'bg-slate-100 text-cyan-700'
+                          ? 'bg-white/[0.06] text-[#93C5FD]'
+                          : 'bg-[#F1F5FB] text-[#0A3572]'
                     }`}>
                       <IconComp className="h-4 w-4" aria-hidden="true" />
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold truncate">
+                      <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap">
+                        <span className="font-display text-sm font-semibold tracking-[-0.01em]">
                           {isNepali ? item.titleNe : item.titleEn}
                         </span>
 
                         {item.badge && (
-                          <span className={`text-xs font-mono px-2 py-0.5 rounded-full border ${
+                          <span className={`text-[11px] font-medium ${
                             isSelected
-                              ? isDark ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200' : 'bg-cyan-100 border-cyan-300 text-cyan-900'
-                              : isDark
-                              ? 'bg-white/[0.06] border-white/15 text-slate-200'
-                              : 'bg-slate-100 border-slate-300 text-slate-700'
+                              ? isDark ? 'text-[#93C5FD]' : 'text-[#0E63E5]'
+                              : isDark ? 'text-slate-400' : 'text-slate-500'
                           }`}>
-                            {item.badge}
+                            · {item.badge}
                           </span>
                         )}
 
                         {item.extraInfo && (
-                          <span className={`text-xs font-mono font-semibold ${
-                            isDark ? 'text-cyan-300' : 'text-cyan-700'
+                          <span className={`text-[11px] font-medium tabular-nums ${
+                            isDark ? 'text-[#60A5FA]' : 'text-[#0A3572]'
                           }`}>
-                            {item.extraInfo}
+                            · {item.extraInfo}
                           </span>
                         )}
                       </div>
 
-                      <p className={`text-xs mt-1 line-clamp-2 leading-relaxed ${
+                      <p className={`text-xs mt-0.5 line-clamp-2 leading-relaxed ${
                         isSelected
-                          ? isDark ? 'text-slate-100' : 'text-slate-800'
-                          : isDark ? 'text-slate-200' : 'text-slate-700'
-                      } ${isNepali ? "font-['Mukta']" : ''}`}>
+                          ? isDark ? 'text-slate-200' : 'text-slate-700'
+                          : isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}>
                         {isNepali ? item.descriptionNe : item.descriptionEn}
                       </p>
                     </div>
                   </div>
 
-                  {/* Action Pill */}
-                  <div className="shrink-0 self-center pl-2">
-                    <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors ${
+                  {/* Action Indicator */}
+                  <div className="shrink-0 self-center">
+                    <div className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all whitespace-nowrap ${
                       isSelected
                         ? isDark
-                          ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                          : 'bg-cyan-600 text-white shadow-sm'
-                        : isDark ? 'text-slate-300 opacity-0 group-hover:opacity-100' : 'text-slate-700 opacity-0 group-hover:opacity-100'
+                          ? 'bg-[#60A5FA] text-[#071225]'
+                          : 'bg-[#0E63E5] text-white'
+                        : isDark
+                          ? 'text-slate-400 opacity-0 group-hover:opacity-100'
+                          : 'text-slate-500 opacity-0 group-hover:opacity-100'
                     }`}>
-                      <span className="text-xs hidden sm:inline">
+                      <span className="hidden sm:inline">
                         {item.actionType === 'consultation'
-                          ? isNepali ? 'परामर्श लिनुहोस्' : 'Book Scope'
-                          : isNepali ? 'खोल्नुहोस्' : 'Jump to'}
+                          ? isNepali ? 'परामर्श' : 'Book Scope'
+                          : isNepali ? 'खोल्नुहोस्' : 'Open'}
                       </span>
                       <CornerDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
@@ -974,36 +1016,33 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </div>
 
         {/* Footer Shortcut Helper Bar */}
-        <div className={`px-4 sm:px-6 py-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono ${
-          isDark ? 'border-white/10 text-slate-300 bg-white/[0.02]' : 'border-slate-200 text-slate-700 bg-slate-50'
+        <div className={`px-4 sm:px-6 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${
+          isDark ? 'border-white/10 text-slate-400 bg-[#091222]' : 'border-[#E6EDF5] text-slate-500 bg-[#F8FAFD]'
         }`}>
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1">
-              <kbd className={`px-1.5 py-0.5 rounded text-xs border ${
-                isDark ? 'bg-white/10 border-white/15 text-slate-200' : 'bg-white border-slate-300 text-slate-800 shadow-2xs'
-              }`}>↑</kbd>
-              <kbd className={`px-1.5 py-0.5 rounded text-xs border ${
-                isDark ? 'bg-white/10 border-white/15 text-slate-200' : 'bg-white border-slate-300 text-slate-800 shadow-2xs'
-              }`}>↓</kbd>
-              <span>navigate</span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <kbd className={`px-1.5 py-0.5 rounded text-[11px] font-medium border ${
+                isDark ? 'bg-white/[0.08] border-white/15 text-slate-200' : 'bg-white border-[#D5E0EE] text-slate-700'
+              }`}>↑↓</kbd>
+              <span>{isNepali ? 'सार्नुहोस्' : 'Navigate'}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <kbd className={`px-1.5 py-0.5 rounded text-xs border ${
-                isDark ? 'bg-white/10 border-white/15 text-slate-200' : 'bg-white border-slate-300 text-slate-800 shadow-2xs'
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <kbd className={`px-1.5 py-0.5 rounded text-[11px] font-medium border ${
+                isDark ? 'bg-white/[0.08] border-white/15 text-slate-200' : 'bg-white border-[#D5E0EE] text-slate-700'
               }`}>↵</kbd>
-              <span>select</span>
+              <span>{isNepali ? 'छान्नुहोस्' : 'Open'}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <kbd className={`px-1.5 py-0.5 rounded text-xs border ${
-                isDark ? 'bg-white/10 border-white/15 text-slate-200' : 'bg-white border-slate-300 text-slate-800 shadow-2xs'
-              }`}>esc</kbd>
-              <span>close</span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <kbd className={`px-1.5 py-0.5 rounded text-[11px] font-medium border ${
+                isDark ? 'bg-white/[0.08] border-white/15 text-slate-200' : 'bg-white border-[#D5E0EE] text-slate-700'
+              }`}>ESC</kbd>
+              <span>{isNepali ? 'बन्द' : 'Close'}</span>
             </span>
           </div>
 
-          <div className={`font-semibold ${isDark ? 'text-cyan-300' : 'text-cyan-700'}`}>
-            <span>nepalai.tech Global Command Palette</span>
-          </div>
+          <span className={`font-semibold tracking-tight ${isDark ? 'text-slate-300' : 'text-[#0A3572]'}`}>
+            nepalai.tech
+          </span>
         </div>
       </motion.div>
     </div>

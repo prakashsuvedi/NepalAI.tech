@@ -969,7 +969,7 @@ export function buildDigestEmailContent(input: {
       ? `नेपाल एआई + ट्रेन्ड्स ${isBreaking ? 'ताजा स्पाइक अलर्ट' : 'दैनिक इन्साइट्स'}`
       : `Nepal AI + Trends ${isBreaking ? 'Breaking Alert' : 'Daily Insights Digest'}`;
 
-  const html = `<div style="font-family:'Plus Jakarta Sans',sans-serif;max-width:620px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;">
+  const html = `<div style="font-family:'Manrope','Mukta',sans-serif;max-width:620px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;">
     <div style="border-bottom:2px solid #0891b2;padding-bottom:12px;margin-bottom:18px;">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0891b2;">NepalAI Trends Intelligence</div>
       <h2 style="margin:6px 0 4px;font-size:20px;">${escapeHtml(headingTitle)}</h2>
@@ -1123,7 +1123,7 @@ export function buildVelocityThresholdEmailContent(input: {
     )
     .join('');
 
-  const html = `<div style="font-family:'Plus Jakarta Sans',sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;">
+  const html = `<div style="font-family:'Manrope','Mukta',sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;">
     <div style="border-bottom:2px solid #0891b2;padding-bottom:12px;margin-bottom:18px;">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0891b2;">NepalAI Velocity Threshold Alert</div>
       <h2 style="margin:6px 0 4px;font-size:19px;">Threshold Surpassed (&ge; ${input.alert.minVelocityScore}/100)</h2>

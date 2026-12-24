@@ -91,11 +91,11 @@ export const tokens = {
 
   typography: {
     fonts: {
-      sans: "'Plus Jakarta Sans', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-      display: "'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif",
-      serif: "'Instrument Serif', Georgia, Cambria, 'Times New Roman', serif",
-      devanagari: "'Mukta', 'Noto Sans Devanagari', -apple-system, sans-serif",
-      mono: "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace",
+      sans: "'Manrope', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif",
+      display: "'Outfit', 'Mukta', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif",
+      serif: "'Playfair Display', Georgia, Cambria, 'Times New Roman', serif",
+      devanagari: "'Mukta', 'Noto Sans Devanagari', 'Manrope', -apple-system, sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     },
     tracking: {
       tighter: '-0.035em',

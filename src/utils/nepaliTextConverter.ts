@@ -3,6 +3,8 @@
  * Indispensable for official Nepal government, court, and land revenue (मालपोत) documents.
  */
 
+import { getTodayNepaliDate, toNepaliDigits } from './nepaliDateEngine';
+
 // Basic character replacements for Unicode to Preeti conversion
 const UNICODE_TO_PREETI_MAP: [RegExp, string][] = [
   // Standalone vowels
@@ -149,48 +151,21 @@ export function convertPreetiToUnicode(preetiText: string): string {
   return out;
 }
 
-// Bikram Sambat Date Formatter
-export function getCurrentBikramSambatDate(): { bsYear: number; bsMonthName: string; bsMonthNe: string; bsDay: number; formattedBs: string } {
-  // Approximate standard BS offset (AD + 56 years, 8 months, 17 days)
-  const now = new Date();
-  const adYear = now.getFullYear();
-  const adMonth = now.getMonth() + 1; // 1-12
-  const adDay = now.getDate();
-
-  // BS year is typically AD + 57 (after mid-April) or AD + 56 (before mid-April)
-  let bsYear = adYear + 57;
-  let bsMonthIndex = 0; // 0 = Baisakh
-  let bsDay = adDay;
-
-  // Standard Nepali Months
-  const NEPALI_MONTHS_EN = ['Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
-  const NEPALI_MONTHS_NE = ['वैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कार्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
-
-  // Current month mapping heuristic
-  if (adMonth === 10) {
-    bsMonthIndex = 6; // Kartik
-    bsDay = (adDay + 16) % 31 || 1;
-  } else if (adMonth === 11) {
-    bsMonthIndex = 7; // Mangsir
-    bsDay = (adDay + 15) % 30 || 1;
-  } else if (adMonth === 12) {
-    bsMonthIndex = 8; // Poush
-    bsDay = (adDay + 16) % 30 || 1;
-  } else {
-    bsMonthIndex = (adMonth + 7) % 12;
-  }
-
-  const nepaliNumerals = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-  const toNeNum = (n: number) => n.toString().split('').map(d => nepaliNumerals[parseInt(d, 10)] || d).join('');
-
-  const formattedBs = `२०८१ साल ${NEPALI_MONTHS_NE[bsMonthIndex]} ${toNeNum(bsDay)} गते`;
-
+// Bikram Sambat Date Formatter (Exact Nepal Standard Time UTC+05:45 calendar)
+export function getCurrentBikramSambatDate(): {
+  bsYear: number;
+  bsMonthName: string;
+  bsMonthNe: string;
+  bsDay: number;
+  formattedBs: string;
+} {
+  const today = getTodayNepaliDate();
   return {
-    bsYear: 2081,
-    bsMonthName: NEPALI_MONTHS_EN[bsMonthIndex],
-    bsMonthNe: NEPALI_MONTHS_NE[bsMonthIndex],
-    bsDay: bsDay,
-    formattedBs
+    bsYear: today.bsYear,
+    bsMonthName: today.bsMonthName,
+    bsMonthNe: today.bsMonthNe,
+    bsDay: today.bsDay,
+    formattedBs: `${toNepaliDigits(today.bsYear)} साल ${today.bsMonthNe} ${toNepaliDigits(today.bsDay)} गते`,
   };
 }
 

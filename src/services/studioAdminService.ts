@@ -456,3 +456,48 @@ export async function fetchStorageR2Diagnostic(): Promise<StorageR2Diagnostic> {
     corsConfigured: false
   };
 }
+
+export interface IndexNowPingResult {
+  success: boolean;
+  status: number;
+  submittedCount: number;
+  host?: string;
+  error?: string;
+}
+
+export async function triggerIndexNowPing(): Promise<IndexNowPingResult> {
+  try {
+    const headers = await getAuthHeaders();
+    const res = await apiFetch('/api/admin/seo/indexnow', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ triggeredAt: new Date().toISOString() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return {
+        success: Boolean(data.success),
+        status: Number(data.status || res.status),
+        submittedCount: Number(data.submittedCount || 0),
+        host: data.host,
+      };
+    }
+    return {
+      success: false,
+      status: res.status,
+      submittedCount: 0,
+      error: data?.error || `HTTP ${res.status} — SuperAdmin authentication required.`,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      status: 0,
+      submittedCount: 0,
+      error: err?.message || 'Network error while submitting to IndexNow.',
+    };
+  }
+}
+

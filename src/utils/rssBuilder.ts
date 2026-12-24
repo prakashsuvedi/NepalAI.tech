@@ -85,7 +85,7 @@ export function buildRssFeedXml(options: BuildRssOptions): string {
     `  <channel>\n` +
     `    <title>NepalAI.tech – Sovereign AI Academy, Tools &amp; Nepal Trends</title>\n` +
     `    <link>${escapeXml(cleanOrigin)}/</link>\n` +
-    `    <description>Bilingual (Nepali &amp; English) AI learning academy, 14 free daily Nepal utilities, verified AI tools directory, and live Nepal search trends.</description>\n` +
+    `    <description>Bilingual (Nepali &amp; English) AI learning academy, 15 free daily Nepal utilities, verified AI tools directory, and live Nepal search trends.</description>\n` +
     `    <language>ne-NP</language>\n` +
     `    <lastBuildDate>${escapeXml(buildDate)}</lastBuildDate>\n` +
     `    <atom:link href="${escapeXml(cleanOrigin)}/feed.xml" rel="self" type="application/rss+xml"/>\n` +

@@ -24,6 +24,8 @@ import {
   Menu,
   X,
   Home,
+  Share2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ThemeMode, Language } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +35,7 @@ import { LearningCurriculum } from './learn/LearningCurriculum';
 import { LmsErrorBoundary } from './learn/LmsErrorBoundary';
 import { AcademyDashboardView, AcademyNavView } from './learn/AcademyDashboardView';
 import { AcademyBlueprintExplorer } from './learn/AcademyBlueprintExplorer';
+import { ChapterQuizStudio } from './learn/ChapterQuizStudio';
 import { AcademyAiTutorLab } from './learn/AcademyAiTutorLab';
 import { AcademyProjectsView } from './learn/AcademyProjectsView';
 import { AcademyCertificateCard } from './learn/AcademyCertificateCard';
@@ -40,6 +43,8 @@ import { QuizVocabText } from './learn/QuizVocabText';
 import { HamroAIAvatar } from './HamroAIAvatar';
 import { apiFetch, safeFetchJson } from '../utils/apiClient';
 import { exportAcademyCertificatePdf } from '../utils/pdfExport';
+import { ShareResultModal } from './ui/ShareResultModal';
+import { ViralSharePayload } from '../utils/shareResultCards';
 import {
   ACADEMY_COURSES,
   FREE_PREVIEW_CHAPTER_IDS,
@@ -60,6 +65,7 @@ interface AiLearningAcademyProps {
   theme: ThemeMode;
   language: Language;
   initialChapterId?: string;
+  initialView?: AcademyNavView;
   onSelectLanguage?: (lang: Language) => void;
   onNavigateHome: () => void;
   onNavigatePage: (page: string) => void;
@@ -72,6 +78,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   theme,
   language: globalLanguage,
   initialChapterId,
+  initialView,
   onSelectLanguage,
   onNavigateHome,
   onOpenAuth,
@@ -95,7 +102,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
 
   // Showcase LMS Navigation Views
   const [mainView, setMainView] = useState<AcademyNavView>(
-    initialChapterId ? 'classroom' : 'dashboard'
+    initialChapterId ? 'classroom' : initialView || 'dashboard'
   );
   const [sidebarSearch, setSidebarSearch] = useState<string>('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
@@ -137,7 +144,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
       const sec = params.get('section') as AcademyNavView | null;
       const ch = params.get('chapter');
       const bp = params.get('blueprintChapter');
-      const validViews: AcademyNavView[] = ['dashboard', 'courses', 'classroom', 'tutor', 'projects', 'glossary', 'exam', 'cohort'];
+      const validViews: AcademyNavView[] = ['dashboard', 'courses', 'classroom', 'quizzes', 'tutor', 'projects', 'glossary', 'exam', 'cohort'];
       if (sec && validViews.includes(sec)) {
         setMainView(sec);
       }
@@ -189,6 +196,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
   const [verifyResult, setVerifyResult] = useState<VerifiedCertLookup | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [copiedCertId, setCopiedCertId] = useState<string | null>(null);
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
   const registeredCertIdsRef = useRef<Set<string>>(new Set());
 
   const handleVerifyCertificate = useCallback(async (rawId?: string) => {
@@ -408,6 +416,7 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
     { id: 'dashboard', labelEn: 'Dashboard', labelNe: 'ड्यासबोर्ड', icon: LayoutDashboard },
     { id: 'courses', labelEn: 'Explore Courses', labelNe: 'पाठ्यक्रम (९ लेभल)', icon: Compass },
     { id: 'classroom', labelEn: 'My Classroom', labelNe: 'मेरो कक्षा (१२)', icon: BookOpen },
+    { id: 'quizzes', labelEn: 'Chapter Quizzes', labelNe: 'अध्याय क्विज', icon: ClipboardCheck },
     { id: 'tutor', labelEn: 'AI Tutor', labelNe: 'एआई ट्युटर', icon: MessageSquare },
     { id: 'projects', labelEn: 'Projects & Labs', labelNe: 'प्रोजेक्ट र ल्याब', icon: FolderKanban },
     { id: 'glossary', labelEn: 'AI Glossary', labelNe: 'एआई शब्दकोश', icon: Languages },
@@ -782,6 +791,43 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
     });
   };
 
+  const handleOpenCertificateShare = (cert: {
+    certificateId: string;
+    recipientName: string;
+    courseTitle: string;
+    examScore: number;
+    totalModules: number;
+    issuedAt: string;
+  }) => {
+    const verifyUrl = getVerifyUrl(cert.certificateId);
+    const issuedDateStr = new Date(cert.issuedAt).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+    setActiveSharePayload({
+      toolSlug: 'learn',
+      kicker: 'NepalAI Academy · Verified Credential',
+      title: cert.courseTitle,
+      subtitle: `Awarded to ${cert.recipientName} · Endorsed by Prakash Suvedi`,
+      heroLabel: 'VERIFIED CERTIFICATE HOLDER',
+      heroValue: cert.recipientName,
+      heroBadge: `Exam Score ${cert.examScore}% · ${cert.totalModules} Modules Completed`,
+      metrics: [
+        { label: 'Certificate ID', value: cert.certificateId, accent: 'positive' },
+        { label: 'Assessment Score', value: `${cert.examScore}%` },
+        { label: 'Completed Modules', value: `${cert.totalModules} Modules` },
+        { label: 'Issued Date', value: issuedDateStr },
+      ],
+      footnote: 'Scan QR or open link to verify authenticity on NepalAI Academy',
+      shareUrl: verifyUrl,
+      fileNameBase: `nepalai-cert-${cert.certificateId.toLowerCase()}`,
+      embedTitle: `${cert.recipientName} — ${cert.courseTitle} Certificate`,
+      captionEn: `Excited to share that I earned my verified certificate in "${cert.courseTitle}" on NepalAI Academy with a ${cert.examScore}% assessment score!\n\nVerify credential (${cert.certificateId}):\n${verifyUrl}\n\n#NepalAI #AIEducation #LLMEngineering #NepalTech`,
+      captionNe: `नेपालएआई एकेडेमीबाट "${cert.courseTitle}" मा ${cert.examScore}% अंकसहित प्रमाणित डिजिटल प्रमाणपत्र प्राप्त गर्न पाउँदा खुशी लागेको छ!\n\nप्रमाणपत्र जाँच (${cert.certificateId}):\n${verifyUrl}\n\n#NepalAI #AILearning #NepalTech`,
+    });
+  };
+
   const handleDownloadCertificate = (cert: LmsCertificateRecord) => {
     const certText = [
       '======================================================',
@@ -1097,6 +1143,19 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                     />
                   )}
 
+                  {/* VIEW 3B: INTERACTIVE CHAPTER-BY-CHAPTER AI KNOWLEDGE QUIZZES */}
+                  {mainView === 'quizzes' && (
+                    <ChapterQuizStudio
+                      theme={theme}
+                      language={academyLang}
+                      onSelectLanguage={handleSwitchLanguage}
+                      onOpenInteractiveChapter={handleOpenChapterFromModule}
+                      onSaveCoreQuizScore={handleSaveQuizScore}
+                      coreSavedScores={mergedQuizScores}
+                      onNotify={(msg, v) => showToast(msg, v)}
+                    />
+                  )}
+
                   {/* VIEW 4: AI TUTOR & DIAGNOSTIC LAB */}
                   {mainView === 'tutor' && (
                     <AcademyAiTutorLab
@@ -1332,6 +1391,18 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
                                     {new Date(cert.issuedAt).toLocaleDateString()}
                                   </span>
                                   <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenCertificateShare(cert)}
+                                      className={`px-3.5 py-2 rounded-xl border font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                                        isDark
+                                          ? 'border-blue-400/40 bg-blue-500/15 text-blue-200 hover:bg-blue-500/25'
+                                          : 'border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                                      }`}
+                                    >
+                                      <Share2 className="h-3.5 w-3.5" />
+                                      <span>{isNe ? 'कार्ड सेयर (PNG)' : 'Share PNG / LinkedIn'}</span>
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => handlePrintCertificate(cert)}
@@ -1709,6 +1780,14 @@ export const AiLearningAcademy: React.FC<AiLearningAcademyProps> = ({
           })}
         </nav>
       </LmsErrorBoundary>
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={academyLang}
+      />
     </div>
   );
 };

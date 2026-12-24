@@ -147,9 +147,13 @@ export function buildGuideArticleSemanticBody(guide: SeoPillarGuide, origin: str
     .map((l) => `<li><a href="${escapeXml(`${base}${l.href}`)}">${escapeXml(l.labelEn)}</a></li>`)
     .join('');
 
+  const primaryToolHtml = guide.primaryTool
+    ? `<p><a href="${escapeXml(`${base}${guide.primaryTool.href}`)}">${escapeXml(guide.primaryTool.labelEn)}</a></p>`
+    : '';
+
   return (
     `<div id="nepalai-ssr-shell"><article>` +
-    `<header><h1>${escapeXml(guide.titleEn)}</h1><p>${escapeXml(guide.titleNe)}</p><p>By ${escapeXml(guide.authorName)} · Updated ${escapeXml(guide.updatedDate)}</p><p><strong>Summary:</strong> ${escapeXml(guide.summaryEn)}</p></header>` +
+    `<header><h1>${escapeXml(guide.titleEn)}</h1><p>${escapeXml(guide.titleNe)}</p><p>By ${escapeXml(guide.authorName)} · Updated ${escapeXml(guide.updatedDate)}</p><p><strong>Summary:</strong> ${escapeXml(guide.summaryEn)}</p>${primaryToolHtml}</header>` +
     `<main>${sectionsHtml}<section><h2>Frequently Asked Questions</h2>${faqsHtml}</section><nav><h2>Related Resources</h2><ul>${relatedHtml}</ul></nav></main>` +
     `</article></div>`
   );

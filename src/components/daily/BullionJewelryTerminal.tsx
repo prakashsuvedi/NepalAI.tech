@@ -14,7 +14,8 @@ import {
   Clock,
   ArrowRightLeft,
   RefreshCw,
-  Printer
+  Printer,
+  Share2
 } from 'lucide-react';
 import { ThemeMode, Language } from '../../types';
 import { 
@@ -30,6 +31,15 @@ import { ReactiveResultPanel } from '../ui/ReactiveResultPanel';
 import { AnimatedMoney, DEFAULT_NRB_USD_RATE } from '../ui/AnimatedNumber';
 import { CurrencyToggle, useDisplayCurrency } from '../ui/CurrencyToggle';
 import { apiFetch } from '../../utils/apiClient';
+import { ShareResultModal } from '../ui/ShareResultModal';
+import {
+  buildToolShareUrl,
+  readBoolParam,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+  ViralSharePayload,
+} from '../../utils/shareResultCards';
 
 export interface BullionJewelryTerminalProps {
   theme?: ThemeMode;
@@ -46,15 +56,19 @@ export const BullionJewelryTerminal: React.FC<BullionJewelryTerminalProps> = ({
   const isNe = language === 'ne';
   const [displayCurrency, setDisplayCurrency] = useDisplayCurrency();
 
+  const initialParams = readShareSearchParams();
+
   // Sub-tabs: 'purchase' | 'investment' | 'converter'
   const [subTab, setSubTab] = useState<'purchase' | 'investment' | 'converter'>('purchase');
 
   // Purchase State
-  const [bullionType, setBullionType] = useState<BullionType>('chhapawal_gold');
+  const [bullionType, setBullionType] = useState<BullionType>(() =>
+    readEnumParam(initialParams, 'metal', ['chhapawal_gold', 'tejabi_gold', 'silver'] as const, 'chhapawal_gold')
+  );
   const [inputMode, setInputMode] = useState<'tola_aana_lal' | 'grams'>('tola_aana_lal');
-  const [tola, setTola] = useState<number>(1);
-  const [aana, setAana] = useState<number>(0);
-  const [lal, setLal] = useState<number>(0);
+  const [tola, setTola] = useState<number>(() => readNumberParam(initialParams, 'tola', 1, 0, 500));
+  const [aana, setAana] = useState<number>(() => readNumberParam(initialParams, 'aana', 0, 0, 15));
+  const [lal, setLal] = useState<number>(() => readNumberParam(initialParams, 'lal', 0, 0, 9.9));
   const [grams, setGrams] = useState<number>(11.664);
   const [customRate, setCustomRate] = useState<number>(DEFAULT_FENEGOSIDA_RATES.chhapawalGoldPerTola);
   const [liveRates, setLiveRates] = useState({
@@ -102,18 +116,64 @@ export const BullionJewelryTerminal: React.FC<BullionJewelryTerminalProps> = ({
   }, [bullionType]);
 
   useEffect(() => {
-    syncFenegosidaRates(false, 'chhapawal_gold');
+    syncFenegosidaRates(false, bullionType);
   }, []);
 
   // Making charges & wastage
   const [makingChargeType, setMakingChargeType] = useState<'flat_per_tola' | 'total_flat' | 'percentage'>('flat_per_tola');
   const [makingChargeValue, setMakingChargeValue] = useState<number>(5000);
-  const [wastagePercent, setWastagePercent] = useState<number>(2.5);
+  const [wastagePercent, setWastagePercent] = useState<number>(() =>
+    readNumberParam(initialParams, 'wastage', 2.5, 0, 30)
+  );
 
   // Taxes
-  const [includeLuxuryTax, setIncludeLuxuryTax] = useState<boolean>(false);
-  const [includeVat, setIncludeVat] = useState<boolean>(false);
+  const [includeLuxuryTax, setIncludeLuxuryTax] = useState<boolean>(() =>
+    readBoolParam(initialParams, 'luxury', false)
+  );
+  const [includeVat, setIncludeVat] = useState<boolean>(() =>
+    readBoolParam(initialParams, 'vat', false)
+  );
   const [copiedQuotation, setCopiedQuotation] = useState<boolean>(false);
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
+
+  const openBullionShare = () => {
+    const metalName =
+      bullionType === 'chhapawal_gold'
+        ? '24K Chhapawal Gold'
+        : bullionType === 'tejabi_gold'
+          ? '22K Tejabi Gold'
+          : 'Fine Silver';
+    const shareUrl = buildToolShareUrl('bullion', {
+      metal: bullionType,
+      tola,
+      aana,
+      lal,
+      wastage: wastagePercent,
+      luxury: includeLuxuryTax,
+      vat: includeVat,
+    });
+    setActiveSharePayload({
+      toolSlug: 'bullion',
+      kicker: 'FENEGOSIDA Bullion & Jewelry Audit',
+      title: `${metalName} · ${purchaseResult.pureWeightGrams}g Quote`,
+      subtitle: `Base Rate रू ${customRate.toLocaleString('en-IN')}/Tola · Wastage ${wastagePercent}%`,
+      heroLabel: 'TOTAL PAYABLE JEWELRY BILL',
+      heroValue: `NPR ${Math.round(purchaseResult.finalTotalNpr).toLocaleString('en-IN')}`,
+      heroBadge: `Effective Rate: रू ${Math.round(purchaseResult.effectivePerGramCostNpr).toLocaleString('en-IN')}/gram`,
+      metrics: [
+        { label: `Pure Weight (${purchaseResult.pureWeightGrams} g)`, value: `रू ${Math.round(purchaseResult.rawMetalCostNpr).toLocaleString('en-IN')}` },
+        { label: `Jarti / Wastage (${wastagePercent}%)`, value: `रू ${Math.round(purchaseResult.wastageCostNpr).toLocaleString('en-IN')}`, accent: 'warning' },
+        { label: 'Jyala (Making Charge)', value: `रू ${Math.round(purchaseResult.makingChargeNpr).toLocaleString('en-IN')}` },
+        { label: 'Final Bill Total', value: `रू ${Math.round(purchaseResult.finalTotalNpr).toLocaleString('en-IN')}`, accent: 'positive' },
+      ],
+      footnote: 'Transparent Nepal Jewelry Audit · Tola/Aana/Lal · FENEGOSIDA Live Rate',
+      shareUrl,
+      fileNameBase: `nepalai-gold-quote-${bullionType}`,
+      embedTitle: 'Nepal Gold & Jewelry Bill Audit Calculator',
+      captionEn: `Audited ${metalName} (${purchaseResult.pureWeightGrams}g, ${wastagePercent}% Jarti): Total NPR ${Math.round(purchaseResult.finalTotalNpr).toLocaleString('en-IN')} at live FENEGOSIDA rates.\n\nVerify your gold bill before buying:\n${shareUrl}\n\n#NepalGoldRate #FENEGOSIDA #NepalAI`,
+      captionNe: `${metalName} (${purchaseResult.pureWeightGrams}g · जर्ती ${wastagePercent}%): आजको दर अनुसार कुल बिल रू ${Math.round(purchaseResult.finalTotalNpr).toLocaleString('en-IN')}।\n\nसुन किन्नुअघि ज्याला र जर्ती पारदर्शी रूपमा जाँच्नुहोस्:\n${shareUrl}\n\n#GoldRateNepal #FENEGOSIDA #NepalAI`,
+    });
+  };
 
   // Investment Simulator State
   const [investType, setInvestType] = useState<'lump_sum' | 'monthly_sip'>('monthly_sip');
@@ -647,11 +707,23 @@ https://nepalai.tech/#daily-tools
               <div className={`flex items-center justify-between border-b pb-3 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className={`h-4 w-4 ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`} />
-                  <span className={`text-xs font-bold uppercase tracking-wider font-mono ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                  <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white' : 'text-slate-950'}`}>
                     {isNe ? 'प्रमाणित गहना खरिद बिल' : 'Jewelry Audit Bill'}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={openBullionShare}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                      isDark
+                        ? 'bg-blue-500/15 text-blue-200 hover:bg-blue-500/25 border-blue-400/40'
+                        : 'bg-blue-50 text-blue-900 hover:bg-blue-100 border-blue-300'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>{isNe ? 'कार्ड सेयर' : 'Share'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -693,21 +765,21 @@ https://nepalai.tech/#daily-tools
                   ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/25 border-amber-500/35'
                   : 'bg-gradient-to-br from-amber-50 via-white to-amber-50/60 border-amber-300'
               }`}>
-                <span className={`text-xs uppercase tracking-wider block font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                <span className={`text-xs font-semibold uppercase tracking-wider block ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {isNe ? 'कुल तिर्नुपर्ने रकम (Total Payable)' : 'Total Payable Amount'}
                 </span>
-                <div className={`text-2xl sm:text-3xl font-extrabold font-mono mt-1 tabular-nums ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
+                <div className={`text-2xl sm:text-3xl font-extrabold font-numeric mt-1 ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
                   <AnimatedMoney amountNpr={purchaseResult.finalTotalNpr} currency={displayCurrency} nrbRate={usdToNprRate} />
                 </div>
                 <div className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Effective Rate: <span className={`font-mono font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                  Effective Rate: <span className={`font-numeric font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
                     <AnimatedMoney amountNpr={purchaseResult.effectivePerGramCostNpr} currency={displayCurrency} nrbRate={usdToNprRate} />/g
                   </span>
                 </div>
               </div>
 
               {/* Itemized Breakdown Table */}
-              <div className="space-y-2 text-xs font-mono tabular-nums">
+              <div className="space-y-2 text-xs tabular-nums">
                 <div className={`flex justify-between py-1.5 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                   <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>Pure Metal ({purchaseResult.pureWeightGrams} g):</span>
                   <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -766,7 +838,7 @@ https://nepalai.tech/#daily-tools
                   <span>Consumer Transparency Audit</span>
                 </div>
                 <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                  Jeweler markup over raw metal is <strong className={`font-mono ${isDark ? 'text-cyan-300' : 'text-cyan-900'}`}>+{purchaseResult.markupPercentageOverRawMetal}%</strong> (ज्याला + जर्ती + कर). Always ask for an itemized weight slip before payment.
+                  Jeweler markup over raw metal is <strong className={`font-numeric ${isDark ? 'text-cyan-300' : 'text-cyan-900'}`}>+{purchaseResult.markupPercentageOverRawMetal}%</strong> (ज्याला + जर्ती + कर). Always ask for an itemized weight slip before payment.
                 </p>
               </div>
             </div>
@@ -838,7 +910,7 @@ https://nepalai.tech/#daily-tools
                 step="1000"
                 value={investAmount}
                 onChange={(e) => setInvestAmount(Math.max(1000, Number(e.target.value)))}
-                className={`w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums border focus:outline-hidden focus:ring-2 focus:ring-cyan-500 ${
+                className={`w-full px-3 py-2 rounded-xl text-sm font-numeric font-semibold border focus:outline-hidden focus:ring-2 focus:ring-cyan-500 ${
                   isDark ? 'bg-slate-950 border-white/15 text-white' : 'bg-white border-slate-300 text-slate-950'
                 }`}
               />
@@ -852,7 +924,7 @@ https://nepalai.tech/#daily-tools
                     key={yr}
                     type="button"
                     onClick={() => setInvestYears(yr as any)}
-                    className={`py-2 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-numeric font-semibold border transition-colors cursor-pointer ${
                       investYears === yr
                         ? isDark
                           ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50'
@@ -869,15 +941,15 @@ https://nepalai.tech/#daily-tools
             </div>
 
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950 border-white/15' : 'bg-slate-50 border-slate-200'}`}>
-              <span className={`text-xs block uppercase font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Total Capital Invested</span>
-              <span className={`text-sm sm:text-base font-bold font-mono tabular-nums ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <span className={`text-xs block uppercase font-semibold tracking-wide ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Total Capital Invested</span>
+              <span className={`text-sm sm:text-base font-bold font-numeric ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 रू {investResult.totalInvestedNpr.toLocaleString()}
               </span>
             </div>
 
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-amber-500/10 border-amber-500/30' : 'bg-amber-50 border-amber-200'}`}>
-              <span className={`text-xs block uppercase font-mono ${isDark ? 'text-amber-300' : 'text-amber-900'}`}>Accumulated Gold Pure Tolas</span>
-              <span className={`text-sm sm:text-base font-bold font-mono tabular-nums ${isDark ? 'text-amber-200' : 'text-amber-800'}`}>
+              <span className={`text-xs block uppercase font-semibold tracking-wide ${isDark ? 'text-amber-300' : 'text-amber-900'}`}>Accumulated Gold Pure Tolas</span>
+              <span className={`text-sm sm:text-base font-bold font-numeric ${isDark ? 'text-amber-200' : 'text-amber-800'}`}>
                 {investResult.equivalentPureGoldTolasAccumulated} तोला (Tolas)
               </span>
             </div>
@@ -895,16 +967,16 @@ https://nepalai.tech/#daily-tools
             }`}>
               <div className="flex justify-between items-center text-xs gap-2">
                 <span className={`font-bold ${isDark ? 'text-amber-300' : 'text-amber-900'}`}>Gold / सुन (११.८% CAGR)</span>
-                <span className={`px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${
+                <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                   isDark ? 'bg-amber-500/20 text-amber-200' : 'bg-amber-100 text-amber-900'
                 }`}>
                   Inflation Hedge
                 </span>
               </div>
-              <div className={`text-xl font-extrabold font-mono ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <div className={`text-xl font-extrabold font-numeric ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 रू {investResult.finalGoldValueNpr.toLocaleString()}
               </div>
-              <div className={`text-xs font-mono ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
+              <div className={`text-xs font-numeric font-medium ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
                 Net Profit: +रू {investResult.goldNetProfitNpr.toLocaleString()}
               </div>
             </div>
@@ -915,16 +987,16 @@ https://nepalai.tech/#daily-tools
             }`}>
               <div className="flex justify-between items-center text-xs gap-2">
                 <span className={`font-bold ${isDark ? 'text-cyan-300' : 'text-cyan-900'}`}>NEPSE / सेयर बजार (९.२% CAGR)</span>
-                <span className={`px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${
+                <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                   isDark ? 'bg-cyan-500/20 text-cyan-200' : 'bg-cyan-100 text-cyan-900'
                 }`}>
                   Equity Growth
                 </span>
               </div>
-              <div className={`text-xl font-extrabold font-mono ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <div className={`text-xl font-extrabold font-numeric ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 रू {investResult.finalNepseValueNpr.toLocaleString()}
               </div>
-              <div className={`text-xs font-mono ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
+              <div className={`text-xs font-numeric font-medium ${isDark ? 'text-cyan-300' : 'text-cyan-800'}`}>
                 Net Profit: +रू {investResult.nepseNetProfitNpr.toLocaleString()}
               </div>
             </div>
@@ -935,16 +1007,16 @@ https://nepalai.tech/#daily-tools
             }`}>
               <div className="flex justify-between items-center text-xs gap-2">
                 <span className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Bank FD / मुद्दती (८.०% Interest)</span>
-                <span className={`px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${
+                <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                   isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-800'
                 }`}>
                   Low Risk
                 </span>
               </div>
-              <div className={`text-xl font-extrabold font-mono ${isDark ? 'text-white' : 'text-slate-950'}`}>
+              <div className={`text-xl font-extrabold font-numeric ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 रू {investResult.finalFdValueNpr.toLocaleString()}
               </div>
-              <div className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <div className={`text-xs font-numeric font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 Net Profit: +रू {investResult.fdNetProfitNpr.toLocaleString()}
               </div>
             </div>
@@ -972,13 +1044,13 @@ https://nepalai.tech/#daily-tools
                 min="0"
                 value={convGrams}
                 onChange={(e) => setConvGrams(Math.max(0, Number(e.target.value)))}
-                className={`w-full px-3 py-2.5 rounded-xl text-sm font-mono tabular-nums border focus:outline-hidden focus:ring-2 focus:ring-cyan-500 ${
+                className={`w-full px-3 py-2.5 rounded-xl text-sm font-numeric font-semibold border focus:outline-hidden focus:ring-2 focus:ring-cyan-500 ${
                   isDark ? 'bg-slate-950 border-white/15 text-white' : 'bg-white border-slate-300 text-slate-950'
                 }`}
               />
             </div>
 
-            <div className="space-y-2 text-xs font-mono tabular-nums">
+            <div className="space-y-2 text-xs tabular-nums">
               <div className={`p-3 rounded-xl border flex justify-between ${
                 isDark ? 'bg-slate-950 border-white/15' : 'bg-slate-50 border-slate-200'
               }`}>
@@ -1031,6 +1103,14 @@ https://nepalai.tech/#daily-tools
           </div>
         </div>
       )}
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </div>
   );
 };

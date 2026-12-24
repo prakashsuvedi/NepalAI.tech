@@ -20,6 +20,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { InquiryLead, LeadStatus } from '../types';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 
 interface AdminLeadsTabProps {
   leads: InquiryLead[];
@@ -287,7 +288,12 @@ export const AdminLeadsTab: React.FC<AdminLeadsTabProps> = ({
         </div>
 
         {/* Filter Chips */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none text-xs">
+        <HorizontalScrollStrip
+          className="min-w-0 max-w-full pb-1 sm:pb-0 text-xs"
+          contentClassName="gap-1"
+          ariaLabel="Filter leads by status"
+          tone="dark"
+        >
           {(['all', 'pending', 'new', 'reviewing', 'contacted', 'converted', 'archived'] as const).map((filter) => (
             <button
               key={filter}
@@ -312,7 +318,7 @@ export const AdminLeadsTab: React.FC<AdminLeadsTabProps> = ({
               )}
             </button>
           ))}
-        </div>
+        </HorizontalScrollStrip>
       </div>
 
       {/* Leads List */}

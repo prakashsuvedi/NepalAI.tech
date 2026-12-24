@@ -33,6 +33,7 @@ import { UTILITY_REGISTRY, UtilityItem, UtilityCategory } from '../data/utilityR
 import { calculateNepalIncomeTax } from '../utils/nepalTaxCalculator';
 import { convertFromRopaniSystem, convertFromSqFeet } from '../utils/nepalUnitsConverter';
 import { getCurrentBikramSambatDate } from '../utils/nepaliTextConverter';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './ui/Card';
@@ -543,11 +544,18 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             </div>
 
             {/* Category Filter Badges */}
-            <div className="mt-3 flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 mr-1">
-                  {isNe ? 'श्रेणी:' : 'Filter:'}
-                </span>
+            <div className="mt-3 min-w-0">
+              <HorizontalScrollStrip
+                className="py-1"
+                contentClassName="gap-1.5"
+                ariaLabel={isNe ? 'श्रेणी छान्नुहोस्' : 'Filter categories'}
+                tone={isDark ? 'dark' : 'light'}
+                leading={
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 mr-2 whitespace-nowrap">
+                    {isNe ? 'श्रेणी:' : 'Filter:'}
+                  </span>
+                }
+              >
                 {[
                   { id: 'all', labelEn: `All (${UTILITY_REGISTRY.length})`, labelNe: `सबै (${UTILITY_REGISTRY.length})` },
                   { id: 'financial', labelEn: 'Financial', labelNe: 'वित्तीय' },
@@ -572,7 +580,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     {isNe ? cat.labelNe : cat.labelEn}
                   </button>
                 ))}
-              </div>
+              </HorizontalScrollStrip>
             </div>
 
             {/* Interactive Search Results Dropdown/Flyout (when query is entered) */}

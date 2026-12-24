@@ -8,7 +8,7 @@
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "lint": "tsc --noEmit",
-    "test": "tsx src/tests/commandCenter.test.ts && tsx src/tests/authSchema.test.ts && tsx src/tests/r2Storage.test.ts && tsx src/tests/commerce.test.ts && tsx src/tests/evAndCapital.test.ts && tsx src/tests/bullion.test.ts && tsx src/tests/nepalFeeds.test.ts && tsx src/tests/seoAndRoman.test.ts && tsx src/tests/khataEngine.test.ts && tsx src/tests/contractRisk.test.ts && tsx src/tests/healthTranslator.test.ts && tsx src/tests/sarkariNavigator.test.ts && tsx src/tests/trendsEngine.test.ts && tsx src/tests/aiHub.test.ts && tsx src/tests/aiAcademy.test.ts",
+    "test": "tsx src/tests/commandCenter.test.ts && tsx src/tests/authSchema.test.ts && tsx src/tests/r2Storage.test.ts && tsx src/tests/commerce.test.ts && tsx src/tests/evAndCapital.test.ts && tsx src/tests/bullion.test.ts && tsx src/tests/nepalFeeds.test.ts && tsx src/tests/nepaliDate.test.ts && tsx src/tests/seoAndRoman.test.ts && tsx src/tests/khataEngine.test.ts && tsx src/tests/contractRisk.test.ts && tsx src/tests/healthTranslator.test.ts && tsx src/tests/sarkariNavigator.test.ts && tsx src/tests/trendsEngine.test.ts && tsx src/tests/aiHub.test.ts && tsx src/tests/aiAcademy.test.ts",
     "db:migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {

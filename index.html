@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ne" class="scroll-smooth">
+<html lang="ne" class="scroll-smooth dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,12 +7,19 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('nepalai_theme');
-          if (t === 'dark') {
+          var migrated = localStorage.getItem('nepalai_theme_default_dark_v1');
+          var t = migrated ? localStorage.getItem('nepalai_theme') : 'dark';
+          if (t === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          } else {
             document.documentElement.classList.add('dark');
             document.documentElement.style.colorScheme = 'dark';
           }
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
       })();
     </script>
     
@@ -26,7 +33,7 @@
     <link rel="alternate" type="application/rss+xml" title="NepalAI.tech – AI Academy, Tools &amp; Nepal Trends" href="/feed.xml" />
     <link rel="alternate" type="text/plain" title="NepalAI.tech LLM Context" href="/llms.txt" />
     <link rel="alternate" type="application/json" title="AI Plugin Manifest" href="/.well-known/ai-plugin.json" />
-    <meta name="theme-color" content="#0A3572" />
+    <meta name="theme-color" content="#071225" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -78,21 +85,13 @@
     <meta name="twitter:image" content="https://nepalai.tech/assets/nepal-ai-og-banner.jpg" />
     <meta name="twitter:image:alt" content="nepalai.tech – नेपाल एआई मञ्च र एकेडेमी" />
 
-    <!-- Typography & Google Fonts (trimmed & non-blocking for instant first paint) -->
+    <!-- Typography & Google Fonts (Outfit Display + Manrope Body/Numeric + IBM Plex Mono + Mukta Devanagari) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      onload="this.onload=null;this.rel='stylesheet'"
+      href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
     />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
 
     <!-- Schema.org JSON-LD Structured Data for AI & Google Search Engines -->
     <script type="application/ld+json">

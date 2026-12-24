@@ -4,7 +4,6 @@ import {
   Wrench,
   Sparkles,
   Briefcase,
-  ShieldCheck,
   ArrowRight,
   LayoutDashboard,
   ShoppingBag,
@@ -13,6 +12,7 @@ import {
   GraduationCap,
   PlayCircle,
   Lock,
+  BookOpen,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppPage, ThemeMode, Language } from '../types';
@@ -23,6 +23,7 @@ interface BentoPortalHubProps {
   onSelectAcademyChapter?: (chapterId: string) => void;
   onOpenDailyTab?: (tab: string) => void;
   onOpenTrendsRoute?: (path: string) => void;
+  onNavigatePath?: (path: string) => void;
   theme: ThemeMode;
   language: Language;
 }
@@ -31,6 +32,7 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
   onSelectPage,
   onSelectAcademyChapter,
   onOpenDailyTab,
+  onNavigatePath,
   theme,
   language,
 }) => {
@@ -114,12 +116,12 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
       num: '02',
       id: 'daily',
       dailyTab: 'khata',
-      titleEn: 'Nepal Utilities & Tax Suite (14)',
-      titleNe: 'दैनिक नेपाल टुल्स र कर सुइट (१४)',
-      descEn: 'Khata OCR, contract risk audit, IRD salary tax, EMI, NRB forex & BS/AD converter.',
-      descNe: 'उधारो खाता OCR, तमसुक जाँच, तलब कर, विनिमय दर र मिति रूपान्तरण।',
-      metaEn: '14 Tools',
-      metaNe: '१४ उपकरण',
+      titleEn: 'Nepal Utilities & Tax Suite (15)',
+      titleNe: 'दैनिक नेपाल टुल्स र कर सुइट (१५)',
+      descEn: 'Income tax, Section 95Ka, NEPSE CGT, EV road tax, Khata OCR & BS/AD calendar.',
+      descNe: 'आयकर, दफा ९५(क), NEPSE CGT, EV कर, खाता OCR र मिति पात्रो।',
+      metaEn: '15 Tools',
+      metaNe: '१५ उपकरण',
       icon: Wrench,
     },
     {
@@ -180,11 +182,11 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
     },
     {
       id: 'compliance',
-      titleEn: 'Compliance & Guides',
-      titleNe: 'नियम, गोपनीयता र मद्दत',
-      descEn: 'NRB $500 card rules, 2% DST guide, and verified FAQ answers.',
-      descNe: 'डलर कार्ड नियम, डिजिटल सेवा कर र सोधिने प्रश्नहरूको उत्तर।',
-      icon: ShieldCheck,
+      titleEn: 'AI, Tax & LLM Guides (11)',
+      titleNe: 'AI, कर र NEPSE गाइडहरू (११)',
+      descEn: 'Bilingual in-depth guides for LLM basics, Section 95Ka, NEPSE CGT, EV tax & BS dates.',
+      descNe: 'LLM, आयकर स्ल्याब, ५% IT निर्यात TDS, NEPSE र EV करका विस्तृत गाइड।',
+      icon: BookOpen,
     },
   ];
 
@@ -218,8 +220,8 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
 
           <p className={`text-sm max-w-lg ${isDark ? 'text-blue-100/80' : 'text-[#31517B]'}`}>
             {isNe
-              ? '४५ हप्ता, २३० अध्याय, १२ अन्तर्क्रियात्मक ल्याब र नेपाली अडियो सहित — दैनिक कामका १४ उपकरण सँगै।'
-              : 'Explore 45 weeks, 230 bilingual chapters, 12 interactive labs, and our 14 verified daily utilities.'}
+              ? '४५ हप्ता, २३० अध्याय, १२ अन्तर्क्रियात्मक ल्याब र नेपाली अडियो सहित — दैनिक कामका १५ उपकरण सँगै।'
+              : 'Explore 45 weeks, 230 bilingual chapters, 12 interactive labs, and our 15 verified daily utilities.'}
           </p>
         </div>
 
@@ -257,7 +259,7 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                   </h3>
                 </div>
 
-                <span className="font-mono text-xs text-blue-100 whitespace-nowrap shrink-0">
+                <span className="font-medium tabular-nums text-xs text-blue-100 whitespace-nowrap shrink-0">
                   {isNe ? '१२ ल्याब · ८ प्रोजेक्ट · ९ प्रमाणपत्र' : '12 Labs · 8 Projects · 9 Certs'}
                 </span>
               </div>
@@ -284,8 +286,8 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-[11px] font-mono">
-                        <span className="text-sky-700 dark:text-sky-400 font-bold">
+                      <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                        <span className="font-numeric text-sky-700 dark:text-sky-400 font-bold">
                           {isNe ? `अध्याय ${mod.num}` : `MOD ${mod.numEn}`}
                         </span>
                         <span className="text-slate-400">·</span>
@@ -370,7 +372,7 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                         <Icon className="h-4 w-4 text-slate-700 dark:text-slate-200 group-hover:text-[#0E63E5] dark:group-hover:text-[#60A5FA] transition-colors" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <div className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
                           {item.num} · {isNe ? item.metaNe : item.metaEn}
                         </div>
                         <h3
@@ -411,9 +413,15 @@ export const BentoPortalHub: React.FC<BentoPortalHubProps> = ({
                 const Icon = portal.icon;
                 return (
                   <button
-                    key={portal.id}
+                    key={portal.titleEn}
                     type="button"
-                    onClick={() => handleNavigate(portal.id)}
+                    onClick={() => {
+                      if (portal.icon === BookOpen && onNavigatePath) {
+                        onNavigatePath('/guides');
+                      } else {
+                        handleNavigate(portal.id);
+                      }
+                    }}
                     className={`editorial-card-lift group text-left rounded-2xl border p-5 flex flex-col justify-between cursor-pointer ${
                       isDark
                         ? 'bg-[#0F2040] border-white/[0.085] hover:border-white/20'

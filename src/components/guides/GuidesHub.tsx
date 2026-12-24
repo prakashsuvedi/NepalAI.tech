@@ -3,14 +3,18 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Calculator,
   Calendar,
   CheckCircle2,
   Clock,
   Search,
+  Share2,
   User,
 } from 'lucide-react';
 import { Language, ThemeMode } from '../../types';
 import { SEO_PILLAR_GUIDES, SeoPillarGuide } from '../../data/seoPillarGuides';
+import { buildToolShareUrl, ViralSharePayload } from '../../utils/shareResultCards';
+import { ShareResultModal } from '../ui/ShareResultModal';
 
 interface GuidesHubProps {
   theme: ThemeMode;
@@ -22,6 +26,8 @@ interface GuidesHubProps {
 
 const CATEGORIES: Array<'All' | SeoPillarGuide['category']> = [
   'All',
+  'Nepal Tax',
+  'Markets & EV',
   'LLM Basics',
   'Free AI',
   'Learning',
@@ -29,6 +35,48 @@ const CATEGORIES: Array<'All' | SeoPillarGuide['category']> = [
   'Developers',
   'Nepal AI',
 ];
+
+function buildGuideSharePayload(guide: SeoPillarGuide, isNe: boolean): ViralSharePayload {
+  const shareUrl = buildToolShareUrl(`guides/${guide.slug}`, {});
+  const takeaways = guide.takeawaysEn.slice(0, 3);
+  return {
+    toolSlug: `guides/${guide.slug}`,
+    kicker: `NEPALAI GUIDE · ${guide.category.toUpperCase()}`,
+    title: isNe ? guide.titleNe : guide.titleEn,
+    subtitle: isNe ? guide.titleEn : guide.titleNe,
+    heroLabel: isNe ? 'पढ्ने समय र श्रेणी' : 'Reading Time & Edition',
+    heroValue: `${guide.readingTimeMin} min · Bilingual EN/NE`,
+    heroBadge: guide.primaryTool
+      ? `${isNe ? 'अन्तर्क्रियात्मक उपकरण:' : 'Paired Tool:'} ${guide.primaryTool.href}`
+      : `Updated ${guide.updatedDate}`,
+    metrics: [
+      {
+        label: 'Key Point 1',
+        value: (takeaways[0] || guide.summaryEn).slice(0, 44),
+        accent: 'primary',
+      },
+      {
+        label: 'Key Point 2',
+        value: (takeaways[1] || guide.descriptionEn).slice(0, 44),
+        accent: 'positive',
+      },
+      {
+        label: 'Key Point 3',
+        value: (takeaways[2] || `By ${guide.authorName}`).slice(0, 44),
+      },
+      {
+        label: 'Author & Verify',
+        value: `${guide.authorName} · ${guide.updatedDate}`,
+      },
+    ],
+    footnote: 'Free Bilingual AI & Nepal Financial Guides · nepalai.tech/guides',
+    shareUrl,
+    fileNameBase: `nepalai-guide-${guide.slug}`,
+    captionEn: `${guide.titleEn}\n\nKey takeaway: ${takeaways[0] || guide.descriptionEn}\n\nRead the full guide & run the free calculator: ${shareUrl}`,
+    captionNe: `${guide.titleNe}\n\n${guide.descriptionNe}\n\nपूरा गाइड र निःशुल्क क्याल्कुलेटर हेर्नुहोस्: ${shareUrl}`,
+    embedTitle: guide.titleEn,
+  };
+}
 
 export const GuidesHub: React.FC<GuidesHubProps> = ({
   theme,
@@ -41,6 +89,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
   const isNe = language === 'ne';
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | SeoPillarGuide['category']>('All');
+  const [sharePayload, setSharePayload] = useState<ViralSharePayload | null>(null);
 
   const activeGuide = activeSlug
     ? SEO_PILLAR_GUIDES.find((g) => g.slug === activeSlug)
@@ -55,6 +104,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
         guide.titleEn.toLowerCase().includes(q) ||
         guide.titleNe.toLowerCase().includes(q) ||
         guide.descriptionEn.toLowerCase().includes(q) ||
+        guide.descriptionNe.toLowerCase().includes(q) ||
         guide.keywords.toLowerCase().includes(q)
       );
     });
@@ -82,7 +132,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             className="inline-flex items-center gap-1 hover:underline cursor-pointer text-[#0E63E5] dark:text-[#60A5FA] font-semibold"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{isNe ? 'AI गाइडहरू' : 'AI Guides'}</span>
+            <span>{isNe ? 'AI र कर गाइडहरू' : 'AI & Tax Guides'}</span>
           </button>
           <span>/</span>
           <span className="truncate max-w-[240px]">{activeGuide.category}</span>
@@ -99,28 +149,55 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             {isNe ? activeGuide.titleEn : activeGuide.titleNe}
           </p>
 
-          <div className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            <span className="inline-flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" />
-              <a
-                href={activeGuide.authorUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold hover:underline"
-              >
-                {activeGuide.authorName}
-              </a>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5" />
-              <span>
-                {isNe ? 'अद्यावधिक:' : 'Updated:'} {activeGuide.updatedDate}
+          <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <span className="inline-flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" />
+                <a
+                  href={activeGuide.authorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold hover:underline"
+                >
+                  {activeGuide.authorName}
+                </a>
               </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{activeGuide.readingTimeMin} {isNe ? 'मिनेट पढाइ' : 'min read'}</span>
-            </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" />
+                <span className="tabular-nums">
+                  {isNe ? 'अद्यावधिक:' : 'Updated:'} {activeGuide.updatedDate}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{activeGuide.readingTimeMin} {isNe ? 'मिनेट पढाइ' : 'min read'}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {activeGuide.primaryTool && (
+                <button
+                  type="button"
+                  onClick={() => onNavigatePath(activeGuide.primaryTool!.href)}
+                  className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-[#0E63E5] hover:bg-[#0B52C0] text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Calculator className="h-4 w-4 shrink-0" />
+                  <span>{isNe ? activeGuide.primaryTool.labelNe : activeGuide.primaryTool.labelEn}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSharePayload(buildGuideSharePayload(activeGuide, isNe))}
+                className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  isDark
+                    ? 'border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-white'
+                    : 'border-[#CFE1F9] bg-white hover:bg-[#EEF5FF] text-[#0A254E]'
+                }`}
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#0E63E5] dark:text-[#60A5FA]" />
+                <span>{isNe ? 'कार्ड सेयर गर्नुहोस्' : 'Share Guide Card'}</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -144,6 +221,21 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
               </li>
             ))}
           </ul>
+          {activeGuide.primaryTool && (
+            <div className={`mt-4 pt-4 border-t flex flex-wrap items-center justify-between gap-3 ${isDark ? 'border-sky-400/20' : 'border-[#CFE1F9]'}`}>
+              <span className={`text-xs font-medium ${isDark ? 'text-sky-200' : 'text-[#1E3B63]'}`}>
+                {isNe ? 'सैद्धान्तिक पढेपछि सिधै वास्तविक हिसाब चलाउनुहोस्:' : 'Apply this guide instantly using our verified Nepal calculator:'}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigatePath(activeGuide.primaryTool!.href)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer"
+              >
+                <span>{isNe ? activeGuide.primaryTool.labelNe : activeGuide.primaryTool.labelEn}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Main editorial sections */}
@@ -183,7 +275,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                       {section.table.rows.map((row, rIdx) => (
                         <tr key={rIdx} className={isDark ? 'border-b border-white/[0.07]' : 'border-b border-[#EDF2FA]'}>
                           {row.map((cell, cIdx) => (
-                            <td key={cIdx} className="px-4 py-3 align-top">
+                            <td key={cIdx} className="px-4 py-3 align-top tabular-nums">
                               {cell.startsWith('/') ? (
                                 <button
                                   type="button"
@@ -254,6 +346,14 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             ))}
           </div>
         </section>
+
+        <ShareResultModal
+          isOpen={sharePayload !== null}
+          onClose={() => setSharePayload(null)}
+          payload={sharePayload}
+          theme={theme}
+          language={language}
+        />
       </article>
     );
   }
@@ -267,27 +367,27 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
       <header className="max-w-3xl space-y-3">
         <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0E63E5] dark:text-[#60A5FA]">
           <BookOpen className="h-4 w-4" />
-          <span>{isNe ? 'मूलभूत AI ज्ञान पुस्तकालय' : 'Original AI Research & Guides'}</span>
+          <span>{isNe ? 'मूलभूत AI र नेपाल कर पुस्तकालय' : 'Original AI, Tax & Utility Guides (11)'}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-          {isNe ? 'निःशुल्क AI, LLM र प्रम्प्ट गाइडहरू' : 'Free LLM, AI Chat & Learning Guides'}
+          {isNe ? 'निःशुल्क AI, LLM, कर र NEPSE गाइडहरू' : 'Free LLM, Nepal Tax, NEPSE & AI Guides'}
         </h1>
         <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#335580]'}`}>
           {isNe
-            ? 'शून्यदेखि व्यावहारिक AI निर्माणसम्म: टोकन, फ्री AI च्याट, प्रम्प्ट सूत्र, OpenRouter/Ollama र नेपालका दैनिक कर तथा व्यवसायिक उपयोगबारे प्रमाणित गाइडहरू।'
-            : 'Clear, human-verified guides in English and Nepali covering Large Language Models, free AI chat tools, prompt engineering, local Ollama APIs, and practical AI for Nepal.'}
+            ? 'टोकन र फ्री AI च्याटदेखि आ.व. २०८१/८२ आयकर, ५% IT निर्यात TDS, NEPSE CGT, EV सवारी कर र वि.सं. मिति पात्रोसम्मका ११ प्रमाणित द्विभाषी गाइडहरू।'
+            : 'Clear, human-verified bilingual guides covering Large Language Models, free AI chat, Nepal FY 2081/82 salary tax, 5% IT export TDS, NEPSE CGT, EV road tax, and Bikram Sambat dates.'}
         </p>
       </header>
 
       {/* Search & Category Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-        <div className="relative w-full sm:max-w-sm">
+      <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+        <div className="relative w-full lg:max-w-sm shrink-0">
           <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isNe ? 'गाइड खोज्नुहोस् (LLM, free AI, prompt)...' : 'Search guides (LLM, free AI, prompt)...'}
+            placeholder={isNe ? 'गाइड खोज्नुहोस् (tax, NEPSE, LLM, EV)...' : 'Search guides (tax, NEPSE, LLM, EV)...'}
             className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#0E63E5] ${
               isDark ? 'bg-white/[0.04] border-white/15 text-white' : 'bg-white border-[#CFE1F9] text-[#0A254E]'
             }`}
@@ -299,7 +399,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 selectedCategory === cat
                   ? 'bg-[#0E63E5] text-white'
                   : isDark
@@ -324,7 +424,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
           >
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="font-bold text-[#0E63E5] dark:text-[#60A5FA]">{guide.category}</span>
-              <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+              <span className={`tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {guide.readingTimeMin} {isNe ? 'मिनेट' : 'min'}
               </span>
             </div>
@@ -340,12 +440,23 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             <p className={`mt-2 text-xs sm:text-sm leading-relaxed flex-1 ${isDark ? 'text-slate-300' : 'text-[#335580]'}`}>
               {isNe ? guide.descriptionNe : guide.descriptionEn}
             </p>
-            <div className={`mt-4 pt-3 border-t flex items-center justify-between text-xs ${isDark ? 'border-white/10 text-slate-400' : 'border-[#EDF2FA] text-slate-500'}`}>
-              <span>{guide.authorName}</span>
+            <div className={`mt-4 pt-3 border-t flex items-center justify-between gap-2 text-xs ${isDark ? 'border-white/10 text-slate-400' : 'border-[#EDF2FA] text-slate-500'}`}>
+              {guide.primaryTool ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigatePath(guide.primaryTool!.href)}
+                  className="inline-flex items-center gap-1 font-medium hover:text-[#0E63E5] dark:hover:text-[#60A5FA] cursor-pointer truncate"
+                >
+                  <Calculator className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{guide.primaryTool.href}</span>
+                </button>
+              ) : (
+                <span>{guide.authorName}</span>
+              )}
               <button
                 type="button"
                 onClick={() => onSelectGuide(guide.slug)}
-                className="inline-flex items-center gap-1 font-bold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 font-bold text-[#0E63E5] dark:text-[#60A5FA] hover:underline cursor-pointer shrink-0"
               >
                 <span>{isNe ? 'पढ्नुहोस्' : 'Read Guide'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -357,3 +468,4 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
     </section>
   );
 };
+

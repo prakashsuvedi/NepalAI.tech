@@ -386,6 +386,29 @@ export const PAGE_SEO_REGISTRY: PageSeoConfig[] = [
       };
     },
   },
+  {
+    page: 'hub',
+    path: '/hub',
+    aliases: ['/roadmap', '/practice', '/projects', '/career', '/language', '/productivity', '/cybersecurity', '/community'],
+    titleNe: 'व्यक्तिगत सिकाइ हब: रोडम्याप, करियर र ल्याब | NepalAI',
+    titleEn: 'Growth Hub: Roadmap, Practice, Career & Labs | NepalAI',
+    descriptionNe:
+      'सीप जाँच, व्यक्तिगत रोडम्याप, कोडिङ प्लेग्राउन्ड, पोर्टफोलियो, करियर सेन्टर, ल्याङ्ग्वेज ल्याब र साइबर सुरक्षा अभ्यास एउटै निःशुल्क मञ्चमा।',
+    descriptionEn:
+      'Free bilingual skills check, learning roadmap, code sandbox, portfolio builder, CV helper, language lab, and defensive cyber safety lab.',
+    keywords:
+      'NepalAI Hub, Skills Assessment Nepal, Personal Learning Roadmap, Practice Playground Nepal, Career Centre Nepal, CV Builder Nepal, Language Lab Nepali English, Cybersecurity Safety Lab Nepal',
+    ogType: 'website',
+    changefreq: 'weekly',
+    priority: '0.94',
+    buildJsonLd: (origin) => ({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'NepalAI Personal Growth Hub',
+      url: `${cleanOrigin(origin)}/hub`,
+      inLanguage: ['ne-NP', 'en-US'],
+    }),
+  },
 ];
 
 const PAGE_BY_ID = new Map<AppPage, PageSeoConfig>(

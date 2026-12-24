@@ -3,6 +3,7 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ThemeMode, Language } from '../types';
 import { TRANSLATIONS } from '../data/translations';
 import { BentoGridSkeleton } from './BentoGridSkeleton';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 import { 
   FileEdit, 
   Languages, 
@@ -51,7 +52,9 @@ import {
   Receipt,
   ShieldAlert,
   HeartPulse,
-  Building2
+  Building2,
+  Share2,
+  CalendarDays
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import {
@@ -75,9 +78,19 @@ const KhataBillSnapper = lazyWithRetry(() => import('./daily/KhataBillSnapper').
 const ContractRiskScanner = lazyWithRetry(() => import('./daily/ContractRiskScanner').then((m) => ({ default: m.ContractRiskScanner })));
 const HealthReportTranslator = lazyWithRetry(() => import('./daily/HealthReportTranslator').then((m) => ({ default: m.HealthReportTranslator })));
 const SarkariCounterNavigator = lazyWithRetry(() => import('./daily/SarkariCounterNavigator').then((m) => ({ default: m.SarkariCounterNavigator })));
+const NepaliDateCalendarTerminal = lazyWithRetry(() => import('./daily/NepaliDateCalendarTerminal').then((m) => ({ default: m.NepaliDateCalendarTerminal })));
 import { ReactiveResultPanel } from './ui/ReactiveResultPanel';
 import { AnimatedNumber, AnimatedMoney, formatDisplayMoney } from './ui/AnimatedNumber';
 import { CurrencyToggle, useDisplayCurrency } from './ui/CurrencyToggle';
+import { ShareResultModal } from './ui/ShareResultModal';
+import {
+  buildToolShareUrl,
+  readBoolParam,
+  readEnumParam,
+  readNumberParam,
+  readShareSearchParams,
+  ViralSharePayload,
+} from '../utils/shareResultCards';
 import { exportFxAuditPdf, exportTaxComputationPdf, exportOfficialLetterPdf } from '../utils/pdfExport';
 import { LETTER_STARTER_PROMPTS, VOICE_SAMPLE_SCENARIOS, buildSovereignLetterDraft } from '../utils/letterDrafter';
 import { apiFetch } from '../utils/apiClient';
@@ -95,7 +108,7 @@ interface DailyEssentialToolsProps {
   isHydrating?: boolean;
 }
 
-type ActiveToolTab = 'fx' | 'letter' | 'voice' | 'ocr' | 'tax' | 'market' | 'ev' | 'nepse' | 'it_export' | 'bullion' | 'khata' | 'contract' | 'health' | 'sarkari';
+type ActiveToolTab = 'fx' | 'letter' | 'voice' | 'ocr' | 'tax' | 'market' | 'ev' | 'nepse' | 'it_export' | 'bullion' | 'khata' | 'contract' | 'health' | 'sarkari' | 'date';
 
 export const DailyEssentialTools: React.FC<DailyEssentialToolsProps> = ({
   theme = 'dark',
@@ -1187,14 +1200,32 @@ ____________________
   // =========================================================================
   // TOOL 5: COMPLETE NEPAL INCOME TAX & IT EXPORT TDS ENGINE (FINANCE ACT)
   // =========================================================================
-  const [taxStatus, setTaxStatus] = useState<'single' | 'married'>('single');
-  const [taxTrack, setTaxTrack] = useState<'employment' | 'it_freelance' | 'it_company'>('it_freelance');
-  const [monthlySalaryNpr, setMonthlySalaryNpr] = useState<number>(120000);
-  const [dashainBonus, setDashainBonus] = useState<boolean>(true);
-  const [ssfEnrolled, setSsfEnrolled] = useState<boolean>(false);
-  const [singleFemaleRebate, setSingleFemaleRebate] = useState<boolean>(false);
-  const [monthlyEpfCit, setMonthlyEpfCit] = useState<number>(10000);
-  const [annualLifeInsurance, setAnnualLifeInsurance] = useState<number>(25000);
+  const initialTaxParams = readShareSearchParams();
+  const [taxStatus, setTaxStatus] = useState<'single' | 'married'>(() =>
+    readEnumParam(initialTaxParams, 'status', ['single', 'married'] as const, 'single')
+  );
+  const [taxTrack, setTaxTrack] = useState<'employment' | 'it_freelance' | 'it_company'>(() =>
+    readEnumParam(initialTaxParams, 'track', ['employment', 'it_freelance', 'it_company'] as const, 'it_freelance')
+  );
+  const [monthlySalaryNpr, setMonthlySalaryNpr] = useState<number>(() =>
+    readNumberParam(initialTaxParams, 'sal', 120000, 0, 50000000)
+  );
+  const [dashainBonus, setDashainBonus] = useState<boolean>(() =>
+    readBoolParam(initialTaxParams, 'bonus', true)
+  );
+  const [ssfEnrolled, setSsfEnrolled] = useState<boolean>(() =>
+    readBoolParam(initialTaxParams, 'ssf', false)
+  );
+  const [singleFemaleRebate, setSingleFemaleRebate] = useState<boolean>(() =>
+    readBoolParam(initialTaxParams, 'fem', false)
+  );
+  const [monthlyEpfCit, setMonthlyEpfCit] = useState<number>(() =>
+    readNumberParam(initialTaxParams, 'epf', 10000, 0, 500000)
+  );
+  const [annualLifeInsurance, setAnnualLifeInsurance] = useState<number>(() =>
+    readNumberParam(initialTaxParams, 'ins', 25000, 0, 40000)
+  );
+  const [activeSharePayload, setActiveSharePayload] = useState<ViralSharePayload | null>(null);
 
   const taxCalculation: TaxCalculationResult = calculateNepalIncomeTax({
     status: taxStatus,
@@ -1256,6 +1287,46 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
     link.click();
     URL.revokeObjectURL(url);
     showToast('Tax Slip Downloaded', 'Exported IRD tax calculation report', 'success', 2500);
+  };
+
+  const openIncomeTaxShare = () => {
+    const shareUrl = buildToolShareUrl('income-tax', {
+      track: taxTrack,
+      sal: monthlySalaryNpr,
+      status: taxStatus,
+      epf: monthlyEpfCit,
+      ins: annualLifeInsurance,
+      bonus: dashainBonus,
+      ssf: ssfEnrolled,
+      fem: singleFemaleRebate,
+    });
+    const trackTitle =
+      taxTrack === 'it_freelance'
+        ? 'IT Export Freelancer (5% Final TDS)'
+        : taxTrack === 'it_company'
+          ? 'Registered IT Company (1% Advance TDS)'
+          : `Salaried Employment (${taxStatus === 'married' ? 'Married' : 'Single'})`;
+    setActiveSharePayload({
+      toolSlug: 'income-tax',
+      kicker: 'Nepal IRD Tax Engine · FY 2081/82',
+      title: `Take-Home Salary on रू ${monthlySalaryNpr.toLocaleString('en-IN')}/mo`,
+      subtitle: `${trackTitle} · Effective Tax ${taxCalculation.effectiveTaxRatePercent}%`,
+      heroLabel: 'MONTHLY NET TAKE-HOME SALARY',
+      heroValue: `NPR ${Math.round(taxCalculation.monthlyNetTakeHome).toLocaleString('en-IN')}`,
+      heroBadge: `Monthly TDS: रू ${Math.round(taxCalculation.monthlyTaxTds).toLocaleString('en-IN')} · Annual Tax: रू ${Math.round(taxCalculation.finalAnnualTax).toLocaleString('en-IN')}`,
+      metrics: [
+        { label: 'Annual Gross Income', value: `रू ${Math.round(taxCalculation.totalAnnualIncome).toLocaleString('en-IN')}` },
+        { label: 'Deductions & Exemptions', value: `रू ${Math.round(taxCalculation.totalDeductions).toLocaleString('en-IN')}` },
+        { label: 'Annual IRD Tax Liability', value: `रू ${Math.round(taxCalculation.finalAnnualTax).toLocaleString('en-IN')}`, accent: 'warning' },
+        { label: 'Monthly Net Take-Home', value: `रू ${Math.round(taxCalculation.monthlyNetTakeHome).toLocaleString('en-IN')}`, accent: 'positive' },
+      ],
+      footnote: 'Inland Revenue Department (IRD) Finance Act 2081/82 Slabs & Section 95Ka',
+      shareUrl,
+      fileNameBase: `nepalai-income-tax-${monthlySalaryNpr}`,
+      embedTitle: 'Nepal Income Tax & Salary Calculator 2081/82',
+      captionEn: `On NPR ${monthlySalaryNpr.toLocaleString('en-IN')}/mo (${trackTitle}), Nepal IRD take-home salary is NPR ${Math.round(taxCalculation.monthlyNetTakeHome).toLocaleString('en-IN')}/mo (${taxCalculation.effectiveTaxRatePercent}% effective tax).\n\nCalculate your exact salary & tax slabs free:\n${shareUrl}\n\n#NepalTax #IncomeTaxNepal #NepalAI`,
+      captionNe: `मासिक रू ${monthlySalaryNpr.toLocaleString('en-IN')} आम्दानीमा (${trackTitle}) कर कट्टीपछि खुद हातमा रू ${Math.round(taxCalculation.monthlyNetTakeHome).toLocaleString('en-IN')}/महिना (प्रभावकारी कर ${taxCalculation.effectiveTaxRatePercent}%) आउने रहेछ।\n\nआफ्नो तलब र आयकर नि:शुल्क हिसाब गर्नुहोस्:\n${shareUrl}\n\n#NepalTax #NepalAI`,
+    });
   };
 
   // =========================================================================
@@ -1536,6 +1607,17 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
       descNe: '२० कालिमाटी तरकारी दर र रोपनी/बिघा जग्गा नाप रूपान्तरक।',
       keywords: 'kalimati vegetable produce price ropani aana paisa daam bigha kattha dhur land converter कालिमाटी जग्गा',
     },
+    {
+      id: 'date' as ActiveToolTab,
+      category: 'financial' as const,
+      isAiPowered: false,
+      icon: CalendarDays,
+      labelEn: 'Nepali Date (BS↔AD)',
+      labelNe: 'नेपाली मिति पात्रो',
+      descEn: 'Exact BS ↔ AD converter, Age Calculator, IRD Tax Deadlines & Today rates.',
+      descNe: 'सटीक वि.सं. ↔ ई.सं. मिति रूपान्तरक, उमेर हिसाब, कर म्याद र आजको दर।',
+      keywords: 'nepali date today bs ad converter bikram sambat calendar 2083 tax deadline ird age मिति पात्रो आजको मिति',
+    },
   ];
 
   const [utilitySearch, setUtilitySearch] = useState('');
@@ -1590,7 +1672,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
               isDark ? 'text-sky-400' : 'text-sky-700'
             }`}>
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{isNe ? '७ एआई सहयात्री · ७ दैनिक नेपाल टुल्स' : '7 AI COPILOTS · 7 NEPAL CALCULATORS'}</span>
+              <span>{isNe ? '७ एआई सहयात्री · ८ दैनिक नेपाल टुल्स' : '7 AI COPILOTS · 8 NEPAL CALCULATORS'}</span>
             </div>
             
             <h2
@@ -1634,12 +1716,17 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
           <div className="mt-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Category Filter Tabs */}
             <div
-              className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory p-1 rounded-xl border ${
+              className={`min-w-0 flex-1 p-1 rounded-xl border ${
                 isDark ? 'bg-[#0E1420] border-white/[0.09]' : 'bg-white border-[#E4E2DC]'
               }`}
-              role="tablist"
-              aria-label={isNe ? 'दैनिक उपकरण वर्ग' : 'Daily utility categories'}
             >
+              <HorizontalScrollStrip
+                role="tablist"
+                ariaLabel={isNe ? 'दैनिक उपकरण वर्ग' : 'Daily utility categories'}
+                fadeColor={isDark ? '#0E1420' : '#FFFFFF'}
+                tone={isDark ? 'dark' : 'light'}
+                contentClassName="gap-1.5 snap-x snap-mandatory"
+              >
               {[
                 { id: 'all', labelEn: 'All Tools', labelNe: 'सबै', count: DAILY_UTILITIES_DIRECTORY.length },
                 { id: 'ai', labelEn: 'AI Copilots', labelNe: 'एआई सहयात्री', count: DAILY_UTILITIES_DIRECTORY.filter((t) => t.isAiPowered).length },
@@ -1681,6 +1768,7 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                   </motion.button>
                 );
               })}
+              </HorizontalScrollStrip>
             </div>
 
             {/* Utility Keyword Search */}
@@ -3543,7 +3631,19 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                           <p className={`text-xs leading-relaxed max-w-md ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                             {isNe ? taxCalculation.legalNoteNe : taxCalculation.legalNote}
                           </p>
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={openIncomeTaxShare}
+                              className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                isDark
+                                  ? 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-200 border-blue-400/40'
+                                  : 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300'
+                              }`}
+                            >
+                              <Share2 className="h-4 w-4" />
+                              <span>{isNe ? 'कार्ड सेयर' : 'Share Card'}</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
@@ -4078,6 +4178,15 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
                 {activeTab === 'sarkari' && (
                   <SarkariCounterNavigator isDark={isDark} language={language} />
                 )}
+
+                {/* TOOL 15: NEPALI DATE CONVERTER (BS <-> AD) & TODAY IN NEPAL */}
+                {activeTab === 'date' && (
+                  <NepaliDateCalendarTerminal
+                    theme={theme}
+                    language={language}
+                    onNavigateToolTab={(tab) => handleSelectToolTab(tab as ActiveToolTab)}
+                  />
+                )}
               </Suspense>
 
             </motion.div>
@@ -4086,6 +4195,14 @@ Generated via Nepal AI Hub • IRD Tax Engine (nepalai.tech)
         </MotionConfig>
 
       </div>
+
+      <ShareResultModal
+        isOpen={Boolean(activeSharePayload)}
+        onClose={() => setActiveSharePayload(null)}
+        payload={activeSharePayload}
+        theme={theme}
+        language={language}
+      />
     </section>
   );
 };

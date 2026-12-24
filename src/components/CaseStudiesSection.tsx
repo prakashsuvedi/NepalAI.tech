@@ -3,6 +3,7 @@ import { CASE_STUDIES } from '../data/caseStudies';
 import { CaseStudy, CaseStudyCategory, ThemeMode, Language } from '../types';
 import { Layers, MapPin, Clock, ArrowRight } from 'lucide-react';
 import { TRANSLATIONS } from '../data/translations';
+import { HorizontalScrollStrip } from './ui/HorizontalScrollStrip';
 
 interface CaseStudiesSectionProps {
   theme?: ThemeMode;
@@ -100,10 +101,12 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
         </div>
 
         {/* Minimalist Filter Tabs */}
-        <div
-          className="flex items-center gap-2 overflow-x-auto py-6 scrollbar-none"
+        <HorizontalScrollStrip
+          className="py-6"
+          contentClassName="gap-2"
           role="tablist"
-          aria-label="Filter case studies by industry domain"
+          ariaLabel="Filter case studies by industry domain"
+          tone={isDark ? 'dark' : 'light'}
         >
           {CATEGORIES.map((cat) => (
             <button
@@ -127,7 +130,7 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
               <span className="text-xs opacity-85 font-['Noto_Sans_Devanagari']">({cat.nepali})</span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollStrip>
 
         {/* Minimalist 3-Column Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

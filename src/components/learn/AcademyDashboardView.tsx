@@ -27,6 +27,7 @@ export type AcademyNavView =
   | 'dashboard'
   | 'courses'
   | 'classroom'
+  | 'quizzes'
   | 'tutor'
   | 'projects'
   | 'glossary'
@@ -193,6 +194,18 @@ export const AcademyDashboardView: React.FC<AcademyDashboardViewProps> = ({
               >
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                 <span>{isNe ? 'सबै ९ तह हेर्नुहोस्' : 'Explore All 9 Levels'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateView('quizzes')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  isDark
+                    ? 'border-emerald-300/35 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25'
+                    : 'border-emerald-600/25 bg-emerald-50/90 text-emerald-900 hover:bg-emerald-50'
+                }`}
+              >
+                <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{isNe ? 'अध्याय क्विज' : 'Chapter Quizzes'}</span>
               </button>
             </div>
           </div>

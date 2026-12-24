@@ -349,7 +349,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-flex items-center gap-1 font-mono text-xs"
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors inline-flex items-center gap-1 font-medium text-xs"
                 >
                   <FileText className="h-3 w-3 text-sky-700 dark:text-sky-400" />
                   <span>AI Agent (llms.txt)</span>
@@ -375,7 +375,7 @@ export const Footer: React.FC<FooterProps> = ({
                 href="https://prakashsuvedi.com.np"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400 hover:underline font-mono text-xs"
+                className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400 hover:underline font-medium text-xs"
               >
                 <span>prakashsuvedi.com.np</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -407,6 +407,48 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
+      </div>
+
+      {/* Deep Himalayan Navy Identity Strip */}
+      <div className="bg-[#0A254E] text-white border-t border-white/10">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 py-4 pb-20 lg:pb-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+          <button
+            type="button"
+            onClick={(e) => handlePageClick(e, 'home')}
+            className="cursor-pointer shrink-0"
+            aria-label="NepalAI Home"
+          >
+            <NepalAILogo theme="dark" size="sm" showDevanagariTag={false} />
+          </button>
+
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-blue-100/90" aria-label="Footer quick links">
+            {[
+              { path: '/about', labelEn: 'About Us', labelNe: 'हाम्रो बारेमा' },
+              { path: '/contact', labelEn: 'Help', labelNe: 'मद्दत' },
+              { path: '/privacy-policy', labelEn: 'Privacy', labelNe: 'गोपनीयता' },
+              { path: '/terms', labelEn: 'Terms', labelNe: 'शर्तहरू' },
+              { path: '/contact', labelEn: 'Contact', labelNe: 'सम्पर्क' },
+            ].map((item, idx) => (
+              <a
+                key={`${item.labelEn}-${idx}`}
+                href={item.path}
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath(item.path);
+                  }
+                }}
+                className="hover:text-white transition-colors font-medium"
+              >
+                {isNepali ? item.labelNe : item.labelEn}
+              </a>
+            ))}
+          </nav>
+
+          <div className="text-blue-100/85 font-medium text-center md:text-right">
+            {isNepali ? 'डिजिटल सशक्त नेपालका लागि सँगै' : 'Together for a digitally empowered Nepal'}
+          </div>
+        </div>
       </div>
     </footer>
   );

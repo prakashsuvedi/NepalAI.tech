@@ -74,6 +74,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     labelNe: string;
     icon: React.ElementType;
   }> = [
+    { id: 'hub', labelEn: 'Growth Hub & Labs', labelNe: 'ग्रोथ हब र ल्याब', icon: LayoutDashboard },
     { id: 'trends', labelEn: 'Nepal Trends', labelNe: 'ट्रेन्ड्स', icon: TrendingUp },
     { id: 'directory', labelEn: '40+ AI Tools', labelNe: 'एआई डाइरेक्टरी', icon: Cpu },
     { id: 'command-center', labelEn: 'Workspace', labelNe: 'कार्यस्थल', icon: LayoutDashboard },
